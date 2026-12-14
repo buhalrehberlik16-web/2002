@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>2001-02 European Club Manager • Air Hockey</title>
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/pitch.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-emblem">SEASON 2001 / 02</span>
+      <span id="hdrTitleMain">Avrupa Kulüpler Ligi • Air Hockey</span>
+    </div>
+    <div class="header-actions">
+      <div id="hdrClubStatus" class="hdr-club-status hidden">
+        <span id="hdrClubCrest" class="crest-slot"></span>
+        <strong id="hdrClubName">-</strong>
+        <span class="hdr-pill" id="hdrOvrPill">OVR 0</span>
+        <span class="hdr-pill money" id="hdrBudgetPill">€0M</span>
+        <span class="hdr-pill" id="hdrWeekPill">Hafta 1</span>
+      </div>
+      <button id="btnHomeMenu">🏠 Ana Menü</button>
+      <button id="btnSaveCareer" class="hidden">💾 Kaydet</button>
+      <select id="langSelect" aria-label="Language">
+        <option value="tr">🇹🇷 Türkçe</option>
+        <option value="en">🇬🇧 English</option>
+      </select>
+      <button id="btnSound">Ses: Açık</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 0. ANA MENÜ -->
+    <section id="viewMenu">
+      <div class="hero-box">
+        <div>
+          <h1 id="menuHeroTitle">2001–2002 Avrupa Kulüpler Kariyeri</h1>
+          <p id="menuHeroSub"></p>
+        </div>
+        <div id="menuMetaSummary" class="menu-meta-pills"></div>
+      </div>
+
+      <div class="menu-cards-grid">
+        <button class="menu-tile primary-tile hidden" id="menuCardContinue">
+          <div class="mt-icon">▶️</div>
+          <div class="mt-title" id="mtContinueTitle">Kariyere Devam Et</div>
+          <div class="mt-desc" id="mtContinueDesc"></div>
+          <div class="mt-badge" id="mtContinueBadge">-</div>
+        </button>
+
+        <button class="menu-tile gold-tile" id="menuCardNewCareer">
+          <div class="mt-icon">🏟️</div>
+          <div class="mt-title" id="mtNewTitle">Yeni Kulüp Kariyeri Başlat</div>
+          <div class="mt-desc" id="mtNewDesc"></div>
+          <div class="mt-badge" id="mtNewBadge">2001-02</div>
+        </button>
+
+        <div class="card loaded-leagues-card">
+          <h3 id="lblLoadedLeagues">Yüklü Lig Modülleri (Tak-Çıkar)</h3>
+          <div id="menuLoadedLeagues" class="loaded-leagues-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. ÜLKE / LİG / KULÜP SEÇİMİ -->
+    <section id="viewSelect" class="hidden">
+      <div class="hero-box">
+        <div>
+          <h1 id="selHeroTitle">2001–2002 Kulüp Seçimi</h1>
+          <p id="selHeroSub"></p>
+        </div>
+        <button id="btnConfirmClub" class="primary" disabled>Kariyeri Başlat</button>
+      </div>
+
+      <div class="select-filters-bar card">
+        <div>
+          <div class="filter-label" id="lblSelectCountry">Ülke</div>
+          <div id="selectCountryTabs" class="pill-tabs"></div>
+        </div>
+        <div>
+          <div class="filter-label" id="lblSelectLeague">Lig</div>
+          <div id="selectLeagueTabs" class="pill-tabs"></div>
+        </div>
+      </div>
+
+      <div id="selectClubsGrid" class="clubs-select-grid"></div>
+    </section>
+
+    <!-- 2. KULÜP MERKEZİ -->
+    <section id="viewClub" class="hidden">
+      <div id="clubTopBar" class="club-top-bar"></div>
+      <div id="debtLockBanner" class="debt-banner hidden"></div>
+
+      <div class="hub-tabs" id="hubNavTabs">
+        <button class="tab-btn active" data-tab="overview" id="tabBtnOverview">Genel Bakış</button>
+        <button class="tab-btn" data-tab="squad" id="tabBtnSquad">İlk 11 &amp; Kadro</button>
+        <button class="tab-btn" data-tab="transfer" id="tabBtnTransfer">Transfer Pazarı</button>
+        <button class="tab-btn" data-tab="finances" id="tabBtnFinances">Bütçe &amp; Maaşlar</button>
+        <button class="tab-btn" data-tab="leagues" id="tabBtnLeagues">Ligler</button>
+        <button class="tab-btn" data-tab="cup" id="tabBtnCup">Ulusal Kupa</button>
+        <button class="tab-btn" data-tab="euro" id="tabBtnEuro">Avrupa Kupaları</button>
+        <button class="tab-btn" data-tab="coeff" id="tabBtnCoeff">📊 Ülke Puanı</button>
+        <button class="tab-btn" data-tab="board" id="tabBtnBoard">🏛️ Yönetim</button>
+        <button class="tab-btn" data-tab="news" id="tabBtnNews">📰 Haberler</button>
+      </div>
+
+      <!-- TAB: GENEL BAKIŞ -->
+      <div id="tabOverview" class="hub-panel">
+        <div class="hub-grid">
+          <div>
+            <div class="card">
+              <h2 id="lblNextMatch">Sıradaki Maç</h2>
+              <div id="nextMatchContainer" class="next-match-box"></div>
+            </div>
+            <div id="overviewInfirmaryCard" class="card hidden"></div>
+            <div class="card">
+              <h3 id="lblClubStatsTitle">Sezon Özeti</h3>
+              <div id="clubStatsSummary" class="stats-grid"></div>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <h3 id="lblMiniStandings">Lig Puan Durumu</h3>
+              <div id="miniStandingsBox"></div>
+            </div>
+            <div class="card">
+              <h3 id="lblClubSchedule">Yaklaşan Fikstür &amp; Sonuçlar</h3>
+              <div id="clubScheduleBox"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: İLK 11 & KADRO (4-4-2) -->
+      <div id="tabSquad" class="hub-panel hidden">
+        <div class="squad-layout">
+          <div class="card">
+            <div class="squad-head-row">
+              <h2 id="lblFormationTitle" style="margin:0;border:none;padding:0;">İlk 11 Dizilişi</h2>
+              <div class="squad-actions">
+                <button id="btnAutoPickXI" class="success">⚡ En İyi 11'i Kur</button>
+              </div>
+            </div>
+            <div id="squadOvrSummary" class="squad-ovr-strip"></div>
+            <div id="formationPitch" class="formation-pitch"></div>
+            <p id="lblLineupHint" class="hint-text"></p>
+          </div>
+          <div class="card">
+            <div class="squad-head-row">
+              <h2 id="lblFullSquad" style="margin:0;border:none;padding:0;">Tam Kadro &amp; Yedekler</h2>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button id="btnSquadAcademy" class="sm-btn hidden">🎓 Altyapı Seçimi</button>
+                <button id="btnSquadStatsView" class="sm-btn">📊 Kadro İstatistikleri</button>
+              </div>
+            </div>
+            <div id="squadTableWrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: TRANSFER PAZARI -->
+      <div id="tabTransfer" class="hub-panel hidden">
+        <div class="card">
+          <div class="transfer-header-bar">
+            <div>
+              <h2 id="lblTransferTitle" style="margin:0;border:none;padding:0;">Transfer Merkezi</h2>
+              <p id="transferWindowInfo" style="margin:4px 0 0 0;font-size:0.84rem;color:var(--silver);"></p>
+            </div>
+            <div id="transferBudgetBadge" class="wallet-inline"></div>
+          </div>
+          <div class="pill-tabs" id="transferModeBtns" style="margin-bottom:10px;">
+            <button class="tab-btn" data-trmode="LOAN_LIST">🤝 Kiralık Listesi</button>
+            <button class="tab-btn" data-trmode="AFFORDABLE">🎯 Uygun Transferler</button>
+            <button class="tab-btn" data-trmode="BOSMAN">📜 Bosman Fırsatları</button>
+            <button class="tab-btn" data-trmode="FREE">✍️ Serbest Oyuncular</button>
+            <button class="tab-btn" data-trmode="FOLLOWED" id="btnQuickWatchlist">⭐ Takip Listesi (0)</button>
+            <button class="tab-btn" data-trmode="SELL">💰 Kendi Oyuncularını Sat / Kirala</button>
+          </div>
+          <div class="transfer-filters">
+            <select id="trFilterMode">
+              <option value="" disabled hidden>Kulüp Oyuncuları'na Dön...</option>
+              <option value="MARKET" id="optTrMarket">Kulüp Oyuncuları</option>
+            </select>
+            <select id="trAffordSub" class="hidden">
+              <option value="BUY">Satın Almaya Uygun Oyuncular</option>
+              <option value="LOAN">Kiralamaya Uygun Oyuncular</option>
+            </select>
+            <select id="trFilterLeague"></select>
+            <select id="trFilterPos">
+              <option value="ALL">Tüm Mevkiler</option>
+              <option value="KL">KL</option>
+              <option value="DEF">DEF</option>
+              <option value="OS">OS</option>
+              <option value="FV">FV</option>
+            </select>
+            <input type="text" id="trSearchInput" placeholder="Oyuncu veya kulüp ara..." />
+          </div>
+          <div id="transferMarketList"></div>
+        </div>
+      </div>
+
+      <!-- TAB: BÜTÇE & MAAŞLAR -->
+      <div id="tabFinances" class="hub-panel hidden">
+        <div id="financeSummaryBar" class="meta-wallet-bar"></div>
+        <div class="card" style="overflow-x:auto;">
+          <h3 id="lblWageListTitle">Kadro Maaş Dökümü (Dönemlik)</h3>
+          <div id="financeWageTable"></div>
+        </div>
+      </div>
+
+      <!-- TAB: LİGLER -->
+      <div id="tabLeagues" class="hub-panel hidden">
+        <div class="card">
+          <div class="league-select-row">
+            <select id="viewLeagueSelect"></select>
+            <div class="pill-tabs" id="leagueSubTabs">
+              <button class="tab-btn active" data-ltab="table" id="lTabTable">Puan Durumu</button>
+              <button class="tab-btn" data-ltab="stats" id="lTabStats">📊 Lig İstatistikleri</button>
+              <button class="tab-btn" data-ltab="fixtures" id="lTabFixtures">Haftalık Sonuçlar</button>
+            </div>
+          </div>
+          <div id="leagueViewContent"></div>
+        </div>
+      </div>
+
+      <!-- TAB: ULUSAL KUPA -->
+      <div id="tabCup" class="hub-panel hidden">
+        <div class="card">
+          <div class="league-select-row">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <h2 style="margin:0;border:none;padding:0;">🏆 Ulusal Kupa</h2>
+              <select id="viewCupCountrySelect"></select>
+            </div>
+            <div class="pill-tabs" id="cupSubTabs">
+              <button class="tab-btn active" data-ctab="bracket" id="cTabBracket">🏆 Kupa Ağacı</button>
+              <button class="tab-btn" data-ctab="stats" id="cTabStats">📊 Kupa İstatistikleri</button>
+            </div>
+          </div>
+          <div id="cupTabContent"></div>
+        </div>
+      </div>
+
+      <!-- TAB: AVRUPA KUPALARI -->
+      <div id="tabEuro" class="hub-panel hidden">
+        <div class="card">
+          <div class="pill-tabs" id="euroSubTabs" style="margin-bottom:14px;">
+            <button class="tab-btn active" data-etab="cl" id="eTabCL">🏆 Şampiyonlar Ligi</button>
+            <button class="tab-btn" data-etab="uefa" id="eTabUEFA">🥈 UEFA Kupası</button>
+            <button class="tab-btn" data-etab="history" id="eTabHistory">🏛️ Şampiyonlar Arşivi</button>
+          </div>
+          <div id="euroViewContent"></div>
+        </div>
+      </div>
+
+      <!-- TAB: ÜLKE PUANI -->
+      <div id="tabCoeff" class="hub-panel hidden">
+        <div class="card" id="coeffContentBox"></div>
+      </div>
+	  
+	  <!-- TAB: YÖNETİM -->
+      <div id="tabBoard" class="hub-panel hidden">
+        <div class="card" id="boardContentBox"></div>
+        <div class="card">
+          <h3 id="lblFinanceLogTitle">Mali İşlem Geçmişi</h3>
+          <div id="financeLogList" class="finance-log"></div>
+        </div>
+      </div>
+
+      <!-- TAB: HABERLER -->
+      <div id="tabNews" class="hub-panel hidden">
+        <div class="card">
+          <div class="league-select-row">
+            <h2 id="lblNewsTitle" style="margin:0;border:none;padding:0;">📰 Avrupa Futbol Haberleri</h2>
+            <div class="pill-tabs" id="newsFilterTabs">
+              <button class="tab-btn active" data-nf="ALL">Tümü</button>
+              <button class="tab-btn" data-nf="TRANSFER">Transferler</button>
+              <button class="tab-btn" data-nf="BOSMAN">Bosman &amp; İlgi</button>
+              <button class="tab-btn" data-nf="RETIRE">Emeklilik &amp; Sakatlık</button>
+            </div>
+          </div>
+          <div id="newsFeedList" class="news-feed-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. MAÇ EKRANI (AIR HOCKEY) -->
+    <section id="viewMatch" class="hidden">
+      <div class="match-layout">
+        <div class="pitch-wrap">
+          <div class="scoreboard-2002">
+            <div class="sb-team"><span id="sbPlayerCrest" class="crest-slot"></span><span id="sbPlayerName">HOME</span></div>
+            <div class="sb-center">
+              <div class="sb-score"><span id="sbPlayerScore">0</span> - <span id="sbAiScore">0</span></div>
+              <div class="sb-clock" id="sbClock">1' | NORMAL SÜRE</div>
+            </div>
+            <div class="sb-team right"><span id="sbAiName">AWAY</span><span id="sbAiCrest" class="crest-slot"></span></div>
+          </div>
+          <div id="matchStadiumBanner" class="stadium-strip">Stadium</div>
+          <canvas id="pitch" width="960" height="1360"></canvas>
+          <div id="penControlsBar" class="pen-controls-bar hidden">
+            <div class="pen-title" id="penBarTitle">KÖŞE SEÇ</div>
+            <div class="pen-btn-row">
+              <button class="pen-choice-btn" data-lane="LEFT">⬅️ Sol</button>
+              <button class="pen-choice-btn" data-lane="CENTER">⬆️ Orta</button>
+              <button class="pen-choice-btn" data-lane="RIGHT">➡️ Sağ</button>
+            </div>
+          </div>
+          <div id="matchOverlay" class="match-overlay hidden"><div class="overlay-card" id="overlayContent"></div></div>
+        </div>
+
+        <div class="match-side">
+          <div class="card">
+            <h3 id="lblMatchCenter">Maç Merkezi</h3>
+            <p style="font-size:0.82rem;color:var(--silver);margin-top:0;" id="matchStageInfo"></p>
+            <div id="matchPhysicsStats" class="physics-mini-grid"></div>
+
+            <div class="hold-meter-wrap">
+              <div class="hold-meter-head">
+                <span id="lblHoldMeter">Yarı Sahada Top Tutma (Hakem)</span>
+                <span id="holdCardStatus">Temiz</span>
+              </div>
+              <div class="hold-bar-bg"><div id="holdBarFill" class="hold-bar-fill"></div></div>
+            </div>
+
+            <div style="font-size:0.82rem;margin-top:8px;display:flex;justify-content:space-between;align-items:center;">
+              <span id="lblAiTactic">Rakip Taktiği:</span>
+              <span id="hudAiTactic" class="tactic-pill tactic-bal">Dengeli</span>
+            </div>
+            <div style="font-size:0.82rem;margin-top:8px;display:flex;justify-content:space-between;">
+              <span id="lblPosts">Direkten Dönen:</span>
+              <strong id="msPosts" style="color:var(--gold)">0</strong>
+            </div>
+            <div id="matchScorersLog" class="scorers-log"></div>
+          </div>
+
+          <div class="card" id="liveScoresCard">
+            <h3 id="lblLiveScores">Aynı Hafta Skorları</h3>
+            <div id="liveScoresList"></div>
+          </div>
+
+          <div id="penaltyHudCard" class="card hidden">
+            <h3 id="lblPenHudTitle">Seri Penaltılar</h3>
+            <div style="font-size:0.82rem;color:var(--muted);text-align:center;" id="penPrompt">Seçimini yap!</div>
+            <div style="margin-top:8px;font-size:0.82rem;text-align:center;" id="lblPenYou">Sen</div>
+            <div id="penPlayerDots" class="pen-dots"></div>
+            <div style="margin-top:6px;font-size:0.82rem;text-align:center;" id="lblPenOpp">Rakip</div>
+            <div id="penAiDots" class="pen-dots"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TRANSFER / SÖZLEŞME MODALI -->
+  <div id="transferModal" class="modal-backdrop hidden">
+    <div class="modal-card" id="transferModalBody"></div>
+  </div>
+
+  <!-- SEZON SONU MODALI -->
+  <div id="seasonEndModal" class="modal-backdrop hidden">
+    <div class="modal-card wide" id="seasonEndModalBody"></div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- CORE -->
+  <script defer src="js/core/registry.js"></script>
+  <script defer src="js/core/i18n.js"></script>
+  <script defer src="js/core/svg.js"></script>
+  <script defer src="js/core/audio.js"></script>
+
+  <!-- TAK-ÇIKAR LİG VERİLERİ -->
+  <script defer src="data/league_tur_1.js"></script>
+  <script defer src="data/league_eng_1.js"></script>
+  <script defer src="data/league_esp_1.js"></script>
+  <script defer src="data/league_ita_1.js"></script>
+  <script defer src="data/league_ger_1.js"></script>
+  <script defer src="data/league_fra_1.js"></script>
+  <script defer src="data/league_rus_1.js"></script>
+  <script defer src="data/league_por_1.js"></script>
+  <script defer src="data/league_bel_1.js"></script>
+  <script defer src="data/league_ned_1.js"></script>
+  <script defer src="data/league_ukr_1.js"></script>
+  <script defer src="data/league_sco_1.js"></script>
+  <script defer src="data/league_gre_1.js"></script>
+  <script defer src="data/league_cze_1.js"></script>
+  <script defer src="data/league_den_1.js"></script>
+  <script defer src="data/league_cro_1.js"></script>
+  <script defer src="data/league_nor_1.js"></script>
+  <script defer src="data/league_aut_1.js"></script>
+  <script defer src="data/league_pol_1.js"></script>
+  <script defer src="data/league_swe_1.js"></script>
+  <script defer src="data/league_sui_1.js"></script>
+  <script defer src="data/league_tur_2.js"></script>
+  <script defer src="data/league_eng_2.js"></script>
+  <script defer src="data/league_fra_2.js"></script>
+  <script defer src="data/league_ger_2.js"></script>
+  <script defer src="data/league_ita_2.js"></script>
+  <script defer src="data/league_esp_2.js"></script>
+  <script defer src="data/league_ned_2.js"></script>
+  <script defer src="data/league_por_2.js"></script>
+  <script defer src="data/league_rus_2.js"></script>
+  <script defer src="data/league_bel_2.js"></script>
+  <script defer src="data/league_sco_2.js"></script>
+  <script defer src="data/euro_pool_temp.js"></script>
+
+  <!-- ENGINES -->
+  <script defer src="js/engine/rating.js"></script>
+  <script defer src="js/engine/transfer.js"></script>
+  <script defer src="js/engine/euro_cups.js"></script>
+  <script defer src="js/engine/career.js"></script>
+  <script defer src="js/engine/match_engine.js"></script>
+
+  <!-- UI & BOOTSTRAP -->
+  <script defer src="js/ui/ui_select.js"></script>
+  <script defer src="js/ui/ui_squad.js"></script>
+  <script defer src="js/ui/ui_transfer.js"></script>
+  <script defer src="js/ui/ui_hub.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
