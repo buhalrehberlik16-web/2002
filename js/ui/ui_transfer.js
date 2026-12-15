@@ -6,13 +6,10 @@ FGM.UI = FGM.UI || {};
 
   FGM.UI.Transfer = {
     mode: 'MARKET',
-	sortRules: [
+    sortRules: [
       { key: 'ovr', dir: 'desc' },
       { key: 'age', dir: 'asc' }
     ],
-    page: 1,
-    pageSize: 25,
-    _lastFilterSig: '',
     page: 1,
     pageSize: 25,
     _lastFilterSig: '',
@@ -73,8 +70,9 @@ FGM.UI = FGM.UI || {};
       </div>`;
     },
 
-    compareByKey(a, b, key, dirStr) {
+    compareByKey(a, b, key, dirStr, mode = 'MARKET', userClub = null) {
       const dir = dirStr === 'asc' ? 1 : -1;
+      const wMode = mode === 'BOSMAN' ? 'BOSMAN' : 'RENEW';
       switch (key) {
         case 'age': return (a.age - b.age) * dir;
         case 'contract': {
@@ -82,16 +80,21 @@ FGM.UI = FGM.UI || {};
           const vb = b.retiringEndOfSeason ? 99 : (b.contractYears || 0);
           return (va - vb) * dir;
         }
-        case 'wage': return (FGM.Rating.getExpectedWage(a) - FGM.Rating.getExpectedWage(b)) * dir;
+        case 'wage': return (FGM.Rating.getExpectedWage(a, wMode, userClub) - FGM.Rating.getExpectedWage(b, wMode, userClub)) * dir;
         case 'value': return (FGM.Rating.calcMarketValue(a) - FGM.Rating.calcMarketValue(b)) * dir;
         case 'ovr': default: return (a.ovr - b.ovr) * dir;
       }
     },
 
-    sortList(list) {
+    sortList(list, mode = 'MARKET', userClub = null) {
       return list.sort((a, b) => {
+        if (mode === 'FOLLOWED' && userClub) {
+          const aBos = a.preContractClubId === userClub.id ? 0 : 1;
+          const bBos = b.preContractClubId === userClub.id ? 0 : 1;
+          if (aBos !== bBos) return aBos - bBos;
+        }
         for (const r of this.sortRules) {
-          const diff = this.compareByKey(a, b, r.key, r.dir);
+          const diff = this.compareByKey(a, b, r.key, r.dir, mode, userClub);
           if (diff !== 0) return diff;
         }
         return b.ovr - a.ovr;
@@ -106,6 +109,7 @@ FGM.UI = FGM.UI || {};
       s.watchlist = (s.watchlist || []).filter(id => !!s.players[id]);
       const mode = this.mode || 'MARKET';
       const affordSub = document.getElementById('trAffordSub').value || 'BUY';
+      const bosmanJoinDate = `01.07.${2001 + s.season}`;
 
       const trSel = document.getElementById('trFilterMode');
       trSel.value = (mode === 'MARKET') ? 'MARKET' : '';
@@ -127,7 +131,7 @@ FGM.UI = FGM.UI || {};
 
       const leagueF = document.getElementById('trFilterLeague').value, posF = document.getElementById('trFilterPos').value;
       const q = (document.getElementById('trSearchInput').value || '').trim().toLowerCase();
-	  const sig = `${mode}|${affordSub}|${leagueF}|${posF}|${q}|` + this.sortRules.map(r => `${r.key}:${r.dir}`).join(',');
+      const sig = `${mode}|${affordSub}|${leagueF}|${posF}|${q}|` + this.sortRules.map(r => `${r.key}:${r.dir}`).join(',');
       if (sig !== this._lastFilterSig) { this.page = 1; this._lastFilterSig = sig; }
 
       let list = [], modeNote = '';
@@ -135,7 +139,7 @@ FGM.UI = FGM.UI || {};
       if (mode === 'FREE') {
         list = s.freeAgents.map(id => s.players[id]).filter(Boolean);
       } else if (mode === 'FOLLOWED') {
-        modeNote = `<div class="neg-box" style="border-color:var(--gold);">⭐ <strong>Takip Listesi:</strong> Buradaki oyuncular için doğrudan teklif sunabilir ve haklarındaki haberlerden anlık bildirim alırsın.</div>`;
+        modeNote = `<div class="neg-box" style="border-color:var(--gold);">⭐ <strong>Takip Listesi:</strong> Takip ettiğin oyuncuları ve Bosman ile anlaşıp <strong>${bosmanJoinDate}</strong> tarihinde kadrona katılacak isimleri burada görebilirsin.</div>`;
         list = s.watchlist.map(id => s.players[id]).filter(p => {
           if (!p) return false;
           if (leagueF !== 'ALL') { const c = p.clubId ? s.clubs[p.clubId] : null; if (!c || c.leagueId !== leagueF) return false; }
@@ -160,13 +164,15 @@ FGM.UI = FGM.UI || {};
             if (p.retiringEndOfSeason || p.clubId === userClub.id) return;
             if (!p.clubId) {
               if (leagueF === 'ALL' && FGM.Transfer.checkPlayerAcceptance(userClub, null, p, s, false).ok) {
-                if (userClub.budget >= +(FGM.Rating.getExpectedWage(p) * 0.5).toFixed(2)) list.push(p);
+                if (userClub.budget >= FGM.Rating.calcSigningBonus(p, 'FREE')) list.push(p);
               }
               return;
             }
             const c = s.clubs[p.clubId];
             if (!c || c.isTempEuro || (leagueF !== 'ALL' && c.leagueId !== leagueF)) return;
-            const isBos = FGM.Transfer.isBosmanEligible(p, s) && FGM.Transfer.checkPlayerAcceptance(userClub, c, p, s, false).ok;
+            const isBos = FGM.Transfer.isBosmanEligible(p, s)
+              && userClub.budget >= FGM.Rating.calcSigningBonus(p, 'BOSMAN')
+              && FGM.Transfer.checkPlayerAcceptance(userClub, c, p, s, false).ok;
             const canBuy = open && c.roster.length > FGM.Transfer.MIN_SQUAD && FGM.Transfer.getAskingPrice(c, p) <= userClub.budget && FGM.Transfer.checkPlayerAcceptance(userClub, c, p, s, false).ok;
             if (isBos || canBuy) list.push(p);
           });
@@ -200,7 +206,7 @@ FGM.UI = FGM.UI || {};
       }
 
       list = list.filter(p => (posF === 'ALL' || p.pos === posF) && (!q || p.name.toLowerCase().includes(q) || (p.clubId && s.clubs[p.clubId]?.name.toLowerCase().includes(q))));
-      list = this.sortList(list);
+      list = this.sortList(list, mode, userClub);
 
       const totalItems = list.length, totalPages = Math.max(1, Math.ceil(totalItems / this.pageSize));
       this.page = Math.max(1, Math.min(this.page, totalPages));
@@ -217,14 +223,18 @@ FGM.UI = FGM.UI || {};
 
       if (!pagedList.length) box.innerHTML = incomingHtml + `<p style="color:var(--muted);">${mode === 'FOLLOWED' ? 'Takip listende henüz oyuncu yok.' : 'Bu kriterlere uygun oyuncu bulunamadı.'}</p>`;
       else {
+        const wMode = mode === 'BOSMAN' ? 'BOSMAN' : 'RENEW';
         const rows = pagedList.map(p => {
           const club = p.clubId ? s.clubs[p.clubId] : null, val = FGM.Rating.calcMarketValue(p), tier = FGM.Rating.getTier(p.ovr);
           const tierLbl = FGM.L(tier === 'star' ? 'tierStar' : (tier === 'starter' ? 'tierStarter' : 'tierSquad'));
           const locked = FGM.Transfer.isNegotiationLocked(p, s), bosman = FGM.Transfer.isBosmanEligible(p, s);
           const watched = FGM.Transfer.isWatched(p.id, s), remM = this.getRemainingMonths(p, s);
+          const isMyBosman = p.preContractClubId === userClub.id;
+          const expWage = FGM.Rating.getExpectedWage(p, wMode, userClub);
 
           let contractStr = p.clubId ? `${p.contractYears || 1}y` : `<span class="status-badge status-regen">Serbest</span>`;
           if (p.retiringEndOfSeason) contractStr = `🛑 Emekli`;
+          else if (isMyBosman) contractStr = `<span class="status-badge status-regen">✅ ${bosmanJoinDate}</span>`;
           else if (p.preContractClubId) contractStr = `<span class="status-badge status-bosman">📝 ${s.clubs[p.preContractClubId]?.short}</span>`;
           else if (p.clubId && (p.contractYears || 1) <= 1) {
             contractStr = bosman
@@ -246,6 +256,7 @@ FGM.UI = FGM.UI || {};
             }
           } else {
             if (p.clubId === userClub.id) actionHtml = `<span class="status-badge status-regen">✅ Kadroda</span>`;
+            else if (isMyBosman) actionHtml = `<span class="status-badge status-regen">📅 ${bosmanJoinDate}</span>`;
             else if (locked) actionHtml = `<span class="status-badge status-ban">🔒 ${p.negotiateLockUntilWeek - s.week}h</span>`;
             else if (p.retiringEndOfSeason) actionHtml = `<span style="color:#fca5a5;font-size:0.73rem;">Emekli Oluyor</span>`;
             else if (!p.clubId) actionHtml = `<button class="success sm-btn" data-act="free" data-pid="${p.id}">${FGM.L('signFreeBtn')}</button>`;
@@ -261,7 +272,7 @@ FGM.UI = FGM.UI || {};
             actionHtml = `<span style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:center;">${actionHtml} ${watchBtn}</span>`;
           }
 
-          return `<tr><td><strong>${p.name}</strong></td><td>${club ? `${FGM.SVG.crest(club, 'sm')} ${club.short} <small style="color:var(--muted);">(${club.reputation})</small>` : 'Serbest'}</td><td>${p.pos}</td><td>${p.age}</td><td><strong style="color:var(--gold);">${p.ovr}</strong></td><td><span class="tier-tag tier-${tier}">${tierLbl}</span></td><td>${contractStr}</td><td>${fmtWage(FGM.Rating.getExpectedWage(p))}</td><td>${fmtMoney(val)}</td><td>${actionHtml}</td></tr>`;
+          return `<tr class="${isMyBosman ? 'player-row' : ''}"><td><strong>${p.name}</strong></td><td>${club ? `${FGM.SVG.crest(club, 'sm')} ${club.short} <small style="color:var(--muted);">(${club.reputation})</small>` : 'Serbest'}</td><td>${p.pos}</td><td>${p.age}</td><td><strong style="color:var(--gold);">${p.ovr}</strong></td><td><span class="tier-tag tier-${tier}">${tierLbl}</span></td><td>${contractStr}</td><td>${fmtWage(expWage)}</td><td>${fmtMoney(val)}</td><td>${actionHtml}</td></tr>`;
         }).join('');
 
         box.innerHTML = incomingHtml + `<table><thead><tr>
@@ -391,9 +402,10 @@ FGM.UI = FGM.UI || {};
       else if (act === 'negloan') this.openNegotiationModal(p, 'LOAN');
     },
 
-    renderDynamicChanceWidget(containerId, club, player, mode, getTotalYears, getWageM) {
+    renderDynamicChanceWidget(containerId, club, player, mode, getTotalYears, getWageM, getBonusM = null) {
       return () => {
-        const res = FGM.Rating.calcContractAcceptanceChance(club, player, getTotalYears(), getWageM(), mode);
+        const bonusArg = getBonusM ? getBonusM() : null;
+        const res = FGM.Rating.calcContractAcceptanceChance(club, player, getTotalYears(), getWageM(), mode, bonusArg);
         const col = res.chance >= 75 ? '#4ade80' : (res.chance >= 45 ? '#facc15' : '#f87171');
         document.getElementById(containerId).innerHTML = `
           <div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:900;margin-bottom:4px;"><span>Oyuncu Anlaşma İhtimali:</span><span style="color:${col};">%${res.chance}</span></div>
@@ -433,6 +445,7 @@ FGM.UI = FGM.UI || {};
         cb.innerHTML = `<strong>💬 ${res.reason}</strong><br>Karşı Teklif: <strong>+${res.counterAddYears} Yıl (Toplam ${res.counterTotalYears} Yıl)</strong> • Maaş: <strong>${fmtWage(res.counterWage)}</strong><br><button id="btnAcceptRenCounter" class="primary sm-btn" style="margin-top:8px;">✅ Karşı Teklifi Kabul Et</button>`;
         document.getElementById('btnRenSubmit').textContent = '2. Teklifi Gönder (Son Şans)';
         document.getElementById('btnAcceptRenCounter').onclick = () => {
+		  player.wantsRaise = false; player.raiseWeeks = 0;
           player.contractYears = res.counterTotalYears; player.wage = res.counterWage; player.wageDemandMult = 1.0; player.preContractClubId = null; player.negotiateLockUntilWeek = 0; player.negPending = null;
           FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
           FGM.Utils.showToast('Anlaşma Sağlandı!', `${player.name} (${res.counterTotalYears} Yıl)`);
@@ -453,44 +466,77 @@ FGM.UI = FGM.UI || {};
     },
 
     openFreeOrBosmanModal(player, mode) {
-      const s = FGM.Career.state, userClub = FGM.Career.getUserClub(), pref = FGM.Rating.getContractPreference(player), isBosman = mode === 'BOSMAN', expW = FGM.Rating.getExpectedWage(player);
-      const pend = FGM.Transfer.getPendingNegotiation(player, mode, s), initWageEuro = Math.round((pend ? pend.counterWage : expW) * 1000000);
+      const s = FGM.Career.state, userClub = FGM.Career.getUserClub(), pref = FGM.Rating.getContractPreference(player), isBosman = mode === 'BOSMAN';
+      const expW = FGM.Rating.getExpectedWage(player, mode, userClub), baseExpW = FGM.Rating.getExpectedWage(player);
+      const expBonus = FGM.Rating.calcSigningBonus(player, mode), bosmanJoinDate = `01.07.${2001 + s.season}`;
+      const pend = FGM.Transfer.getPendingNegotiation(player, mode, s);
+      const initWageEuro = Math.round((pend ? pend.counterWage : expW) * 1000000);
+      const initBonusEuro = Math.round((pend && pend.counterBonus !== undefined ? pend.counterBonus : expBonus) * 1000000);
       const modal = document.getElementById('transferModal'), body = document.getElementById('transferModalBody');
 
       body.innerHTML = `
-        <h2>${isBosman ? '📜 Bosman Ön-Sözleşme (€0 Bonservis)' : '✍️ Serbest Oyuncu Sözleşmesi'}</h2>
+        <h2>${isBosman ? `📜 Bosman Ön-Sözleşme (${bosmanJoinDate})` : '✍️ Serbest Oyuncu Sözleşmesi'}</h2>
         <div class="neg-box"><strong>${player.name}</strong> (${player.pos}, ${player.age} yaş, OVR <strong style="color:var(--gold);">${player.ovr}</strong>)<br>
-          ${isBosman ? `Kulüp: <strong>${s.clubs[player.clubId]?.name}</strong> (Kalan: ${this.getRemainingMonths(player, s)} Ay)<br>` : ''}İtibar: <strong>${userClub.reputation}</strong> • Beklenen: <strong>${fmtWage(expW)}</strong><br><small style="color:#7dd3fc;">Tercih: ${pref.minYears}–${pref.maxYears} Yıl</small></div>
+          ${isBosman ? `Kulüp: <strong>${s.clubs[player.clubId]?.name}</strong> (İtibar: ${s.clubs[player.clubId]?.reputation} • Kalan: ${this.getRemainingMonths(player, s)} Ay)<br>` : ''}
+          Kulübün İtibarı: <strong>${userClub.reputation}</strong> • ${isBosman ? `Bosman Maaş Beklentisi: <strong>${fmtWage(expW)}</strong> <small style="color:var(--muted);">(Normal: ${fmtWage(baseExpW)})</small>` : `Beklenen Maaş: <strong>${fmtWage(expW)}</strong>`}<br>
+          Beklenen İmza Parası: <strong style="color:#fca5a5;">${fmtMoney(expBonus)}</strong> (Bütçen: <strong>${fmtMoney(userClub.budget)}</strong>)<br>
+          <small style="color:#7dd3fc;">Tercih: ${pref.minYears}–${pref.maxYears} Yıl</small></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;">
           <div><label style="font-size:0.8rem;">Süre</label><select id="fbYears" style="width:100%;margin-top:4px;">${[1, 2, 3, 4, 5].map(y => `<option value="${y}" ${y === (pend ? pend.counterYears : pref.idealYears) ? 'selected' : ''}>${y} Yıl</option>`).join('')}</select></div>
           <div><label style="font-size:0.8rem;">Teklif Maaş (€)</label><input type="number" step="10000" min="10000" id="fbWage" value="${initWageEuro}" style="width:100%;margin-top:4px;" /></div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="font-size:0.8rem;">Teklif İmza Parası (€ — Peşin Bütçeden Düşer)</label>
+          <input type="number" step="10000" min="0" id="fbBonus" value="${initBonusEuro}" style="width:100%;margin-top:4px;" />
         </div>
         <div id="fbChanceBox" class="neg-box"></div><div id="fbCounterBox" class="counter-box ${pend ? '' : 'hidden'}"></div><div id="fbFeedback" style="font-size:0.82rem;font-weight:800;color:#fca5a5;"></div>
         <div class="modal-actions"><button id="btnFbCancel">${FGM.L('cancel')}</button><button id="btnFbSubmit" class="success">${pend ? '2. Teklifi Gönder (Son Şans)' : 'İmzaya Sun'}</button></div>`;
       modal.classList.remove('hidden');
 
-      const upd = this.renderDynamicChanceWidget('fbChanceBox', userClub, player, mode, () => Number(document.getElementById('fbYears').value), () => this.euroInputToM('fbWage'));
-      document.getElementById('fbYears').onchange = upd; document.getElementById('fbWage').oninput = upd; upd();
+      const getBonusM = () => Math.max(0, +(((parseFloat(document.getElementById('fbBonus').value) || 0)) / 1000000).toFixed(2));
+      const upd = this.renderDynamicChanceWidget('fbChanceBox', userClub, player, mode, () => Number(document.getElementById('fbYears').value), () => this.euroInputToM('fbWage'), getBonusM);
+      document.getElementById('fbYears').onchange = upd;
+      document.getElementById('fbWage').oninput = upd;
+      document.getElementById('fbBonus').oninput = upd;
+      upd();
 
       const showCounter = res => {
+        const cBonus = res.counterBonus !== undefined ? res.counterBonus : expBonus;
         const cb = document.getElementById('fbCounterBox'); cb.classList.remove('hidden');
-        cb.innerHTML = `<strong>💬 ${res.reason}</strong><br>Karşı Teklif: <strong>${res.counterYears} Yıl</strong> • Maaş: <strong>${fmtWage(res.counterWage)}</strong><br><button id="btnAccFb" class="primary sm-btn" style="margin-top:8px;">✅ Karşı Teklifi Kabul Et</button>`;
+        cb.innerHTML = `<strong>💬 ${res.reason}</strong><br>Karşı Teklif: <strong>${res.counterYears} Yıl</strong> • Maaş: <strong>${fmtWage(res.counterWage)}</strong> • İmza Parası: <strong>${fmtMoney(cBonus)}</strong><br><button id="btnAccFb" class="primary sm-btn" style="margin-top:8px;">✅ Karşı Teklifi Kabul Et</button>`;
         document.getElementById('btnFbSubmit').textContent = '2. Teklifi Gönder (Son Şans)';
         document.getElementById('btnAccFb').onclick = () => {
+          if (userClub.budget < cBonus) { document.getElementById('fbFeedback').textContent = `İmza parası (${fmtMoney(cBonus)}) için bütçe yetersiz!`; return; }
           player.negPending = null;
-          if (isBosman) { player.preContractClubId = userClub.id; player.preContractYears = res.counterYears; player.preContractWage = res.counterWage; FGM.Transfer.addNews(s, 'BOSMAN', `📜 Bosman: ${player.name}, sezon sonu ${userClub.name} ile imzalayacak!`, [player.id]); }
-          else { userClub.budget = +(userClub.budget - res.counterWage * 0.5).toFixed(2); s.freeAgents = s.freeAgents.filter(id => id !== player.id); userClub.roster.push(player.id); player.clubId = userClub.id; player.contractYears = res.counterYears; player.wage = res.counterWage; player.wageDemandMult = 1.0; s.financeLog.unshift({ week: s.week, season: s.season, text: `Serbest İmza (${res.counterYears}y): ${player.name}`, amount: -(res.counterWage * 0.5) }); }
-          FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden'); FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
+          userClub.budget = +(userClub.budget - cBonus).toFixed(2);
+          if (isBosman) {
+            player.preContractClubId = userClub.id; player.preContractYears = res.counterYears; player.preContractWage = res.counterWage;
+            s.financeLog.unshift({ week: s.week, season: s.season, text: `📜 Bosman İmza Parası: ${player.name}`, amount: -cBonus });
+            s.watchlist = s.watchlist || [];
+            if (!s.watchlist.includes(player.id)) s.watchlist.push(player.id);
+            FGM.Transfer.addNews(s, 'BOSMAN', `📜 Bosman: ${player.name}, ${bosmanJoinDate} tarihinde ${userClub.name} ile sözleşme imzalayacak!`, [player.id]);
+          } else {
+            s.freeAgents = s.freeAgents.filter(id => id !== player.id); userClub.roster.push(player.id);
+            player.clubId = userClub.id; player.contractYears = res.counterYears; player.wage = res.counterWage; player.wageDemandMult = 1.0;
+            s.financeLog.unshift({ week: s.week, season: s.season, text: `Serbest İmza Parası (${res.counterYears}y): ${player.name}`, amount: -cBonus });
+          }
+          FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
+          FGM.Utils.showToast(isBosman ? `Bosman İmzalandı! (${bosmanJoinDate})` : 'İmza Atıldı!', `${player.name} (${res.counterYears} Yıl)`);
+          FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
         };
       };
       if (pend) showCounter(pend);
 
       document.getElementById('btnFbCancel').onclick = () => modal.classList.add('hidden');
       document.getElementById('btnFbSubmit').onclick = () => {
-        const yrs = Number(document.getElementById('fbYears').value), w = this.euroInputToM('fbWage');
-        const res = isBosman ? FGM.Transfer.signBosmanPreContract(userClub, player, yrs, w, s) : FGM.Transfer.signFreeAgent(userClub, player, yrs, w, s);
+        const yrs = Number(document.getElementById('fbYears').value), w = this.euroInputToM('fbWage'), b = getBonusM();
+        const res = isBosman ? FGM.Transfer.signBosmanPreContract(userClub, player, yrs, w, s, b) : FGM.Transfer.signFreeAgent(userClub, player, yrs, w, s, b);
         FGM.Career.save();
-        if (res.ok) { FGM.Audio.cash(); modal.classList.add('hidden'); FGM.Utils.showToast(isBosman ? 'Bosman İmzalandı!' : 'İmza Atıldı!', `${player.name} (${yrs} Yıl)`); FGM.UI.Hub.refreshHeaderAndTopBar(); this.render(); return; }
+        if (res.ok) {
+          FGM.Audio.cash(); modal.classList.add('hidden');
+          FGM.Utils.showToast(isBosman ? `Bosman İmzalandı! (${bosmanJoinDate})` : 'İmza Atıldı!', `${player.name} (${yrs} Yıl)`);
+          FGM.UI.Hub.refreshHeaderAndTopBar(); this.render(); return;
+        }
         if (res.counter) { showCounter(res); return; }
         document.getElementById('fbFeedback').textContent = res.reason; this.render();
       };

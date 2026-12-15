@@ -53,15 +53,16 @@ FGM.UI = FGM.UI || {};
       </svg>`;
     },
 
-    openTurfModal() {
+    openTurfModal(forNextSeason = false) {
       const s = FGM.Career.state, club = FGM.Career.getUserClub();
       if (!club) return;
       const turfKeys = ['STRIPE_H', 'CHECKER', 'CIRCLE', 'DIAG', 'STRIPE_V_SOFT'];
-      let pickedTurf = club.turfPattern || 'STRIPE_H';
+      let pickedTurf = (forNextSeason && s.nextUserTurfPattern) ? s.nextUserTurfPattern : (club.turfPattern || 'STRIPE_H');
       const modal = document.getElementById('transferModal'), body = document.getElementById('transferModalBody');
 
       body.innerHTML = `
-        <h2>🌱 Sezonluk İç Saha Çim Desenini Seç</h2>
+        <h2>${forNextSeason ? '🌱 Gelecek Sezon İç Saha Çim Desenini Seç' : '🌱 Sezonluk İç Saha Çim Desenini Seç'}</h2>
+        ${forNextSeason ? `<p style="font-size:0.8rem;color:var(--silver);margin-top:0;">Seçimin gelecek sezonun ilk gününden itibaren geçerli olacaktır.</p>` : ''}
         <div id="turfModalGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px;margin:12px 0;">
           ${turfKeys.map(k => `
             <button type="button" class="turf-pick-btn" data-turf="${k}" style="padding:6px;border-radius:8px;background:rgba(4,11,18,0.85);border:2px solid ${pickedTurf === k ? 'var(--gold)' : 'var(--border)'};box-shadow:${pickedTurf === k ? '0 0 12px rgba(245,197,24,0.4)' : 'none'};">
@@ -89,20 +90,28 @@ FGM.UI = FGM.UI || {};
       });
       document.getElementById('btnCancelTurfModal').onclick = () => modal.classList.add('hidden');
       document.getElementById('btnConfirmTurfModal').onclick = () => {
-        club.turfPattern = pickedTurf;
         s.turfRemember = document.getElementById('chkRememberTurfModal').checked;
-        s.userTurfSelectedSeason = s.season;
-        FGM.Career.save();
-        modal.classList.add('hidden');
-        FGM.Utils.showToast('🌱 Saha Deseni Onaylandı', 'İç saha çim deseni kaydedildi');
-        this.renderOverview();
+        if (forNextSeason) {
+          s.nextUserTurfPattern = pickedTurf;
+          FGM.Career.save();
+          modal.classList.add('hidden');
+          FGM.Utils.showToast('🌱 Gelecek Sezon Sahası Kaydedildi', 'Yeni sezondan itibaren geçerli olacak');
+          this.renderBoardTab();
+        } else {
+          club.turfPattern = pickedTurf;
+          s.userTurfSelectedSeason = s.season;
+          FGM.Career.save();
+          modal.classList.add('hidden');
+          FGM.Utils.showToast('🌱 Saha Deseni Onaylandı', 'İç saha çim deseni kaydedildi');
+          this.renderOverview();
+        }
       };
     },
 
     switchTab(tabName) {
       this.activeTab = tabName;
       document.querySelectorAll('#hubNavTabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
-      ['overview', 'squad', 'transfer', 'finances', 'leagues', 'cup', 'euro', 'coeff', 'board', 'news'].forEach(t => {
+      ['overview', 'squad', 'transfer', 'finances', 'leagues', 'cup', 'euro', 'coeff', 'board', 'museum', 'news'].forEach(t => {
         const id = 'tab' + t.charAt(0).toUpperCase() + t.slice(1);
         document.getElementById(id).classList.toggle('hidden', t !== tabName);
       });
@@ -162,6 +171,7 @@ FGM.UI = FGM.UI || {};
       else if (this.activeTab === 'euro') this.renderEuroTab();
       else if (this.activeTab === 'coeff') this.renderCoeffTab();
       else if (this.activeTab === 'board') this.renderBoardTab();
+	  else if (this.activeTab === 'museum') this.renderMuseumTab();
       else if (this.activeTab === 'news') this.renderNewsTab();
     },
 
@@ -268,11 +278,17 @@ FGM.UI = FGM.UI || {};
         </div>` : '';
 	   
       const infCard = document.getElementById('overviewInfirmaryCard');
-      const unavail = FGM.Rating.getClubPlayers(club, s.players).filter(p => (p.injuredWeeks || 0) > 0 || (p.banMatches || 0) > 0);
+      const unavail = FGM.Rating.getClubPlayers(club, s.players).filter(p => (p.injuredWeeks || 0) > 0 || (p.banMatches || 0) > 0 || (p.fitness !== undefined && p.fitness < 50));
       infCard.classList.remove('hidden');
-      infCard.innerHTML = turfPickHtml + `<h3>🏥 Revir &amp; Cezalılar</h3>` + (unavail.length
-        ? `<div class="finance-log" style="max-height:130px;">${unavail.map(p => `<div class="finance-log-row"><span><strong>${p.name}</strong> (${p.pos}, ${p.ovr})</span><span class="neg">${p.injuredWeeks > 0 ? `🏥 ${p.injuryType || 'Sakat'} (${p.injurySeverity || ''} ${p.injuredWeeks}h)` : ''}${p.banMatches > 0 ? ` 🟥 ${p.banMatches}m` : ''}</span></div>`).join('')}</div>`
-        : `<span style="color:#86efac;font-size:0.82rem;font-weight:700;">✅ Kadro tamamen sağlam (0 sakat, 0 cezalı).</span>`);
+      const unavailRowsHtml = unavail.map(p => {
+        const injTxt = p.injuredWeeks > 0 ? '🏥 ' + (p.injuryType || 'Sakat') + ' (' + (p.injurySeverity || '') + ' ' + p.injuredWeeks + 'h)' : '';
+        const banTxt = p.banMatches > 0 ? ' 🟥 ' + p.banMatches + 'm' : '';
+        const tiredTxt = (p.injuredWeeks === 0 && p.banMatches === 0 && (p.fitness ?? 100) < 50) ? ' 🪫 Yorgun (' + Math.round(p.fitness) + '/100)' : '';
+        return '<div class="finance-log-row"><span><strong>' + p.name + '</strong> (' + p.pos + ', ' + p.ovr + ')</span><span class="neg">' + injTxt + banTxt + tiredTxt + '</span></div>';
+      }).join('');
+      infCard.innerHTML = turfPickHtml + '<h3>🏥 Revir, Cezalılar &amp; Yorgunlar</h3>' + (unavail.length
+        ? '<div class="finance-log" style="max-height:130px;">' + unavailRowsHtml + '</div>'
+        : '<span style="color:#86efac;font-size:0.82rem;font-weight:700;">✅ Kadro tamamen sağlam ve maça hazır.</span>');
 		
 	  document.querySelectorAll('#turfPreviewGrid .turf-pick-btn').forEach(btn => {
         btn.onclick = () => {
@@ -343,6 +359,19 @@ FGM.UI = FGM.UI || {};
             <small style="color:var(--silver);">${b.euroLabel ? 'Avrupa performansı kulüp itibarını doğrudan etkiler.' : 'Bu sezon sadece lig ve yerel kupaya odaklan.'}</small>
           </div>
         </div>`;
+		const activePat = club.turfPattern || 'STRIPE_H', queuedPat = s.nextUserTurfPattern || null;
+      document.getElementById('boardContentBox').innerHTML += `
+        <div class="neg-box" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border-color:var(--turf-bright);">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:44px;flex-shrink:0;">${this.buildTurfPreviewSvg(queuedPat || activePat)}</div>
+            <div>
+              <strong style="color:#86efac;display:block;">🌱 Stadyum Çim Deseni (${queuedPat ? 'Gelecek Sezon Planlandı' : 'Mevcut Sezon'})</strong>
+              <small style="color:var(--silver);">Seçimi Hatırla: <strong>${s.turfRemember ? 'Açık' : 'Kapalı'}</strong>${queuedPat ? ' • Yeni desen gelecek sezonda devreye girecek.' : ''}</small>
+            </div>
+          </div>
+          <button id="btnBoardTurfSelect" class="success sm-btn">🎨 Gelecek Sezon İçin Seç</button>
+        </div>`;
+      document.getElementById('btnBoardTurfSelect').onclick = () => this.openTurfModal(true);
 		document.getElementById('financeLogList').innerHTML = s.financeLog.slice(0, 60).map(l => `
         <div class="finance-log-row"><span>S${l.season} H${l.week} • ${l.text}</span><span class="${l.amount >= 0 ? 'pos' : 'neg'}">${l.amount >= 0 ? '+' : ''}${fmtMoney(l.amount)}</span></div>`).join('') || `<span style="color:var(--muted);">Henüz mali işlem yok.</span>`;
     },
@@ -418,7 +447,7 @@ FGM.UI = FGM.UI || {};
       return `<table><thead><tr><th>${FGM.L('tblTeam')}</th><th>${FGM.L('tblP')}</th><th>${FGM.L('tblW')}</th><th>${FGM.L('tblD')}</th><th>${FGM.L('tblL')}</th><th>${FGM.L('tblGD')}</th><th>${FGM.L('tblPts')}</th></tr></thead><tbody>${rows}</tbody></table>`;
     },
 
-    renderFinances() {
+	renderFinances() {
       const s = FGM.Career.state, club = FGM.Career.getUserClub(), wageBill = FGM.Rating.calcClubWageBill(club, s.players), sponsorEst = FGM.Rating.calcWindowSponsorIncome(club);
       const proj = +(club.budget + sponsorEst - wageBill).toFixed(2), squadVal = +FGM.Rating.getClubPlayers(club, s.players).reduce((sum, p) => sum + FGM.Rating.calcMarketValue(p), 0).toFixed(2);
       document.getElementById('financeSummaryBar').innerHTML = `
@@ -427,7 +456,7 @@ FGM.UI = FGM.UI || {};
         <div class="wallet-chip ${proj < 0 ? 'danger' : ''}"><div class="w-val">${fmtMoney(proj)}</div><div class="w-lbl">Sonraki Dönem (+TV ${fmtMoney(sponsorEst)})</div></div>
         <div class="wallet-chip"><div class="w-val">${fmtMoney(squadVal)}</div><div class="w-lbl">${FGM.L('squadVal')}</div></div>`;
 
-      const ps = FGM.Rating.getClubPlayers(club, s.players).sort((a, b) => (a.contractYears || 1) - (b.contractYears || 1) || b.wage - a.wage);
+      const ps = FGM.Rating.getClubPlayers(club, s.players).sort((a, b) => (b.wantsRaise ? 1 : 0) - (a.wantsRaise ? 1 : 0) || (a.contractYears || 1) - (b.contractYears || 1) || b.wage - a.wage);
       document.getElementById('financeWageTable').innerHTML = `
         <table><thead><tr><th>${FGM.L('tblPlayer')}</th><th>Mevki</th><th>OVR</th><th>Sözleşme</th><th>${FGM.L('tblWage')}</th><th>${FGM.L('tblVal')}</th><th>${FGM.L('tblAction')}</th></tr></thead><tbody>
           ${ps.map(p => {
@@ -436,12 +465,14 @@ FGM.UI = FGM.UI || {};
             if (p.retiringEndOfSeason) conHtml = `<span class="status-badge status-inj">🛑 Emekli</span>`;
             else if (p.preContractClubId) conHtml += ` <span class="status-badge status-bosman">📝 ${s.clubs[p.preContractClubId]?.short}</span>`;
             else if (p.loanFromClubId) conHtml = `<span class="status-badge tier-starter">Kiralık (%${p.loanWagePct ?? 100})</span>`;
+            if (p.wantsRaise) conHtml += ` <span class="status-badge status-ban">💰 Zam İstiyor</span>`;
+
             let actHtml = `<span style="color:var(--muted);font-size:0.72rem;">-</span>`;
-			if (p.wantsTransfer) actHtml = '<span class="status-badge status-ban">🚪 Transfer İstiyor</span>';
+            if (p.wantsTransfer) actHtml = '<span class="status-badge status-ban">🚪 Transfer İstiyor</span>';
             else if (!p.retiringEndOfSeason && !p.loanFromClubId && !p.preContractClubId) {
-              actHtml = locked ? `<span class="status-badge status-ban">🔒 ${p.negotiateLockUntilWeek - s.week}h</span>` : `<button class="${yrs <= 1 ? 'primary' : ''} sm-btn" data-renew="${p.id}">Sözleşme Yenile</button>`;
+              actHtml = locked ? `<span class="status-badge status-ban">🔒 ${p.negotiateLockUntilWeek - s.week}h</span>` : `<button class="${(yrs <= 1 || p.wantsRaise) ? 'primary' : ''} sm-btn" data-renew="${p.id}">Sözleşme Yenile</button>`;
             }
-            return `<tr><td><strong>${p.name}</strong> <small style="color:var(--muted);">(${p.age})</small></td><td>${p.pos}</td><td>${p.ovr}</td><td>${conHtml}</td><td style="color:#fca5a5;"><strong>${fmtWage(p.wage)}</strong></td><td style="color:var(--gold);"><strong>${fmtMoney(val)}</strong></td><td>${actHtml}</td></tr>`;
+            return `<tr class="${p.wantsRaise ? 'player-row' : ''}"><td><strong>${p.name}</strong> <small style="color:var(--muted);">(${p.age})</small></td><td>${p.pos}</td><td>${p.ovr}</td><td>${conHtml}</td><td style="color:#fca5a5;"><strong>${fmtWage(p.wage)}</strong></td><td style="color:var(--gold);"><strong>${fmtMoney(val)}</strong></td><td>${actHtml}</td></tr>`;
           }).join('')}
         </tbody></table>`;
       document.querySelectorAll('#financeWageTable button[data-renew]').forEach(btn => {
@@ -611,6 +642,74 @@ FGM.UI = FGM.UI || {};
       } else {
         box.innerHTML = s.euroHistory.length ? `<table><thead><tr><th>${FGM.L('seasonWord')}</th><th>${FGM.L('clLabel')}</th><th>${FGM.L('uefaLabel')}</th></tr></thead><tbody>${s.euroHistory.map(h => `<tr><td>${h.yearLabel}</td><td>🏆 ${s.clubs[h.cl]?.name || '-'}</td><td>🥈 ${s.clubs[h.uefa]?.name || '-'}</td></tr>`).join('')}</tbody></table>` : `<p style="color:var(--muted);">Henüz tamamlanmış Avrupa sezonu yok.</p>`;
       }
+    },
+	
+	renderMuseumTab() {
+      const s = FGM.Career.state, club = FGM.Career.getUserClub(), hist = s.leagueHistory || [];
+      const trophies = { league: [], cup: [], cl: [], uefa: [] };
+      hist.forEach(h => {
+        if (h.userLeagueWinner === club.id) trophies.league.push(h.yearLabel);
+        if (h.userCupWinner === club.id) trophies.cup.push(h.yearLabel);
+        if (h.clWinner === club.id) trophies.cl.push(h.yearLabel);
+        if (h.uefaWinner === club.id) trophies.uefa.push(h.yearLabel);
+      });
+
+      const trophyCard = (icon, title, yrs) => `
+        <div class="neg-box" style="margin:0;text-align:center;border-color:${yrs.length ? 'var(--gold)' : 'var(--border)'};">
+          <div style="font-size:1.7rem;">${icon}</div>
+          <div style="font-weight:900;color:var(--gold);font-size:1.25rem;">${yrs.length}</div>
+          <div style="font-size:0.8rem;font-weight:800;">${title}</div>
+          <small style="color:var(--silver);display:block;margin-top:4px;">${yrs.length ? yrs.join(', ') : 'Henüz kazanılmadı'}</small>
+        </div>`;
+
+      const histRows = hist.map(h => {
+        const wonAny = h.userLeagueWinner === h.userClubId || h.userCupWinner === h.userClubId || h.clWinner === h.userClubId || h.uefaWinner === h.userClubId;
+        const scTxt = h.topScorer ? `${h.topScorer.name} (${h.topScorer.g}G)` : '-';
+        return `<tr class="${wonAny ? 'player-row' : ''}">
+          <td><strong>${h.yearLabel}</strong></td>
+          <td>${h.userClubName}</td>
+          <td>${h.userLeagueName}</td>
+          <td><strong>#${h.userRank}</strong></td>
+          <td>${h.userPts}</td>
+          <td>${s.clubs[h.userLeagueWinner]?.short || '-'}</td>
+          <td>${s.clubs[h.userCupWinner]?.short || '-'}</td>
+          <td>${s.clubs[h.clWinner]?.short || '-'}</td>
+          <td>${s.clubs[h.uefaWinner]?.short || '-'}</td>
+          <td>${scTxt}</td>
+        </tr>`;
+      }).join('');
+
+      const leagues = FGM.Registry.getAllLeagues(), selLid = this._museumLid || club.leagueId;
+      const leagueHistRows = hist.map(h => {
+        const cid = h.leagueWinners && h.leagueWinners[selLid], ch = cid ? s.clubs[cid] : null;
+        return `<tr><td><strong>${h.yearLabel}</strong></td><td>${ch ? `${FGM.SVG.crest(ch, 'sm')} <strong>${ch.name}</strong>` : '-'}</td></tr>`;
+      }).join('');
+
+      document.getElementById('museumContentBox').innerHTML = `
+        <h2>🏆 ${club.name} — Kupa Müzesi</h2>
+        <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:16px;">
+          ${trophyCard('🥇', 'Lig Şampiyonluğu', trophies.league)}
+          ${trophyCard('🏆', 'Ulusal Kupa', trophies.cup)}
+          ${trophyCard('🌟', 'Şampiyonlar Ligi', trophies.cl)}
+          ${trophyCard('🥈', 'UEFA Kupası', trophies.uefa)}
+        </div>
+        <h3>📜 Kariyer Sezon Arşivi</h3>
+        <div style="overflow-x:auto;margin-bottom:16px;">
+          ${hist.length ? `<table><thead><tr><th>Sezon</th><th>Takım</th><th>Lig</th><th>Sıra</th><th>Puan</th><th>Lig Şamp.</th><th>Kupa</th><th>ŞL</th><th>UEFA</th><th>Gol Kralımız</th></tr></thead><tbody>${histRows}</tbody></table>`
+            : `<p style="color:var(--muted);">Henüz tamamlanmış sezon yok. Sezon bittiğinde tüm veriler burada arşivlenecek.</p>`}
+        </div>
+        <div class="league-select-row">
+          <h3 style="margin:0;border:none;padding:0;">🌍 Lig Şampiyonları Geçmişi</h3>
+          <select id="museumLeagueSel">${leagues.map(l => `<option value="${l.id}" ${l.id === selLid ? 'selected' : ''}>${FGM.T(l.name)}</option>`).join('')}</select>
+        </div>
+        <div style="overflow-x:auto;">
+          ${hist.length ? `<table><thead><tr><th>Sezon</th><th>Şampiyon</th></tr></thead><tbody>${leagueHistRows}</tbody></table>` : `<p style="color:var(--muted);">Kayıt yok.</p>`}
+        </div>`;
+
+      document.getElementById('museumLeagueSel').onchange = e => {
+        this._museumLid = e.target.value;
+        this.renderMuseumTab();
+      };
     },
 
     renderCoeffTab() {

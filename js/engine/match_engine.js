@@ -18,7 +18,7 @@ window.FGM = window.FGM || {};
 	heatThreshold: 2.00, particles: [],
 
     userBaseOvr: 75, oppBaseOvr: 75, userGkOvr: 75, oppGkOvr: 75,
-    userRedCards: 0, userYellowCount: 0, holdTimer: 0, holdLimit: 1.7, holdCooldown: 0,
+    userRedCards: 0, userYellowCount: 0, holdTimer: 0, holdLimit: 1.9, holdCooldown: 0,
     bannedPlayerIds: [], matchYellowIds: [], yellowPlayerIds: [],
     kickoffSide: 'PLAYER', kickoffPending: false,
 

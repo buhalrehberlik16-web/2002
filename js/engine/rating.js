@@ -53,14 +53,42 @@ window.FGM = window.FGM || {};
       return +Math.max(0.02, ovrFactor * ageMult).toFixed(2);
     },
 
-    getExpectedWage(player) {
-      const base = player.wage || this.calcPeriodWage(player);
+	getExpectedWage(player, mode = 'RENEW', buyerClub = null) {
+      const curWage = player.wage || this.calcPeriodWage(player);
+      const ovrWage = this.calcPeriodWage(player);
+      const base = ovrWage > curWage
+        ? Math.min(ovrWage, Math.max(curWage * 2.4, curWage + 0.04), curWage + 0.16)
+        : curWage;
       const g = player.seasonGoals || 0, a = player.seasonAssists || 0, cs = player.seasonCleanSheets || 0;
       const perfMult = clamp(1 + (player.pos === 'KL' ? cs * 0.014 : (g * 0.012 + a * 0.015)), 1.0, 1.35);
       const trophyMult = clamp(1 + (player.trophyBoost || 0) * 0.7, 1.0, 1.25);
-      return +Math.max(0.02, base * (player.wageDemandMult || 1.0) * perfMult * trophyMult).toFixed(2);
+      let modeMult = 1.0;
+      if (mode === 'BOSMAN') {
+        const st = (FGM.Career && FGM.Career.state) || null;
+        const sellerClub = st && player.clubId ? st.clubs[player.clubId] : null;
+        if (buyerClub && sellerClub && st) {
+          const inSellerXI = (sellerClub.lineup || []).includes(player.id);
+          const lowApps = !inSellerXI && ((player.seasonApps || 0) < Math.max(3, Math.floor(Math.max(0, (st.week || 1) - 5) * 0.30)));
+          const willPlayAtBuyer = player.ovr >= (this.calcClubRating(buyerClub, st.players) - 3);
+          const repDiff = (buyerClub.reputation || 65) - (sellerClub.reputation || 65);
+          if (lowApps && (willPlayAtBuyer || repDiff >= -2)) modeMult = 1.06;
+          else if (repDiff < 0) modeMult = 1.24 + Math.min(0.26, Math.abs(repDiff) * 0.02);
+          else if (repDiff >= 5) modeMult = 1.08;
+          else modeMult = 1.15;
+        } else {
+          modeMult = 1.15;
+        }
+      }
+      return +Math.max(0.02, base * (player.wageDemandMult || 1.0) * perfMult * trophyMult * modeMult).toFixed(2);
     },
 
+    calcSigningBonus(player, mode = 'FREE') {
+      const val = this.calcMarketValue(player);
+      if (mode === 'BOSMAN') return +Math.max(0.05, val * 0.20).toFixed(2);
+      if (mode === 'FREE') return +Math.max(0.03, val * 0.10).toFixed(2);
+      return 0;
+    },
+	
     calcWindowSponsorIncome(club) {
       const rep = clamp(club.reputation || 65, 50, 96);
       return +Math.max(0.45, Math.pow((rep - 45) / 10, 2.15) * 0.28).toFixed(2);
@@ -90,21 +118,17 @@ window.FGM = window.FGM || {};
     },
 	
     // Yumuşak, keskin sıçramasız, insansı %0 - %100 Anlaşma İhtimali
-    calcContractAcceptanceChance(club, player, targetTotalYears, offeredWage, mode = 'RENEW') {
+    calcContractAcceptanceChance(club, player, targetTotalYears, offeredWage, mode = 'RENEW', offeredBonus = null) {
       const reasons = [];
       if (player.retiringEndOfSeason) {
         return { chance: 0, flatReject: true, reasons: ['Sezon sonu emekli olacağını açıkladı!'] };
       }
-		
-		
-	  const st = (FGM.Career && FGM.Career.state) || null;
+
+      const st = (FGM.Career && FGM.Career.state) || null;
       const effRep = this.getEffectiveClubRep(club, st);
       const buyerRank = (st && FGM.EuroCups && FGM.EuroCups.getCountryRank && club.countryId)
         ? FGM.EuroCups.getCountryRank(club.countryId, st) : 10;
-      //const league = FGM.Registry.getLeague(club.leagueId);
-      //const tierBonus = league && league.tier === 1 ? 4 : -6;
-      //const effRep = (club.reputation || 65) + tierBonus;
-      const expectedWage = this.getExpectedWage(player);
+      const expectedWage = this.getExpectedWage(player, mode, club);
       const wageRatio = offeredWage / expectedWage;
 
       if (wageRatio < 0.45) {
@@ -112,19 +136,31 @@ window.FGM = window.FGM || {};
       }
 
       let chance = 64;
+      if (mode === 'BOSMAN') chance -= 8;
 
-      // 1. Sürekli (Smooth) Maaş Eğrisi — ani sıçrama yapmaz
       if (wageRatio >= 1.0) {
         chance += 8 + Math.min(28, (wageRatio - 1.0) * 65);
       } else {
-        const deficit = 1.0 - wageRatio; // 0 .. 0.55
+        const deficit = 1.0 - wageRatio;
         chance -= Math.pow(deficit * 10, 1.32) * 3.8;
-        if (wageRatio < 0.90) {
-          reasons.push(`Maaş beklentisinin (~${FGM.Utils.fmtWage(expectedWage)}) altında`);
-        }
+        if (wageRatio < 0.90) reasons.push(`Maaş beklentisinin (~${FGM.Utils.fmtWage(expectedWage)}) altında`);
       }
 
-      // 2. Yumuşak Sözleşme Süresi Tercihi
+      let expectedBonus = 0, counterBonus = 0;
+      if (mode === 'FREE' || mode === 'BOSMAN') {
+        expectedBonus = this.calcSigningBonus(player, mode);
+        const effBonus = offeredBonus !== null ? Math.max(0, offeredBonus) : expectedBonus;
+        const bonusRatio = effBonus / Math.max(0.01, expectedBonus);
+        if (bonusRatio >= 1.0) {
+          chance += Math.min(18, (bonusRatio - 1.0) * 32);
+        } else {
+          const bDeficit = 1.0 - bonusRatio;
+          chance -= Math.pow(bDeficit * 10, 1.25) * 2.2;
+          if (bonusRatio < 0.88) reasons.push(`İmza parası beklentisinin (~${FGM.Utils.fmtMoney(expectedBonus)}) altında`);
+        }
+        counterBonus = +Math.max(expectedBonus * 1.05, effBonus * 1.12).toFixed(2);
+      }
+
       const pref = this.getContractPreference(player);
       if (targetTotalYears >= pref.minYears && targetTotalYears <= pref.maxYears) {
         chance += targetTotalYears === pref.idealYears ? 12 : 8;
@@ -134,13 +170,11 @@ window.FGM = window.FGM || {};
         reasons.push(`Tercih ettiği süre: ${pref.minYears}-${pref.maxYears} yıl`);
       }
 
-      // 3. Kulüp İtibarı & Süperstar Koruması
       let flatReject = false;
       if (mode === 'FREE' || mode === 'BOSMAN') {
         const margin = player.ovr >= 85 ? 4 : (player.ovr >= 82 ? 6 : (player.ovr >= 80 ? 7 : 10));
         if (effRep < player.ovr - margin || (player.ovr >= 85 && buyerRank > 5 && (club.reputation || 65) < 87)) {
-          flatReject = true;
-          chance = 0;
+          flatReject = true; chance = 0;
           reasons.push('Kulüp/lig prestiji oyuncu için yetersiz');
         }
       } else if (mode === 'RENEW') {
@@ -157,17 +191,28 @@ window.FGM = window.FGM || {};
       );
       const counterWage = +Math.max(expectedWage * 1.08, offeredWage * 1.12).toFixed(2);
 
-      return {
-        chance: Math.round(clamp(chance, 0, 100)),
-        flatReject,
-        reasons,
-        counterYears,
-        counterWage
-      };
+      return { chance: Math.round(clamp(chance, 0, 100)), flatReject, reasons, counterYears, counterWage, counterBonus };
+    },
+	
+	getFitnessPenalty(player) {
+      if (!player) return 0;
+      const f = player.fitness !== undefined ? player.fitness : 100;
+      if (f >= 75) return 0;
+      if (f >= 55) return Math.round(((75 - f) / 20) * 4) + 1;
+      return Math.round(((55 - f) / 10) * 3) + 6;
+    },
+
+    getEffectiveOvr(player, slotPos) {
+      if (!player) return 40;
+      const pen = this.getPositionPenalty(player.pos, slotPos);
+      const fitPen = this.getFitnessPenalty(player);
+      return clamp(player.ovr - pen - fitPen, 30, 99);
     },
 
     getClubPlayers(club, playersMap) { return (club.roster || []).map(id => playersMap[id]).filter(Boolean); },
-    isPlayerAvailable(p) { return p && (p.injuredWeeks || 0) <= 0 && (p.banMatches || 0) <= 0; },
+    isPlayerAvailable(p) {
+      return p && (p.injuredWeeks || 0) <= 0 && (p.banMatches || 0) <= 0 && (p.fitness === undefined || p.fitness >= 50);
+    },
 
     autoPickXI(club, playersMap) {
       const all = this.getClubPlayers(club, playersMap);
@@ -175,10 +220,10 @@ window.FGM = window.FGM || {};
       const pool = avail.length >= 11 ? avail : all;
       const used = new Set(), xi = new Array(11).fill(null);
 
-      FORMATION_442.forEach((slotPos, idx) => {
+	FORMATION_442.forEach((slotPos, idx) => {
         const cands = pool
           .filter(p => !used.has(p.id) && p.pos === slotPos)
-          .sort((a, b) => (this.isPlayerAvailable(b) ? 1 : 0) - (this.isPlayerAvailable(a) ? 1 : 0) || b.ovr - a.ovr);
+          .sort((a, b) => (this.isPlayerAvailable(b) ? 1 : 0) - (this.isPlayerAvailable(a) ? 1 : 0) || (this.getEffectiveOvr(b, slotPos) - this.getEffectiveOvr(a, slotPos)));
         if (cands.length) { xi[idx] = cands[0].id; used.add(cands[0].id); }
       });
 

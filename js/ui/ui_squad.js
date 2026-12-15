@@ -60,13 +60,23 @@ FGM.UI = FGM.UI || {};
       const pitchEl = document.getElementById('formationPitch');
       pitchEl.innerHTML = rows.map(r => `<div class="form-row">${r.indices.map(idx => {
         const slotPos = slots[idx], pid = xi[idx], p = s.players[pid];
-        const eff = p ? FGM.Rating.getEffectiveOvr(p, slotPos) : 0, pen = p ? FGM.Rating.getPositionPenalty(p.pos, slotPos) : 0;
+        const eff = p ? FGM.Rating.getEffectiveOvr(p, slotPos) : 0;
+        const posPen = p ? FGM.Rating.getPositionPenalty(p.pos, slotPos) : 0;
+        const fitPen = p ? FGM.Rating.getFitnessPenalty(p) : 0;
+        const totPen = posPen + fitPen;
+        const fit = p ? Math.round(p.fitness !== undefined ? p.fitness : 100) : 100;
+        const fitCol = fit >= 75 ? '#22c55e' : (fit >= 55 ? '#eab308' : (fit >= 50 ? '#ef4444' : '#7f1d1d'));
         const avail = p ? FGM.Rating.isPlayerAvailable(p) : false;
         const isCap = p && club.captainId === p.id;
-        const cls = ['xi-slot', this.selectedSlotIdx === idx ? 'selected-slot' : '', pen > 0 ? 'oop' : '', !avail ? 'invalid' : ''].join(' ');
-        const tip = p && p.injuredWeeks > 0 ? `${p.injuryType || 'Sakatlık'} (${p.injuredWeeks}h)` : '';
-        const warnTag = p ? (p.injuredWeeks > 0 ? ` <span style="color:#fca5a5;">🏥${p.injuredWeeks}h</span>` : (p.banMatches > 0 ? ` <span style="color:#fde047;">🟥${p.banMatches}m</span>` : '')) : '';
-        return `<div class="${cls}" data-slot="${idx}" title="${tip}"><div class="xi-pos">${isCap ? '©️ ' : ''}${slotPos} ${p && p.pos !== slotPos ? `(${p.pos})` : ''}${warnTag}</div><div class="xi-name">${p ? p.name : '-'}</div><div class="xi-ovr">${eff}${pen > 0 ? ` <span class="pen">(-${pen})</span>` : ''}</div></div>`;
+        const cls = ['xi-slot', this.selectedSlotIdx === idx ? 'selected-slot' : '', posPen > 0 ? 'oop' : '', !avail ? 'invalid' : ''].join(' ');
+        const tip = p ? `Kondisyon: ${fit}/100${p.injuredWeeks > 0 ? ` • ${p.injuryType || 'Sakat'} (${p.injuredWeeks}h)` : ''}${fit < 50 ? ' • Yorgun (Maça çıkamaz!)' : ''}` : '';
+        const warnTag = p ? (p.injuredWeeks > 0 ? ` <span style="color:#fca5a5;">🏥${p.injuredWeeks}h</span>` : (p.banMatches > 0 ? ` <span style="color:#fde047;">🟥${p.banMatches}m</span>` : (fit < 50 ? ` <span style="color:#fecaca;">🪫${fit}</span>` : ''))) : '';
+        return `<div class="${cls}" data-slot="${idx}" title="${tip}">
+          <div class="xi-pos">${isCap ? '©️ ' : ''}${slotPos} ${p && p.pos !== slotPos ? `(${p.pos})` : ''}${warnTag}</div>
+          <div class="xi-name">${p ? p.name : '-'}</div>
+          <div class="xi-ovr">${eff}${totPen > 0 ? ` <span class="pen">(-${totPen})</span>` : ''}</div>
+          ${p ? `<div class="xi-fit-bg"><div class="xi-fit-fill" style="width:${fit}%;background:${fitCol};"></div></div>` : ''}
+        </div>`;
       }).join('')}</div>`).join('');
 
       pitchEl.querySelectorAll('.xi-slot').forEach(el => { el.onclick = () => this.onPitchSlotClick(Number(el.dataset.slot)); });
@@ -111,15 +121,19 @@ FGM.UI = FGM.UI || {};
           if (p.banMatches > 0) stHtml += ` <span class="status-badge status-ban">🟥 ${p.banMatches}m</span>`;
           if (p.retiringEndOfSeason) stHtml += ` <span class="status-badge status-inj">🛑 Emekli</span>`;
 		  if (p.wantsTransfer) stHtml += ` <span class="status-badge status-ban">🚪 Transfer İstiyor</span>`;
-          if (p.preContractClubId) stHtml += ` <span class="status-badge status-bosman">📝 ${s.clubs[p.preContractClubId]?.short}</span>`;
+          if (p.wantsRaise) stHtml += ` <span class="status-badge status-ban">💰 Zam İstiyor</span>`;
+		  if (p.preContractClubId) stHtml += ` <span class="status-badge status-bosman">📝 ${s.clubs[p.preContractClubId]?.short}</span>`;
           if (p.isAcademy) stHtml += ` <span class="status-badge status-regen">${p.isWildcard ? '🌟 Altyapı' : '🎓 Altyapı'}</span>`;
           else if (p.isRegen) stHtml += ` <span class="status-badge status-regen">${FGM.L('regenTag')}</span>`;
           if (p.loanFromClubId) stHtml += ` <span class="status-badge tier-starter">${FGM.L('loanTag')}</span>`;
 
+          const fit = Math.round(p.fitness !== undefined ? p.fitness : 100);
+          const fitTxtCol = fit >= 75 ? '#86efac' : (fit >= 55 ? '#fde047' : (fit >= 50 ? '#fca5a5' : '#f87171'));
           const injDet = p.injuryType ? `${p.injuryType}${p.injurySeverity ? ' • ' + p.injurySeverity : ''}` : 'Sakat';
-          const healthHtml = (p.injuredWeeks || 0) > 0
-            ? `<span class="status-badge status-inj" title="${injDet}">SAKAT (${p.injuredWeeks}h)</span>`
-            : `<span class="status-badge status-regen">Sağlıklı</span>`;
+          let healthBadge = `<span class="status-badge status-regen">Sağlıklı</span>`;
+          if ((p.injuredWeeks || 0) > 0) healthBadge = `<span class="status-badge status-inj" title="${injDet}">SAKAT (${p.injuredWeeks}h)</span>`;
+          else if (fit < 50) healthBadge = `<span class="status-badge" style="background:rgba(127,29,29,0.75);color:#fecaca;border:1px solid #991b1b;">Yorgun</span>`;
+          const healthHtml = `${healthBadge} <small style="color:${fitTxtCol};font-weight:800;">| Kondisyon:${fit}/100</small>`;
 
           const yrs = p.contractYears || 1;
           return `<tr class="${this.selectedBenchPid === p.id ? 'selected-row' : ''}" data-pid="${p.id}" style="cursor:pointer;">
@@ -128,7 +142,7 @@ FGM.UI = FGM.UI || {};
             <td style="color:${yrs <= 1 && !p.retiringEndOfSeason ? '#fca5a5' : 'var(--silver)'};font-weight:800;">${p.retiringEndOfSeason ? 'Emekli' : yrs + 'y'}</td>
             <td>${healthHtml}</td><td style="color:var(--gold);"><strong>${fmtMoney(val)}</strong></td><td>${fmtWage(p.wage)}</td></tr>`;
         }).join('');
-        document.getElementById('squadTableWrap').innerHTML = `<table><thead><tr><th>${FGM.L('tblPlayer')}</th><th>${FGM.L('tblPos')}</th><th>${FGM.L('tblAge')}</th><th>${FGM.L('tblOvr')}</th><th>${FGM.L('tblTier')}</th><th>Durum</th><th>Sözl.</th><th>Sağlık</th><th>${FGM.L('tblVal')}</th><th>${FGM.L('tblWage')}</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+        document.getElementById('squadTableWrap').innerHTML = `<table><thead><tr><th>${FGM.L('tblPlayer')}</th><th>${FGM.L('tblPos')}</th><th>${FGM.L('tblAge')}</th><th>${FGM.L('tblOvr')}</th><th>${FGM.L('tblTier')}</th><th>Durum</th><th>Sözl.</th><th>Sağlık / Kondisyon</th><th>${FGM.L('tblVal')}</th><th>${FGM.L('tblWage')}</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
       }
 
       document.querySelectorAll('#squadTableWrap button[data-cap]').forEach(btn => {

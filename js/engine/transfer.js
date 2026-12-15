@@ -373,6 +373,7 @@ isTop5CoeffCountry(countryId, state) {
       player.clubId = buyerClub.id; player.loanFromClubId = null; player.loanWagePct = null;
       player.preContractClubId = null; player.listedFor = null; player.wantsTransfer = false; player.renewFailCount = 0;
       player.contractYears = years || 3; player.wageDemandMult = 1.0;
+	  player.wantsRaise = false; player.raiseWeeks = 0;
       player.negPending = null; player.clubNegPending = null; player.clubNegAgreed = null;
       if (wage) player.wage = +wage.toFixed(2);
 
@@ -474,23 +475,24 @@ isTop5CoeffCountry(countryId, state) {
       }
     },
 
-    signFreeAgent(buyerClub, player, years, offeredWage, state) {
+signFreeAgent(buyerClub, player, years, offeredWage, state) {
       if (this.isNegotiationLocked(player, state)) return { ok: false, flatReject: true, reason: `${player.name} ile ${player.negotiateLockUntilWeek - state.week} hafta daha görüşemezsin!` };
       const repCheck = this.checkPlayerAcceptance(buyerClub, null, player, state, false);
       if (!repCheck.ok) return { ok: false, flatReject: true, reason: repCheck.reason };
-      if (buyerClub.budget < offeredWage * 0.5) return { ok: false, flatReject: true, reason: `İmza bütçesi (${fmtWage(offeredWage * 0.5)}) karşılanamıyor!` };
+      const bonus = FGM.Rating.calcSigningBonus(player, 'FREE');
+      if (buyerClub.budget < bonus) return { ok: false, flatReject: true, reason: `İmza parası (${fmtMoney(bonus)}) için bütçeniz yetersiz!` };
 
       const evalRes = FGM.Rating.calcContractAcceptanceChance(buyerClub, player, years, offeredWage, 'FREE');
       if (evalRes.flatReject) return { ok: false, flatReject: true, reason: evalRes.reasons[0] || 'Oyuncu reddetti.' };
 
       if (Math.random() * 100 < evalRes.chance) {
         player.negPending = null;
-        buyerClub.budget = +(buyerClub.budget - offeredWage * 0.5).toFixed(2);
+        buyerClub.budget = +(buyerClub.budget - bonus).toFixed(2);
         state.freeAgents = state.freeAgents.filter(id => id !== player.id);
         buyerClub.roster.push(player.id);
         player.clubId = buyerClub.id; player.contractYears = years; player.listedFor = null;
         player.wage = +offeredWage.toFixed(2); player.wageDemandMult = 1.0;
-        if (buyerClub.id === state.userClubId) state.financeLog.unshift({ week: state.week, season: state.season, text: `Serbest İmza (${years}y): ${player.name}`, amount: -(offeredWage * 0.5) });
+        if (buyerClub.id === state.userClubId) state.financeLog.unshift({ week: state.week, season: state.season, text: `Serbest İmza Parası (${years}y): ${player.name}`, amount: -bonus });
         this.addNews(state, 'TRANSFER', `✍️ Serbest oyuncu ${player.name} (${player.ovr}), ${buyerClub.name} ile ${years} yıllık sözleşme imzaladı.`, [player.id]);
         return { ok: true };
       }
@@ -510,6 +512,8 @@ isTop5CoeffCountry(countryId, state) {
       const sellerClub = state.clubs[player.clubId];
       const repCheck = this.checkPlayerAcceptance(buyerClub, sellerClub, player, state, false);
       if (!repCheck.ok) return { ok: false, flatReject: true, reason: repCheck.reason };
+      const bonus = FGM.Rating.calcSigningBonus(player, 'BOSMAN');
+      if (buyerClub.budget < bonus) return { ok: false, flatReject: true, reason: `Bosman imza parası (${fmtMoney(bonus)}) için bütçeniz yetersiz!` };
 
       const evalRes = FGM.Rating.calcContractAcceptanceChance(buyerClub, player, years, offeredWage, 'BOSMAN');
       if (evalRes.flatReject) return { ok: false, flatReject: true, reason: evalRes.reasons[0] || 'Bosman teklifi reddedildi.' };
@@ -517,6 +521,12 @@ isTop5CoeffCountry(countryId, state) {
       if (Math.random() * 100 < evalRes.chance) {
         player.negPending = null; player.preContractClubId = buyerClub.id;
         player.preContractYears = years; player.preContractWage = +offeredWage.toFixed(2);
+        buyerClub.budget = +(buyerClub.budget - bonus).toFixed(2);
+        if (buyerClub.id === state.userClubId) {
+          state.financeLog.unshift({ week: state.week, season: state.season, text: `📜 Bosman İmza Parası: ${player.name}`, amount: -bonus });
+          state.watchlist = state.watchlist || [];
+          if (!state.watchlist.includes(player.id)) state.watchlist.push(player.id);
+        }
         this.addNews(state, 'BOSMAN', `📜 Bosman: ${player.name} (${sellerClub?.short || '-'}), sezon sonu bedelsiz olarak ${buyerClub.name} ile imzalayacak!`, [player.id]);
         return { ok: true };
       }
@@ -551,6 +561,7 @@ isTop5CoeffCountry(countryId, state) {
         player.negPending = null; player.contractYears = targetTotalYears;
         player.wage = +offeredWage.toFixed(2); player.wageDemandMult = 1.0;
         player.preContractClubId = null; player.negotiateLockUntilWeek = 0; player.renewFailCount = 0;
+		player.wantsRaise = false; player.raiseWeeks = 0;
         return { ok: true, chance: evalRes.chance, newYears: targetTotalYears };
       }
 
@@ -683,7 +694,9 @@ isTop5CoeffCountry(countryId, state) {
             const tp = bosmanPool[Math.floor(Math.random() * bosmanPool.length)];
             const aiBuyers = clubs.filter(c => c.id !== state.userClubId && c.id !== tp.clubId && !tp.preContractClubId);
             const buyer = aiBuyers[Math.floor(Math.random() * aiBuyers.length)], seller = state.clubs[tp.clubId];
-            if (buyer && seller && this.checkPlayerAcceptance(buyer, seller, tp, state, false).ok) {
+            const bosmanBonus = FGM.Rating.calcSigningBonus(tp, 'BOSMAN');
+            if (buyer && seller && buyer.budget >= bosmanBonus && this.checkPlayerAcceptance(buyer, seller, tp, state, false).ok) {
+              buyer.budget = +(buyer.budget - bosmanBonus).toFixed(2);
               const prefY = FGM.Rating.getContractPreference(tp).idealYears;
               if (tp.clubId === state.userClubId) {
                 tp.wageDemandMult = clamp(+((tp.wageDemandMult || 1.0) + 0.14).toFixed(2), 0.85, 1.45);

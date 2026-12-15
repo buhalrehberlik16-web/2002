@@ -179,10 +179,19 @@ window.FGM = window.FGM || {};
       }
     },
 
-    buildSeasonCups(state, prevStandings = null, prevCupResults = null) {
+    buildSeasonCups(state, prevStandings = null, prevCupResults = null, prevChampions = null) {
       const ur = this.initUefaRanking(state), rankedCountries = this.getQuotaRankedCountries(state);
       const clDirectList = [], clQ3DirectList = [], clQ2List = [], uefaR1DirectList = [], uefaQList = [];
       const used = new Set(), countryEntrantCounts = {};
+
+      // Bir önceki sezonun Şampiyonlar Ligi Şampiyonu her koşulda doğrudan Grup Aşamasına katılır
+      const clChampId = prevChampions && prevChampions.cl && state.clubs[prevChampions.cl] ? prevChampions.cl : null;
+      if (clChampId) {
+        clDirectList.push(clChampId);
+        used.add(clChampId);
+        const chC = state.clubs[clChampId];
+        if (chC && chC.countryId) countryEntrantCounts[chC.countryId] = (countryEntrantCounts[chC.countryId] || 0) + 1;
+      }
 
       rankedCountries.forEach((cRow, idx) => {
         const rank = idx + 1, cReg = FGM.Registry.countries[cRow.countryId];
@@ -208,24 +217,43 @@ window.FGM = window.FGM || {};
           return false;
         };
 
-        for (let k = 0; k < q.clDirect; k++) takeNext(clDirectList);
-        for (let k = 0; k < q.clQ3; k++) takeNext(clQ3DirectList);
-        for (let k = 0; k < q.clQ2; k++) takeNext(clQ2List);
+        let nClDirect = q.clDirect, nClQ3 = q.clQ3, nClQ2 = q.clQ2;
+        if (clChampId && state.clubs[clChampId]?.countryId === cReg.id) {
+          const champPos = orderedIds.indexOf(clChampId);
+          if (champPos >= 0 && champPos < nClDirect) nClDirect--;
+          else if (nClQ3 > 0) nClQ3--;
+          else if (nClQ2 > 0) nClQ2--;
+        }
 
-        // Ulusal Kupa Şampiyonu (ŞL'de ise finalist) UEFA 1. Tur (R1) biletini alır
-        let uefaR1Slots = q.uefaR1;
-        if (uefaR1Slots > 0 && prevCupResults && prevCupResults[cReg.id]) {
+        for (let k = 0; k < nClDirect; k++) takeNext(clDirectList);
+        for (let k = 0; k < nClQ3; k++) takeNext(clQ3DirectList);
+        for (let k = 0; k < nClQ2; k++) takeNext(clQ2List);
+
+        // Ulusal Kupa Şampiyonu (ŞL'de ise finalist) UEFA biletini alır; ikisi de ŞL'de ise ligde aşağı kayar
+        let uefaR1Slots = q.uefaR1, uefaQSlots = q.uefaQ;
+        if (prevCupResults && prevCupResults[cReg.id]) {
           const cupRes = prevCupResults[cReg.id];
           const cupCand = [cupRes.winnerId, cupRes.runnerUpId].find(cid => cid && state.clubs[cid] && !used.has(cid));
           if (cupCand) {
-            uefaR1DirectList.push(cupCand); used.add(cupCand);
-            countryEntrantCounts[cReg.id] = (countryEntrantCounts[cReg.id] || 0) + 1;
-            uefaR1Slots--;
+            if (uefaR1Slots > 0) {
+              uefaR1DirectList.push(cupCand); used.add(cupCand);
+              countryEntrantCounts[cReg.id] = (countryEntrantCounts[cReg.id] || 0) + 1;
+              uefaR1Slots--;
+            } else if (uefaQSlots > 0) {
+              uefaQList.push(cupCand); used.add(cupCand);
+              countryEntrantCounts[cReg.id] = (countryEntrantCounts[cReg.id] || 0) + 1;
+              uefaQSlots--;
+            }
           }
         }
         for (let k = 0; k < uefaR1Slots; k++) takeNext(uefaR1DirectList);
-        for (let k = 0; k < q.uefaQ; k++) takeNext(uefaQList);
+        for (let k = 0; k < uefaQSlots; k++) takeNext(uefaQList);
       });
+
+      // ŞL Şampiyonu zaten ligden direkt gittiyse, 16. direkt grup biletini Q3 sırasının en üstündeki ülke şampiyonuna kaydır
+      while (clDirectList.length < 16 && clQ3DirectList.length > 0) {
+        clDirectList.push(clQ3DirectList.shift());
+      }
 
       const tempPool = Object.values(state.clubs).filter(c => c.isTempEuro && !used.has(c.id)).sort((a, b) => b.reputation - a.reputation);
       let tIdx = 0;
@@ -238,7 +266,6 @@ window.FGM = window.FGM || {};
       takeTemp(clDirectList, 16); takeTemp(clQ3DirectList, 16); takeTemp(clQ2List, 32);
       takeTemp(uefaR1DirectList, 64); takeTemp(uefaQList, 32);
 
-      // Eksik kalırsa yüklü liglerin sıradaki itibarlı kulüpleriyle tamamla (160 toplam = 64 ŞL + 96 UEFA)
       if (clDirectList.length < 16 || clQ3DirectList.length < 16 || clQ2List.length < 32 || uefaR1DirectList.length < 64 || uefaQList.length < 32) {
         const extra = Object.values(state.clubs).filter(c => !used.has(c.id)).sort((a, b) => b.reputation - a.reputation);
         extra.forEach(c => {
