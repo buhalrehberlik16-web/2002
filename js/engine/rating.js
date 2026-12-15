@@ -21,11 +21,7 @@ window.FGM = window.FGM || {};
       return 6;
     },
 
-    getEffectiveOvr(player, slotPos) {
-      if (!player) return 40;
-      const pen = this.getPositionPenalty(player.pos, slotPos);
-      return clamp(player.ovr - pen, 30, 99);
-    },
+
 
     calcMarketValue(player) {
       const base = Math.pow(Math.max(1, player.ovr - 53) / 10, 3.10) * 0.58;
@@ -220,7 +216,7 @@ window.FGM = window.FGM || {};
       const pool = avail.length >= 11 ? avail : all;
       const used = new Set(), xi = new Array(11).fill(null);
 
-	FORMATION_442.forEach((slotPos, idx) => {
+      FORMATION_442.forEach((slotPos, idx) => {
         const cands = pool
           .filter(p => !used.has(p.id) && p.pos === slotPos)
           .sort((a, b) => (this.isPlayerAvailable(b) ? 1 : 0) - (this.isPlayerAvailable(a) ? 1 : 0) || (this.getEffectiveOvr(b, slotPos) - this.getEffectiveOvr(a, slotPos)));
@@ -235,8 +231,32 @@ window.FGM = window.FGM || {};
         if (cands.length) { xi[idx] = cands[0].id; used.add(cands[0].id); }
       });
 
+      // Kondisyon/ceza sebebiyle efektif OVR düşüşünde yedekte o slot için daha iyi biri varsa değiştir
+      let improved = true;
+      while (improved) {
+        improved = false;
+        for (let idx = 0; idx < FORMATION_442.length; idx++) {
+          const slotPos = FORMATION_442[idx];
+          const cur = playersMap[xi[idx]];
+          const curAvail = this.isPlayerAvailable(cur) ? 1 : 0;
+          const curEff = cur ? this.getEffectiveOvr(cur, slotPos) : 0;
+          const bestBench = pool
+            .filter(p => !used.has(p.id))
+            .sort((a, b) => ((this.isPlayerAvailable(b) ? 1 : 0) - (this.isPlayerAvailable(a) ? 1 : 0)) || (this.getEffectiveOvr(b, slotPos) - this.getEffectiveOvr(a, slotPos)))[0];
+          if (!bestBench) continue;
+          const bAvail = this.isPlayerAvailable(bestBench) ? 1 : 0;
+          const bEff = this.getEffectiveOvr(bestBench, slotPos);
+          if (bAvail > curAvail || (bAvail === curAvail && bEff > curEff)) {
+            if (cur) used.delete(cur.id);
+            xi[idx] = bestBench.id;
+            used.add(bestBench.id);
+            improved = true;
+          }
+        }
+      }
+
       club.lineup = xi.filter(Boolean);
-	  if (!club.captainId || !club.lineup.includes(club.captainId)) {
+      if (!club.captainId || !club.lineup.includes(club.captainId)) {
         const capCand = club.lineup.map(id => playersMap[id]).filter(Boolean).sort((a, b) => (b.ovr + b.age * 0.25) - (a.ovr + a.age * 0.25))[0];
         if (capCand) club.captainId = capCand.id;
       }

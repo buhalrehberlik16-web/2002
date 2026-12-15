@@ -188,6 +188,7 @@ canvas#pitch.pen-mode { cursor: default; }
 .tactic-off { background: rgba(220, 38, 38, 0.25); color: #fca5a5; border: 1px solid rgba(220, 38, 38, 0.45); }
 .tactic-bal { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
 .tactic-def { background: rgba(245, 197, 24, 0.22); color: #fde047; border: 1px solid rgba(245, 197, 24, 0.45); }
+.mobile-touch-pad { display: none; }
 
 @media (max-width: 768px) {
   .match-layout { gap: 10px; }
@@ -206,4 +207,21 @@ canvas#pitch.pen-mode { cursor: default; }
   .match-side { width: 100%; }
   .pen-controls-bar { bottom: 12px; padding: 10px; }
   .pen-choice-btn { padding: 10px 6px; font-size: 0.82rem; }
+  .mobile-touch-pad {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: min(100%, calc(68dvh * 960 / 1360));
+    height: 54px;
+    margin-top: 6px;
+    background: linear-gradient(180deg, #0d2236, #07121d);
+    border: 1px dashed var(--gold);
+    border-radius: 8px;
+    color: var(--silver);
+    font-size: 0.72rem;
+    font-weight: 800;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
 }
