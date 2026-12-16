@@ -33,21 +33,22 @@ FGM.UI = FGM.UI || {};
       const s = FGM.Career.state, offers = s.incomingOffers || [];
       if (!offers.length) return '';
       const userClub = FGM.Career.getUserClub(), canSell = userClub.roster.length > FGM.Transfer.MIN_SQUAD;
-      return `<div class="neg-box" style="border-color:var(--gold);margin-bottom:14px;"><strong style="color:var(--gold);display:block;margin-bottom:8px;">📩 Kulübüne Gelen Transfer Teklifleri (${offers.length})</strong>${offers.map(off => {
+      return `<div class="neg-box" style="border-color:var(--gold);margin-bottom:14px;"><strong style="color:var(--gold);display:block;margin-bottom:8px;">${FGM.L('incomingOffersTitle', { n: offers.length })}</strong>${offers.map(off => {
         const buyer = s.clubs[off.buyerClubId], p = s.players[off.playerId]; if (!buyer || !p) return '';
         const val = FGM.Rating.calcMarketValue(p), wp = off.wagePct ?? 100;
+        const amtTxt = off.amount > 0 ? fmtMoney(off.amount) : FGM.L('freeZero');
         const offerTxt = off.type === 'LOAN'
-          ? `Kiralık: <strong>${off.amount > 0 ? fmtMoney(off.amount) : '0 € (Ücretsiz)'}</strong> + <strong>%${wp} Maaş</strong> (${fmtWage((p.wage || 0) * (wp / 100))})`
-          : `Bonservis: <strong>${fmtMoney(off.amount)}</strong>`;
+          ? FGM.L('loanOfferDesc', { amt: amtTxt, pct: wp, wage: fmtWage((p.wage || 0) * (wp / 100)) })
+          : FGM.L('buyOfferDesc', { amt: fmtMoney(off.amount) });
         return `<div class="finance-log-row" style="align-items:center;margin-bottom:6px;flex-wrap:wrap;">
           <span>${FGM.SVG.crest(buyer, 'sm')} <strong>${buyer.name}</strong> → <strong>${p.name}</strong> (${p.pos}, OVR ${p.ovr}) •
             <span style="color:#86efac;">${offerTxt}</span>
-            <small style="color:var(--gold);margin-left:6px;">(Değer: <strong>${fmtMoney(val)}</strong>)</small>
+            <small style="color:var(--gold);margin-left:6px;">(${FGM.L('tblVal')}: <strong>${fmtMoney(val)}</strong>)</small>
           </span>
           <span style="display:flex;gap:6px;">
-            <button class="success sm-btn" data-inact="accept" data-offid="${off.id}" ${!canSell ? 'disabled' : ''}>Kabul Et</button>
-            <button class="primary sm-btn" data-inact="counter" data-offid="${off.id}" ${!canSell ? 'disabled' : ''}>💬 Karşı Teklif</button>
-            <button class="danger sm-btn" data-inact="reject" data-offid="${off.id}">Reddet</button>
+            <button class="success sm-btn" data-inact="accept" data-offid="${off.id}" ${!canSell ? 'disabled' : ''}>${FGM.L('btnAccept')}</button>
+            <button class="primary sm-btn" data-inact="counter" data-offid="${off.id}" ${!canSell ? 'disabled' : ''}>${FGM.L('btnCounter')}</button>
+            <button class="danger sm-btn" data-inact="reject" data-offid="${off.id}">${FGM.L('btnReject')}</button>
           </span>
         </div>`;
       }).join('')}</div>`;
@@ -59,12 +60,12 @@ FGM.UI = FGM.UI || {};
       let nums = '';
       for (let i = adjStart; i <= endPage; i++) nums += `<button class="sm-btn ${i === this.page ? 'primary' : ''}" data-page="${i}">${i}</button>`;
       return `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
-        <span style="font-size:0.79rem;color:var(--silver);">Toplam <strong>${totalItems}</strong> oyuncu • Sayfa <strong>${this.page}/${totalPages}</strong></span>
+        <span style="font-size:0.79rem;color:var(--silver);">${FGM.L('pageSummary', { total: totalItems, cur: this.page, pages: totalPages })}</span>
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
           <button class="sm-btn" data-page="1" ${this.page <= 1 ? 'disabled' : ''}>⏮️</button>
-          <button class="sm-btn" data-page="${this.page - 1}" ${this.page <= 1 ? 'disabled' : ''}>◀️ Önceki</button>
+          <button class="sm-btn" data-page="${this.page - 1}" ${this.page <= 1 ? 'disabled' : ''}>${FGM.L('prevPage')}</button>
           ${nums}
-          <button class="sm-btn" data-page="${this.page + 1}" ${this.page >= totalPages ? 'disabled' : ''}>Sonraki ▶️</button>
+          <button class="sm-btn" data-page="${this.page + 1}" ${this.page >= totalPages ? 'disabled' : ''}>${FGM.L('nextPage')}</button>
           <button class="sm-btn" data-page="${totalPages}" ${this.page >= totalPages ? 'disabled' : ''}>⏭️</button>
         </div>
       </div>`;
@@ -119,11 +120,11 @@ FGM.UI = FGM.UI || {};
         b.classList.toggle('active', b.dataset.trmode === mode);
       });
       const qWatchBtn = document.getElementById('btnQuickWatchlist');
-      if (qWatchBtn) qWatchBtn.textContent = `⭐ Takip Listesi (${s.watchlist.length})`;
+      if (qWatchBtn) qWatchBtn.textContent = FGM.L('trWatchlistCount', { n: s.watchlist.length });
 
       const win = FGM.Transfer.getWindowStatus(s), open = FGM.Transfer.isWindowOpen(s), bosmanOn = FGM.Transfer.isBosmanActive(s);
       const winLbl = win === 'SUMMER' ? FGM.L('winSummer') : (win === 'WINTER' ? FGM.L('winWinter') : FGM.L('winClosed'));
-      const winColor = open ? '#86efac' : '#fca5a5', bosmanLbl = bosmanOn ? ' • <strong style="color:var(--gold);">📜 Bosman (<6 Ay) Aktif</strong>' : '';
+      const winColor = open ? '#86efac' : '#fca5a5', bosmanLbl = bosmanOn ? ` • <strong style="color:var(--gold);">${FGM.L('bosmanActiveTag')}</strong>` : '';
 
       document.getElementById('transferWindowInfo').innerHTML = `<strong style="color:${winColor};">${winLbl}</strong>${bosmanLbl} • 📅 ${FGM.Career.getWeekDateLabel(s)} • ${FGM.L('stRep')}: <strong>${userClub.reputation}</strong>`;
       const wageBill = FGM.Rating.calcClubWageBill(userClub, s.players);
@@ -139,17 +140,17 @@ FGM.UI = FGM.UI || {};
       if (mode === 'FREE') {
         list = s.freeAgents.map(id => s.players[id]).filter(Boolean);
       } else if (mode === 'FOLLOWED') {
-        modeNote = `<div class="neg-box" style="border-color:var(--gold);">⭐ <strong>Takip Listesi:</strong> Takip ettiğin oyuncuları ve Bosman ile anlaşıp <strong>${bosmanJoinDate}</strong> tarihinde kadrona katılacak isimleri burada görebilirsin.</div>`;
+        modeNote = `<div class="neg-box" style="border-color:var(--gold);">${FGM.L('noteFollowed', { date: bosmanJoinDate })}</div>`;
         list = s.watchlist.map(id => s.players[id]).filter(p => {
           if (!p) return false;
           if (leagueF !== 'ALL') { const c = p.clubId ? s.clubs[p.clubId] : null; if (!c || c.leagueId !== leagueF) return false; }
           return true;
         });
       } else if (mode === 'SELL') {
-        modeNote = `<div class="neg-box" style="border-color:var(--sky);">🏷️ Satış veya kiralık listesine koyduğun oyuncular için önümüzdeki haftalarda seviyelerine uygun kulüplerden teklifler gelir.</div>`;
+        modeNote = `<div class="neg-box" style="border-color:var(--sky);">${FGM.L('noteSell')}</div>`;
         list = FGM.Rating.getClubPlayers(userClub, s.players);
       } else if (mode === 'BOSMAN') {
-        if (!bosmanOn) modeNote = `<div class="neg-box" style="border-color:var(--gold);">📜 Bosman ön-sözleşmeleri <strong>Ocak ayından (≤6 Ay kala)</strong> itibaren imzalanabilir.</div>`;
+        if (!bosmanOn) modeNote = `<div class="neg-box" style="border-color:var(--gold);">${FGM.L('noteBosmanInactive')}</div>`;
         Object.values(s.players).forEach(p => {
           if (!p.clubId || p.clubId === userClub.id || p.loanFromClubId || p.retiringEndOfSeason || p.preContractClubId) return;
           const c = s.clubs[p.clubId];
@@ -159,7 +160,7 @@ FGM.UI = FGM.UI || {};
         });
       } else if (mode === 'AFFORDABLE') {
         if (affordSub === 'BUY') {
-          modeNote = `<div class="neg-box" style="border-color:#22c55e;">🎯 İtibarına (<strong>${userClub.reputation}</strong>) ve bütçene (<strong>${fmtMoney(userClub.budget)}</strong>) uygun <strong>satın alınabilir</strong>, Bosman ve serbest oyuncular.</div>`;
+          modeNote = `<div class="neg-box" style="border-color:#22c55e;">${FGM.L('noteAffordBuy', { rep: userClub.reputation, budget: fmtMoney(userClub.budget) })}</div>`;
           Object.values(s.players).forEach(p => {
             if (p.retiringEndOfSeason || p.clubId === userClub.id) return;
             if (!p.clubId) {
@@ -177,7 +178,7 @@ FGM.UI = FGM.UI || {};
             if (isBos || canBuy) list.push(p);
           });
         } else {
-          modeNote = `<div class="neg-box" style="border-color:#38bdf8;">🤝 İtibarına ve bütçene (<strong>${fmtMoney(userClub.budget)}</strong>) uygun <strong>kiralanabilir</strong> oyuncular.</div>`;
+          modeNote = `<div class="neg-box" style="border-color:#38bdf8;">${FGM.L('noteAffordLoan', { budget: fmtMoney(userClub.budget) })}</div>`;
           if (open) {
             Object.values(s.players).forEach(p => {
               if (!p.clubId || p.clubId === userClub.id || p.retiringEndOfSeason || p.loanFromClubId) return;
@@ -217,11 +218,11 @@ FGM.UI = FGM.UI || {};
         const idx = this.sortRules.findIndex(r => r.key === key);
         const active = idx !== -1;
         const arrow = active ? (this.sortRules[idx].dir === 'asc' ? ' ▲' : ' ▼') : '';
-        const priBadge = active ? `<sup data-pri="${key}" title="1. önceliğe al" style="margin-left:3px;padding:0 4px;border-radius:3px;background:rgba(245,197,24,0.22);color:var(--gold);cursor:pointer;">${idx + 1}</sup>` : '';
+        const priBadge = active ? `<sup data-pri="${key}" title="${FGM.L('sortPriorityTip')}" style="margin-left:3px;padding:0 4px;border-radius:3px;background:rgba(245,197,24,0.22);color:var(--gold);cursor:pointer;">${idx + 1}</sup>` : '';
         return `<th class="sort-th" data-sort="${key}" style="cursor:pointer;user-select:none;color:${active ? 'var(--gold)' : 'var(--muted)'};">${label}${arrow}${priBadge}</th>`;
       };
 
-      if (!pagedList.length) box.innerHTML = incomingHtml + `<p style="color:var(--muted);">${mode === 'FOLLOWED' ? 'Takip listende henüz oyuncu yok.' : 'Bu kriterlere uygun oyuncu bulunamadı.'}</p>`;
+      if (!pagedList.length) box.innerHTML = incomingHtml + `<p style="color:var(--muted);">${mode === 'FOLLOWED' ? FGM.L('emptyWatchlist') : FGM.L('emptyMarket')}</p>`;
       else {
         const wMode = mode === 'BOSMAN' ? 'BOSMAN' : 'RENEW';
         const rows = pagedList.map(p => {
@@ -232,14 +233,14 @@ FGM.UI = FGM.UI || {};
           const isMyBosman = p.preContractClubId === userClub.id;
           const expWage = FGM.Rating.getExpectedWage(p, wMode, userClub);
 
-          let contractStr = p.clubId ? `${p.contractYears || 1}y` : `<span class="status-badge status-regen">Serbest</span>`;
-          if (p.retiringEndOfSeason) contractStr = `🛑 Emekli`;
+          let contractStr = p.clubId ? `${p.contractYears || 1}${FGM.L('yrShort')}` : `<span class="status-badge status-regen">${FGM.L('freeWord')}</span>`;
+          if (p.retiringEndOfSeason) contractStr = FGM.L('retiringBadge');
           else if (isMyBosman) contractStr = `<span class="status-badge status-regen">✅ ${bosmanJoinDate}</span>`;
           else if (p.preContractClubId) contractStr = `<span class="status-badge status-bosman">📝 ${s.clubs[p.preContractClubId]?.short}</span>`;
           else if (p.clubId && (p.contractYears || 1) <= 1) {
             contractStr = bosman
-              ? `<span class="status-badge status-regen">Bosman (${remM} Ay)</span>`
-              : `<span class="status-badge" style="background:rgba(245,197,24,0.2);color:var(--gold);">${remM} Ay</span>`;
+              ? `<span class="status-badge status-regen">${FGM.L('bosmanMonths', { m: remM })}</span>`
+              : `<span class="status-badge" style="background:rgba(245,197,24,0.2);color:var(--gold);">${remM} ${FGM.L('moShort')}</span>`;
           }
 
           let actionHtml = '';
@@ -247,38 +248,38 @@ FGM.UI = FGM.UI || {};
             if (!open) actionHtml = `<span style="color:var(--muted);font-size:0.74rem;">${FGM.L('winClosed')}</span>`;
             else if (userClub.roster.length <= FGM.Transfer.MIN_SQUAD) actionHtml = `<span style="color:#fca5a5;font-size:0.74rem;">Min ${FGM.Transfer.MIN_SQUAD}</span>`;
             else if (p.loanFromClubId) actionHtml = `<span style="color:var(--muted);font-size:0.74rem;">${FGM.L('loanTag')}</span>`;
-            else if (p.retiringEndOfSeason) actionHtml = `<span style="color:#fca5a5;font-size:0.73rem;">Emekli Oluyor</span>`;
+            else if (p.retiringEndOfSeason) actionHtml = `<span style="color:#fca5a5;font-size:0.73rem;">${FGM.L('retiringWord')}</span>`;
             else if (p.listedFor) {
-              const badge = p.listedFor === 'LOAN' ? `<span class="status-badge tier-starter">🤝 Kiralık Listesi</span>` : `<span class="status-badge status-regen">🏷️ Satış Listesi</span>`;
-              actionHtml = `${badge} <button class="danger sm-btn" data-act="unlist" data-pid="${p.id}">Çıkar</button>`;
+              const badge = p.listedFor === 'LOAN' ? `<span class="status-badge tier-starter">${FGM.L('listedLoanBadge')}</span>` : `<span class="status-badge status-regen">${FGM.L('listedSellBadge')}</span>`;
+              actionHtml = `${badge} <button class="danger sm-btn" data-act="unlist" data-pid="${p.id}">${FGM.L('btnUnlist')}</button>`;
             } else {
-              actionHtml = `<button class="primary sm-btn" data-act="listsell" data-pid="${p.id}">Satışa Koy</button> <button class="sm-btn" data-act="listloan" data-pid="${p.id}">Kiraya Koy</button>`;
+              actionHtml = `<button class="primary sm-btn" data-act="listsell" data-pid="${p.id}">${FGM.L('btnListSell')}</button> <button class="sm-btn" data-act="listloan" data-pid="${p.id}">${FGM.L('btnListLoan')}</button>`;
             }
           } else {
-            if (p.clubId === userClub.id) actionHtml = `<span class="status-badge status-regen">✅ Kadroda</span>`;
+            if (p.clubId === userClub.id) actionHtml = `<span class="status-badge status-regen">${FGM.L('inSquadBadge')}</span>`;
             else if (isMyBosman) actionHtml = `<span class="status-badge status-regen">📅 ${bosmanJoinDate}</span>`;
-            else if (locked) actionHtml = `<span class="status-badge status-ban">🔒 ${p.negotiateLockUntilWeek - s.week}h</span>`;
-            else if (p.retiringEndOfSeason) actionHtml = `<span style="color:#fca5a5;font-size:0.73rem;">Emekli Oluyor</span>`;
+            else if (locked) actionHtml = `<span class="status-badge status-ban">🔒 ${p.negotiateLockUntilWeek - s.week}${FGM.L('wkShort')}</span>`;
+            else if (p.retiringEndOfSeason) actionHtml = `<span style="color:#fca5a5;font-size:0.73rem;">${FGM.L('retiringWord')}</span>`;
             else if (!p.clubId) actionHtml = `<button class="success sm-btn" data-act="free" data-pid="${p.id}">${FGM.L('signFreeBtn')}</button>`;
-            else if (mode === 'LOAN_LIST' || (mode === 'AFFORDABLE' && affordSub === 'LOAN')) actionHtml = !open ? `<span style="color:var(--muted);font-size:0.74rem;">${FGM.L('winClosed')}</span>` : `<button class="success sm-btn" data-act="negloan" data-pid="${p.id}">Kiralık Teklifi</button>`;
+            else if (mode === 'LOAN_LIST' || (mode === 'AFFORDABLE' && affordSub === 'LOAN')) actionHtml = !open ? `<span style="color:var(--muted);font-size:0.74rem;">${FGM.L('winClosed')}</span>` : `<button class="success sm-btn" data-act="negloan" data-pid="${p.id}">${FGM.L('btnLoanOffer')}</button>`;
             else {
               const lockedMin = club && club.roster.length <= FGM.Transfer.MIN_SQUAD;
-              if (bosman) { actionHtml = `<button class="success sm-btn" data-act="bosman" data-pid="${p.id}">📜 Bosman (€0)</button>`; if (open && !lockedMin) actionHtml += ` <button class="primary sm-btn" data-act="neg" data-pid="${p.id}">${FGM.L('offerBtn')}</button>`; }
-              else if (!open) actionHtml = `<span style="color:var(--muted);font-size:0.74rem;">${mode === 'BOSMAN' ? `Ocak'ta açılır` : FGM.L('winClosed')}</span>`;
+              if (bosman) { actionHtml = `<button class="success sm-btn" data-act="bosman" data-pid="${p.id}">${FGM.L('btnBosmanZero')}</button>`; if (open && !lockedMin) actionHtml += ` <button class="primary sm-btn" data-act="neg" data-pid="${p.id}">${FGM.L('offerBtn')}</button>`; }
+              else if (!open) actionHtml = `<span style="color:var(--muted);font-size:0.74rem;">${mode === 'BOSMAN' ? FGM.L('opensInJan') : FGM.L('winClosed')}</span>`;
               else if (lockedMin) actionHtml = `<span style="color:#fca5a5;font-size:0.74rem;">Min ${FGM.Transfer.MIN_SQUAD}</span>`;
               else actionHtml = `<button class="primary sm-btn" data-act="neg" data-pid="${p.id}">${FGM.L('offerBtn')}</button>`;
             }
-            const watchBtn = `<button class="sm-btn" data-watch="${p.id}" style="${watched ? 'border-color:var(--gold);color:var(--gold);' : ''}">${watched ? '★ Takipte' : '☆ Takip Et'}</button>`;
+            const watchBtn = `<button class="sm-btn" data-watch="${p.id}" style="${watched ? 'border-color:var(--gold);color:var(--gold);' : ''}">${watched ? FGM.L('btnWatched') : FGM.L('btnWatch')}</button>`;
             actionHtml = `<span style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:center;">${actionHtml} ${watchBtn}</span>`;
           }
 
-          return `<tr class="${isMyBosman ? 'player-row' : ''}"><td><strong>${p.name}</strong></td><td>${club ? `${FGM.SVG.crest(club, 'sm')} ${club.short} <small style="color:var(--muted);">(${club.reputation})</small>` : 'Serbest'}</td><td>${p.pos}</td><td>${p.age}</td><td><strong style="color:var(--gold);">${p.ovr}</strong></td><td><span class="tier-tag tier-${tier}">${tierLbl}</span></td><td>${contractStr}</td><td>${fmtWage(expWage)}</td><td>${fmtMoney(val)}</td><td>${actionHtml}</td></tr>`;
+          return `<tr class="${isMyBosman ? 'player-row' : ''}"><td><strong>${p.name}</strong></td><td>${club ? `${FGM.SVG.crest(club, 'sm')} ${club.short} <small style="color:var(--muted);">(${club.reputation})</small>` : FGM.L('freeWord')}</td><td>${p.pos}</td><td>${p.age}</td><td><strong style="color:var(--gold);">${p.ovr}</strong></td><td><span class="tier-tag tier-${tier}">${tierLbl}</span></td><td>${contractStr}</td><td>${fmtWage(expWage)}</td><td>${fmtMoney(val)}</td><td>${actionHtml}</td></tr>`;
         }).join('');
 
         box.innerHTML = incomingHtml + `<table><thead><tr>
           <th>${FGM.L('tblPlayer')}</th><th>${FGM.L('tblTeam')}</th><th>${FGM.L('tblPos')}</th>
           ${thSort('age', FGM.L('tblAge'))}${thSort('ovr', FGM.L('tblOvr'))}<th>${FGM.L('tblTier')}</th>
-          ${thSort('contract', 'Sözl.')}${thSort('wage', 'Beklenen Maaş')}${thSort('value', 'Değer')}<th>${FGM.L('tblAction')}</th>
+          ${thSort('contract', FGM.L('colContract'))}${thSort('wage', FGM.L('colExpWage'))}${thSort('value', FGM.L('tblVal'))}<th>${FGM.L('tblAction')}</th>
         </tr></thead><tbody>${rows}</tbody></table>` + this.renderPaginationHtml(totalItems, totalPages);
       }
 
@@ -313,7 +314,7 @@ FGM.UI = FGM.UI || {};
         btn.onclick = () => {
           const added = FGM.Transfer.toggleWatch(btn.dataset.watch, s), pl = s.players[btn.dataset.watch];
           FGM.Career.save();
-          if (pl) FGM.Utils.showToast(added ? '⭐ Takip Listesine Eklendi' : 'Takipten Çıkarıldı', pl.name);
+          if (pl) FGM.Utils.showToast(added ? FGM.L('toastWatchAdded') : FGM.L('toastWatchRemoved'), pl.name);
           this.render();
         };
       });
@@ -323,11 +324,11 @@ FGM.UI = FGM.UI || {};
           const act = btn.dataset.inact, offId = btn.dataset.offid;
           if (act === 'counter') { this.openIncomingCounterModal(offId); return; }
           const res = FGM.Transfer.respondIncomingOffer(offId, act === 'accept', s);
-          if (!res.ok) { FGM.Utils.showToast('İşlem Başarısız', res.reason); return; }
+          if (!res.ok) { FGM.Utils.showToast(FGM.L('toastActionFailed'), res.reason); return; }
           if (res.accepted) {
             FGM.Audio.cash();
-            const txt = res.isLoan ? `${res.playerName} → ${res.buyerName} (${fmtMoney(res.amount)} + %${res.wagePct} Maaş)` : `${res.playerName} → ${res.buyerName} (+${fmtMoney(res.amount)})`;
-            FGM.Utils.showToast('Teklif Onaylandı!', txt);
+            const txt = res.isLoan ? `${res.playerName} → ${res.buyerName} (${fmtMoney(res.amount)} + %${res.wagePct} ${FGM.L('tblWage')})` : `${res.playerName} → ${res.buyerName} (+${fmtMoney(res.amount)})`;
+            FGM.Utils.showToast(FGM.L('toastOfferAccepted'), txt);
           }
           FGM.Career.save(); FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
         };
@@ -344,18 +345,18 @@ FGM.UI = FGM.UI || {};
       const initWagePct = off.wagePct ?? 100, modal = document.getElementById('transferModal'), body = document.getElementById('transferModalBody');
 
       body.innerHTML = `
-        <h2>💬 Gelen Teklife Karşı Teklif</h2>
-        <div class="neg-box">Alıcı: ${FGM.SVG.crest(buyer, 'sm')} <strong>${buyer.name}</strong> (Bütçe: <strong>${fmtMoney(buyer.budget)}</strong>)<br>
-          Oyuncu: <strong>${p.name}</strong> (${p.pos}, OVR <strong style="color:var(--gold);">${p.ovr}</strong> • Maaş: ${fmtWage(pWage)})<br>
-          İlk Teklif: <strong style="color:#86efac;">${isLoan ? `${off.amount > 0 ? fmtMoney(off.amount) : '0 €'} + %${initWagePct} Maaş` : fmtMoney(off.amount)}</strong></div>
+        <h2>${FGM.L('incCounterTitle')}</h2>
+        <div class="neg-box">${FGM.L('lblBuyer')}: ${FGM.SVG.crest(buyer, 'sm')} <strong>${buyer.name}</strong> (${FGM.L('budgetLbl')}: <strong>${fmtMoney(buyer.budget)}</strong>)<br>
+          ${FGM.L('tblPlayer')}: <strong>${p.name}</strong> (${p.pos}, OVR <strong style="color:var(--gold);">${p.ovr}</strong> • ${FGM.L('tblWage')}: ${fmtWage(pWage)})<br>
+          ${FGM.L('lblInitialOffer')}: <strong style="color:#86efac;">${isLoan ? `${off.amount > 0 ? fmtMoney(off.amount) : '0 €'} + %${initWagePct} ${FGM.L('tblWage')}` : fmtMoney(off.amount)}</strong></div>
         <div style="margin:10px 0;">
-          <label style="font-size:0.82rem;">${isLoan ? 'İstediğin Kiralama Ücreti (M€, 0 olabilir)' : 'Karşı Teklif Tutarı (M€)'}</label>
+          <label style="font-size:0.82rem;">${isLoan ? FGM.L('lblAskLoanFee') : FGM.L('lblCounterAmt')}</label>
           <input type="number" step="${isLoan ? '0.05' : '0.25'}" min="${isLoan ? '0' : '0.05'}" id="incCounterInput" value="${suggestAmt}" style="width:100%;margin-top:5px;" />
         </div>
-        ${isLoan ? `<div style="margin:10px 0;"><div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:800;"><span>Maaş Karşılama Talebi:</span><strong id="incWagePctLbl" style="color:var(--gold);">%${initWagePct} (${fmtWage(pWage * (initWagePct / 100))})</strong></div><input type="range" id="incWageSlider" min="0" max="100" step="5" value="${initWagePct}" style="width:100%;margin-top:6px;" /></div>` : ''}
+        ${isLoan ? `<div style="margin:10px 0;"><div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:800;"><span>${FGM.L('lblWageCoverReq')}</span><strong id="incWagePctLbl" style="color:var(--gold);">%${initWagePct} (${fmtWage(pWage * (initWagePct / 100))})</strong></div><input type="range" id="incWageSlider" min="0" max="100" step="5" value="${initWagePct}" style="width:100%;margin-top:6px;" /></div>` : ''}
         <div id="incCounterChanceBox" class="neg-box"></div>
-        <small style="color:var(--muted);display:block;">⚠️ Kabul edilmezse alıcı kulüp görüşmeden çekilir!</small>
-        <div class="modal-actions"><button id="btnIncCancel">${FGM.L('cancel')}</button><button id="btnIncSubmit" class="primary">Karşı Teklifi Gönder</button></div>`;
+        <small style="color:var(--muted);display:block;">${FGM.L('warnBuyerWalkAway')}</small>
+        <div class="modal-actions"><button id="btnIncCancel">${FGM.L('cancel')}</button><button id="btnIncSubmit" class="primary">${FGM.L('btnSendCounter')}</button></div>`;
       modal.classList.remove('hidden');
 
       const updChance = () => {
@@ -366,7 +367,7 @@ FGM.UI = FGM.UI || {};
         const res = FGM.Transfer.calcAiBuyAcceptanceChance(buyer, p, amt, isLoan, off.amount, wp, initWagePct);
         const col = res.chance >= 75 ? '#4ade80' : (res.chance >= 40 ? '#facc15' : '#f87171');
         document.getElementById('incCounterChanceBox').innerHTML = `
-          <div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:900;margin-bottom:4px;"><span>Alıcı Kabul İhtimali:</span><span style="color:${col};">%${res.chance}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:900;margin-bottom:4px;"><span>${FGM.L('lblBuyerAcceptChance')}</span><span style="color:${col};">%${res.chance}</span></div>
           <div class="hold-bar-bg"><div style="width:${res.chance}%;height:100%;background:${col};transition:width 0.15s;"></div></div>
           ${res.reason ? `<small style="color:#fca5a5;display:block;margin-top:4px;">${res.reason}</small>` : ''}`;
       };
@@ -381,8 +382,8 @@ FGM.UI = FGM.UI || {};
         const wp = isLoan ? Number(document.getElementById('incWageSlider').value) : 100;
         const res = FGM.Transfer.respondIncomingCounter(offerId, amt, s, wp);
         FGM.Career.save(); modal.classList.add('hidden');
-        if (res.ok && res.accepted) { FGM.Audio.cash(); FGM.Utils.showToast('Karşı Teklif Kabul Edildi!', `${res.playerName} → ${res.buyerName}`); }
-        else FGM.Utils.showToast('Görüşme İptal Oldu', res.reason);
+        if (res.ok && res.accepted) { FGM.Audio.cash(); FGM.Utils.showToast(FGM.L('toastCounterAccepted'), `${res.playerName} → ${res.buyerName}`); }
+        else FGM.Utils.showToast(FGM.L('toastNegCancelled'), res.reason);
         FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
       };
     },
@@ -394,9 +395,9 @@ FGM.UI = FGM.UI || {};
       else if (act === 'listsell' || act === 'listloan' || act === 'unlist') {
         const lt = act === 'listsell' ? 'SELL' : (act === 'listloan' ? 'LOAN' : null);
         const res = FGM.Transfer.setPlayerListing(userClub, p, lt, s);
-        if (!res.ok) { FGM.Utils.showToast('İşlem Başarısız', res.reason); return; }
+        if (!res.ok) { FGM.Utils.showToast(FGM.L('toastActionFailed'), res.reason); return; }
         FGM.Career.save();
-        FGM.Utils.showToast(lt ? (lt === 'LOAN' ? '🤝 Kiralık Listesine Eklendi' : '🏷️ Satış Listesine Eklendi') : 'Listeden Çıkarıldı', p.name);
+        FGM.Utils.showToast(lt ? (lt === 'LOAN' ? FGM.L('toastListedLoan') : FGM.L('toastListedSell')) : FGM.L('toastUnlisted'), p.name);
         this.render();
       } else if (act === 'neg') this.openNegotiationModal(p, 'BUY');
       else if (act === 'negloan') this.openNegotiationModal(p, 'LOAN');
@@ -408,7 +409,7 @@ FGM.UI = FGM.UI || {};
         const res = FGM.Rating.calcContractAcceptanceChance(club, player, getTotalYears(), getWageM(), mode, bonusArg);
         const col = res.chance >= 75 ? '#4ade80' : (res.chance >= 45 ? '#facc15' : '#f87171');
         document.getElementById(containerId).innerHTML = `
-          <div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:900;margin-bottom:4px;"><span>Oyuncu Anlaşma İhtimali:</span><span style="color:${col};">%${res.chance}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:900;margin-bottom:4px;"><span>${FGM.L('lblPlayerAgreeChance')}</span><span style="color:${col};">%${res.chance}</span></div>
           <div class="hold-bar-bg"><div style="width:${res.chance}%;height:100%;background:${col};transition:width 0.15s;"></div></div>
           ${res.reasons.length ? `<small style="color:#fca5a5;display:block;margin-top:4px;">${res.reasons.join(' • ')}</small>` : ''}`;
       };
@@ -426,15 +427,15 @@ FGM.UI = FGM.UI || {};
       const modal = document.getElementById('transferModal'), body = document.getElementById('transferModalBody');
 
       body.innerHTML = `
-        <h2>✍️ Sözleşme Yenileme (+Yıl Uzatma)</h2>
-        <div class="neg-box"><strong>${player.name}</strong> (${player.pos}, ${player.age} yaş, OVR <strong style="color:var(--gold);">${player.ovr}</strong>)<br>
-          Mevcut Süre: <strong>${curY} Yıl</strong> • Beklenen Maaş: <strong>${fmtWage(expW)}</strong><br><small style="color:#7dd3fc;">Tercih: ${pref.minYears}–${pref.maxYears} Yıl</small></div>
+        <h2>${FGM.L('renewModalTitle')}</h2>
+        <div class="neg-box"><strong>${player.name}</strong> (${player.pos}, ${player.age} ${FGM.L('ageWord')}, OVR <strong style="color:var(--gold);">${player.ovr}</strong>)<br>
+          ${FGM.L('lblCurLength')}: <strong>${curY} ${FGM.L('yearsWord')}</strong> • ${FGM.L('lblExpWage')}: <strong>${fmtWage(expW)}</strong><br><small style="color:#7dd3fc;">${FGM.L('lblPref')}: ${pref.minYears}–${pref.maxYears} ${FGM.L('yearsWord')}</small></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;">
-          <div><label style="font-size:0.8rem;">Eklenecek Süre</label><select id="renAddYears" style="width:100%;margin-top:4px;">${[1, 2, 3, 4, 5].map(y => `<option value="${y}" ${(pend ? y === pend.counterAddYears : (curY + y) === pref.idealYears) ? 'selected' : ''}>+${y} Yıl (Toplam: ${Math.min(6, curY + y)}y)</option>`).join('')}</select></div>
-          <div><label style="font-size:0.8rem;">Teklif Maaş (€)</label><input type="number" step="10000" min="10000" id="renWage" value="${initWageEuro}" style="width:100%;margin-top:4px;" /></div>
+          <div><label style="font-size:0.8rem;">${FGM.L('lblAddYears')}</label><select id="renAddYears" style="width:100%;margin-top:4px;">${[1, 2, 3, 4, 5].map(y => `<option value="${y}" ${(pend ? y === pend.counterAddYears : (curY + y) === pref.idealYears) ? 'selected' : ''}>+${y} ${FGM.L('yearsWord')} (${FGM.L('totalWord')}: ${Math.min(6, curY + y)}${FGM.L('yrShort')})</option>`).join('')}</select></div>
+          <div><label style="font-size:0.8rem;">${FGM.L('lblOfferWageEuro')}</label><input type="number" step="10000" min="10000" id="renWage" value="${initWageEuro}" style="width:100%;margin-top:4px;" /></div>
         </div>
         <div id="renChanceBox" class="neg-box"></div><div id="renCounterBox" class="counter-box ${pend ? '' : 'hidden'}"></div>
-        <div class="modal-actions"><button id="btnRenCancel">${FGM.L('cancel')}</button><button id="btnRenSubmit" class="success">${pend ? '2. Teklifi Gönder (Son Şans)' : 'Teklifi Sun'}</button></div>`;
+        <div class="modal-actions"><button id="btnRenCancel">${FGM.L('cancel')}</button><button id="btnRenSubmit" class="success">${pend ? FGM.L('btnSecondOffer') : FGM.L('btnSubmitContract')}</button></div>`;
       modal.classList.remove('hidden');
 
       const upd = this.renderDynamicChanceWidget('renChanceBox', userClub, player, 'RENEW', () => Math.min(6, curY + Number(document.getElementById('renAddYears').value)), () => this.euroInputToM('renWage'));
@@ -442,13 +443,13 @@ FGM.UI = FGM.UI || {};
 
       const showCounter = res => {
         const cb = document.getElementById('renCounterBox'); cb.classList.remove('hidden');
-        cb.innerHTML = `<strong>💬 ${res.reason}</strong><br>Karşı Teklif: <strong>+${res.counterAddYears} Yıl (Toplam ${res.counterTotalYears} Yıl)</strong> • Maaş: <strong>${fmtWage(res.counterWage)}</strong><br><button id="btnAcceptRenCounter" class="primary sm-btn" style="margin-top:8px;">✅ Karşı Teklifi Kabul Et</button>`;
-        document.getElementById('btnRenSubmit').textContent = '2. Teklifi Gönder (Son Şans)';
+        cb.innerHTML = `<strong>💬 ${res.reason}</strong><br>${FGM.L('lblCounterOffer')}: <strong>+${res.counterAddYears} ${FGM.L('yearsWord')} (${FGM.L('totalWord')} ${res.counterTotalYears} ${FGM.L('yearsWord')})</strong> • ${FGM.L('tblWage')}: <strong>${fmtWage(res.counterWage)}</strong><br><button id="btnAcceptRenCounter" class="primary sm-btn" style="margin-top:8px;">${FGM.L('btnAcceptCounter')}</button>`;
+        document.getElementById('btnRenSubmit').textContent = FGM.L('btnSecondOffer');
         document.getElementById('btnAcceptRenCounter').onclick = () => {
-		  player.wantsRaise = false; player.raiseWeeks = 0;
+          player.wantsRaise = false; player.raiseWeeks = 0;
           player.contractYears = res.counterTotalYears; player.wage = res.counterWage; player.wageDemandMult = 1.0; player.preContractClubId = null; player.negotiateLockUntilWeek = 0; player.negPending = null;
           FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
-          FGM.Utils.showToast('Anlaşma Sağlandı!', `${player.name} (${res.counterTotalYears} Yıl)`);
+          FGM.Utils.showToast(FGM.L('toastDealDone'), `${player.name} (${res.counterTotalYears} ${FGM.L('yearsWord')})`);
           if (onComplete) onComplete();
         };
       };
@@ -459,9 +460,9 @@ FGM.UI = FGM.UI || {};
         const addY = Number(document.getElementById('renAddYears').value), w = this.euroInputToM('renWage');
         const res = FGM.Transfer.attemptContractRenewal(userClub, player, addY, w, s);
         FGM.Career.save();
-        if (res.ok) { FGM.Audio.cash(); modal.classList.add('hidden'); FGM.Utils.showToast('Sözleşme Yenilendi!', `${player.name} (Toplam: ${res.newYears} Yıl)`); if (onComplete) onComplete(); return; }
+        if (res.ok) { FGM.Audio.cash(); modal.classList.add('hidden'); FGM.Utils.showToast(FGM.L('toastRenewed'), `${player.name} (${FGM.L('totalWord')}: ${res.newYears} ${FGM.L('yearsWord')})`); if (onComplete) onComplete(); return; }
         if (res.counter) { showCounter(res); return; }
-        modal.classList.add('hidden'); FGM.Utils.showToast('Görüşme Başarısız!', res.reason); if (onComplete) onComplete();
+        modal.classList.add('hidden'); FGM.Utils.showToast(FGM.L('toastNegFailed'), res.reason); if (onComplete) onComplete();
       };
     },
 
@@ -475,22 +476,22 @@ FGM.UI = FGM.UI || {};
       const modal = document.getElementById('transferModal'), body = document.getElementById('transferModalBody');
 
       body.innerHTML = `
-        <h2>${isBosman ? `📜 Bosman Ön-Sözleşme (${bosmanJoinDate})` : '✍️ Serbest Oyuncu Sözleşmesi'}</h2>
-        <div class="neg-box"><strong>${player.name}</strong> (${player.pos}, ${player.age} yaş, OVR <strong style="color:var(--gold);">${player.ovr}</strong>)<br>
-          ${isBosman ? `Kulüp: <strong>${s.clubs[player.clubId]?.name}</strong> (İtibar: ${s.clubs[player.clubId]?.reputation} • Kalan: ${this.getRemainingMonths(player, s)} Ay)<br>` : ''}
-          Kulübün İtibarı: <strong>${userClub.reputation}</strong> • ${isBosman ? `Bosman Maaş Beklentisi: <strong>${fmtWage(expW)}</strong> <small style="color:var(--muted);">(Normal: ${fmtWage(baseExpW)})</small>` : `Beklenen Maaş: <strong>${fmtWage(expW)}</strong>`}<br>
-          Beklenen İmza Parası: <strong style="color:#fca5a5;">${fmtMoney(expBonus)}</strong> (Bütçen: <strong>${fmtMoney(userClub.budget)}</strong>)<br>
-          <small style="color:#7dd3fc;">Tercih: ${pref.minYears}–${pref.maxYears} Yıl</small></div>
+        <h2>${isBosman ? FGM.L('bosmanModalTitle', { date: bosmanJoinDate }) : FGM.L('freeModalTitle')}</h2>
+        <div class="neg-box"><strong>${player.name}</strong> (${player.pos}, ${player.age} ${FGM.L('ageWord')}, OVR <strong style="color:var(--gold);">${player.ovr}</strong>)<br>
+          ${isBosman ? `${FGM.L('lblClub')}: <strong>${s.clubs[player.clubId]?.name}</strong> (${FGM.L('repLbl')}: ${s.clubs[player.clubId]?.reputation} • ${FGM.L('lblRemaining')}: ${this.getRemainingMonths(player, s)} ${FGM.L('moShort')})<br>` : ''}
+          ${FGM.L('lblYourClubRep')}: <strong>${userClub.reputation}</strong> • ${isBosman ? `${FGM.L('lblBosmanWageExp')}: <strong>${fmtWage(expW)}</strong> <small style="color:var(--muted);">(${FGM.L('lblNormal')}: ${fmtWage(baseExpW)})</small>` : `${FGM.L('lblExpWage')}: <strong>${fmtWage(expW)}</strong>`}<br>
+          ${FGM.L('lblExpSignBonus')}: <strong style="color:#fca5a5;">${fmtMoney(expBonus)}</strong> (${FGM.L('lblYourBudget')}: <strong>${fmtMoney(userClub.budget)}</strong>)<br>
+          <small style="color:#7dd3fc;">${FGM.L('lblPref')}: ${pref.minYears}–${pref.maxYears} ${FGM.L('yearsWord')}</small></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;">
-          <div><label style="font-size:0.8rem;">Süre</label><select id="fbYears" style="width:100%;margin-top:4px;">${[1, 2, 3, 4, 5].map(y => `<option value="${y}" ${y === (pend ? pend.counterYears : pref.idealYears) ? 'selected' : ''}>${y} Yıl</option>`).join('')}</select></div>
-          <div><label style="font-size:0.8rem;">Teklif Maaş (€)</label><input type="number" step="10000" min="10000" id="fbWage" value="${initWageEuro}" style="width:100%;margin-top:4px;" /></div>
+          <div><label style="font-size:0.8rem;">${FGM.L('lblDuration')}</label><select id="fbYears" style="width:100%;margin-top:4px;">${[1, 2, 3, 4, 5].map(y => `<option value="${y}" ${y === (pend ? pend.counterYears : pref.idealYears) ? 'selected' : ''}>${y} ${FGM.L('yearsWord')}</option>`).join('')}</select></div>
+          <div><label style="font-size:0.8rem;">${FGM.L('lblOfferWageEuro')}</label><input type="number" step="10000" min="10000" id="fbWage" value="${initWageEuro}" style="width:100%;margin-top:4px;" /></div>
         </div>
         <div style="margin-bottom:10px;">
-          <label style="font-size:0.8rem;">Teklif İmza Parası (€ — Peşin Bütçeden Düşer)</label>
+          <label style="font-size:0.8rem;">${FGM.L('lblOfferBonusEuro')}</label>
           <input type="number" step="10000" min="0" id="fbBonus" value="${initBonusEuro}" style="width:100%;margin-top:4px;" />
         </div>
         <div id="fbChanceBox" class="neg-box"></div><div id="fbCounterBox" class="counter-box ${pend ? '' : 'hidden'}"></div><div id="fbFeedback" style="font-size:0.82rem;font-weight:800;color:#fca5a5;"></div>
-        <div class="modal-actions"><button id="btnFbCancel">${FGM.L('cancel')}</button><button id="btnFbSubmit" class="success">${pend ? '2. Teklifi Gönder (Son Şans)' : 'İmzaya Sun'}</button></div>`;
+        <div class="modal-actions"><button id="btnFbCancel">${FGM.L('cancel')}</button><button id="btnFbSubmit" class="success">${pend ? FGM.L('btnSecondOffer') : FGM.L('btnOfferSign')}</button></div>`;
       modal.classList.remove('hidden');
 
       const getBonusM = () => Math.max(0, +(((parseFloat(document.getElementById('fbBonus').value) || 0)) / 1000000).toFixed(2));
@@ -503,25 +504,25 @@ FGM.UI = FGM.UI || {};
       const showCounter = res => {
         const cBonus = res.counterBonus !== undefined ? res.counterBonus : expBonus;
         const cb = document.getElementById('fbCounterBox'); cb.classList.remove('hidden');
-        cb.innerHTML = `<strong>💬 ${res.reason}</strong><br>Karşı Teklif: <strong>${res.counterYears} Yıl</strong> • Maaş: <strong>${fmtWage(res.counterWage)}</strong> • İmza Parası: <strong>${fmtMoney(cBonus)}</strong><br><button id="btnAccFb" class="primary sm-btn" style="margin-top:8px;">✅ Karşı Teklifi Kabul Et</button>`;
-        document.getElementById('btnFbSubmit').textContent = '2. Teklifi Gönder (Son Şans)';
+        cb.innerHTML = `<strong>💬 ${res.reason}</strong><br>${FGM.L('lblCounterOffer')}: <strong>${res.counterYears} ${FGM.L('yearsWord')}</strong> • ${FGM.L('tblWage')}: <strong>${fmtWage(res.counterWage)}</strong> • ${FGM.L('lblSignBonus')}: <strong>${fmtMoney(cBonus)}</strong><br><button id="btnAccFb" class="primary sm-btn" style="margin-top:8px;">${FGM.L('btnAcceptCounter')}</button>`;
+        document.getElementById('btnFbSubmit').textContent = FGM.L('btnSecondOffer');
         document.getElementById('btnAccFb').onclick = () => {
-          if (userClub.budget < cBonus) { document.getElementById('fbFeedback').textContent = `İmza parası (${fmtMoney(cBonus)}) için bütçe yetersiz!`; return; }
+          if (userClub.budget < cBonus) { document.getElementById('fbFeedback').textContent = FGM.L('errBonusBudget', { amt: fmtMoney(cBonus) }); return; }
           player.negPending = null;
           userClub.budget = +(userClub.budget - cBonus).toFixed(2);
           if (isBosman) {
             player.preContractClubId = userClub.id; player.preContractYears = res.counterYears; player.preContractWage = res.counterWage;
-            s.financeLog.unshift({ week: s.week, season: s.season, text: `📜 Bosman İmza Parası: ${player.name}`, amount: -cBonus });
+            s.financeLog.unshift({ week: s.week, season: s.season, text: `📜 Bosman: ${player.name}`, amount: -cBonus });
             s.watchlist = s.watchlist || [];
             if (!s.watchlist.includes(player.id)) s.watchlist.push(player.id);
-            FGM.Transfer.addNews(s, 'BOSMAN', `📜 Bosman: ${player.name}, ${bosmanJoinDate} tarihinde ${userClub.name} ile sözleşme imzalayacak!`, [player.id]);
+            FGM.Transfer.addNews(s, 'BOSMAN', `📜 Bosman: ${player.name} → ${userClub.name} (${bosmanJoinDate})`, [player.id]);
           } else {
             s.freeAgents = s.freeAgents.filter(id => id !== player.id); userClub.roster.push(player.id);
             player.clubId = userClub.id; player.contractYears = res.counterYears; player.wage = res.counterWage; player.wageDemandMult = 1.0;
-            s.financeLog.unshift({ week: s.week, season: s.season, text: `Serbest İmza Parası (${res.counterYears}y): ${player.name}`, amount: -cBonus });
+            s.financeLog.unshift({ week: s.week, season: s.season, text: `Free Agent (${res.counterYears}y): ${player.name}`, amount: -cBonus });
           }
           FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
-          FGM.Utils.showToast(isBosman ? `Bosman İmzalandı! (${bosmanJoinDate})` : 'İmza Atıldı!', `${player.name} (${res.counterYears} Yıl)`);
+          FGM.Utils.showToast(isBosman ? FGM.L('toastBosmanSigned', { date: bosmanJoinDate }) : FGM.L('toastSigned'), `${player.name} (${res.counterYears} ${FGM.L('yearsWord')})`);
           FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
         };
       };
@@ -534,7 +535,7 @@ FGM.UI = FGM.UI || {};
         FGM.Career.save();
         if (res.ok) {
           FGM.Audio.cash(); modal.classList.add('hidden');
-          FGM.Utils.showToast(isBosman ? `Bosman İmzalandı! (${bosmanJoinDate})` : 'İmza Atıldı!', `${player.name} (${yrs} Yıl)`);
+          FGM.Utils.showToast(isBosman ? FGM.L('toastBosmanSigned', { date: bosmanJoinDate }) : FGM.L('toastSigned'), `${player.name} (${yrs} ${FGM.L('yearsWord')})`);
           FGM.UI.Hub.refreshHeaderAndTopBar(); this.render(); return;
         }
         if (res.counter) { showCounter(res); return; }
@@ -549,16 +550,16 @@ FGM.UI = FGM.UI || {};
       const modal = document.getElementById('transferModal'), body = document.getElementById('transferModalBody');
 
       body.innerHTML = `
-        <h2>✍️ 2. Aşama: Oyuncuyla Sözleşme Görüşmesi</h2>
-        <div class="neg-box" style="border-color:#22c55e;">✅ <strong>${seller.name}</strong>, <strong>${fmtMoney(agreedFee)}</strong> bonservis bedelini kabul etti!<br>Şimdi <strong>${player.name}</strong> (${player.pos}, OVR <strong style="color:var(--gold);">${player.ovr}</strong>) ile anlaş.</div>
-        <div class="neg-box">Beklenen Maaş: <strong>${fmtWage(expW)}</strong> • Kulüp İtibarı: <strong>${userClub.reputation}</strong><br><small style="color:#7dd3fc;">Tercih: ${pref.minYears}–${pref.maxYears} Yıl</small></div>
+        <h2>${FGM.L('buyStep2Title')}</h2>
+        <div class="neg-box" style="border-color:#22c55e;">${FGM.L('buyStep2Info', { club: seller.name, fee: fmtMoney(agreedFee), player: player.name, pos: player.pos, ovr: player.ovr })}</div>
+        <div class="neg-box">${FGM.L('lblExpWage')}: <strong>${fmtWage(expW)}</strong> • ${FGM.L('lblYourClubRep')}: <strong>${userClub.reputation}</strong><br><small style="color:#7dd3fc;">${FGM.L('lblPref')}: ${pref.minYears}–${pref.maxYears} ${FGM.L('yearsWord')}</small></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;">
-          <div><label style="font-size:0.8rem;">Sözleşme Süresi</label><select id="bcYears" style="width:100%;margin-top:4px;">${[1, 2, 3, 4, 5].map(y => `<option value="${y}" ${y === (pend ? pend.counterYears : pref.idealYears) ? 'selected' : ''}>${y} Yıl</option>`).join('')}</select></div>
-          <div><label style="font-size:0.8rem;">Teklif Maaş (€)</label><input type="number" step="10000" min="10000" id="bcWage" value="${initWageEuro}" style="width:100%;margin-top:4px;" /></div>
+          <div><label style="font-size:0.8rem;">${FGM.L('lblContractLen')}</label><select id="bcYears" style="width:100%;margin-top:4px;">${[1, 2, 3, 4, 5].map(y => `<option value="${y}" ${y === (pend ? pend.counterYears : pref.idealYears) ? 'selected' : ''}>${y} ${FGM.L('yearsWord')}</option>`).join('')}</select></div>
+          <div><label style="font-size:0.8rem;">${FGM.L('lblOfferWageEuro')}</label><input type="number" step="10000" min="10000" id="bcWage" value="${initWageEuro}" style="width:100%;margin-top:4px;" /></div>
         </div>
         <div id="bcChanceBox" class="neg-box"></div><div id="bcCounterBox" class="counter-box ${pend ? '' : 'hidden'}"></div>
         <div id="bcFeedback" style="font-size:0.82rem;font-weight:800;color:#fca5a5;"></div>
-        <div class="modal-actions"><button id="btnBcCancel">${FGM.L('cancel')}</button><button id="btnBcSubmit" class="success">${pend ? '2. Teklifi Gönder (Son Şans)' : 'Sözleşme Sun'}</button></div>`;
+        <div class="modal-actions"><button id="btnBcCancel">${FGM.L('cancel')}</button><button id="btnBcSubmit" class="success">${pend ? FGM.L('btnSecondOffer') : FGM.L('btnSubmitContract')}</button></div>`;
       modal.classList.remove('hidden');
 
       const upd = this.renderDynamicChanceWidget('bcChanceBox', userClub, player, 'BUY', () => Number(document.getElementById('bcYears').value), () => this.euroInputToM('bcWage'));
@@ -566,13 +567,13 @@ FGM.UI = FGM.UI || {};
 
       const showCounter = res => {
         const cb = document.getElementById('bcCounterBox'); cb.classList.remove('hidden');
-        cb.innerHTML = `<strong>💬 ${res.reason}</strong><br>Oyuncu Talebi: <strong>${res.counterYears} Yıl</strong> • Maaş: <strong>${fmtWage(res.counterWage)}</strong><br><button id="btnAccBc" class="primary sm-btn" style="margin-top:8px;">✅ Oyuncunun Teklifini Kabul Et</button>`;
-        document.getElementById('btnBcSubmit').textContent = '2. Teklifi Gönder (Son Şans)';
+        cb.innerHTML = `<strong>💬 ${res.reason}</strong><br>${FGM.L('lblPlayerDemand')}: <strong>${res.counterYears} ${FGM.L('yearsWord')}</strong> • ${FGM.L('tblWage')}: <strong>${fmtWage(res.counterWage)}</strong><br><button id="btnAccBc" class="primary sm-btn" style="margin-top:8px;">${FGM.L('btnAcceptPlayerOffer')}</button>`;
+        document.getElementById('btnBcSubmit').textContent = FGM.L('btnSecondOffer');
         document.getElementById('btnAccBc').onclick = () => {
-          if (userClub.budget < agreedFee) { document.getElementById('bcFeedback').textContent = 'Bütçe yetersiz!'; return; }
+          if (userClub.budget < agreedFee) { document.getElementById('bcFeedback').textContent = FGM.L('errNoBudget'); return; }
           FGM.Transfer.executeBuy(userClub, seller, player, agreedFee, s, res.counterYears, res.counterWage);
           FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
-          FGM.Utils.showToast('Transfer Tamamlandı!', `${player.name} (${res.counterYears} Yıl)`);
+          FGM.Utils.showToast(FGM.L('toastTransferDone'), `${player.name} (${res.counterYears} ${FGM.L('yearsWord')})`);
           FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
         };
       };
@@ -585,7 +586,7 @@ FGM.UI = FGM.UI || {};
         if (ev.ok) {
           FGM.Transfer.executeBuy(userClub, seller, player, agreedFee, s, ev.years, ev.wage);
           FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
-          FGM.Utils.showToast('Transfer Tamamlandı!', `${player.name} (${ev.years} Yıl)`);
+          FGM.Utils.showToast(FGM.L('toastTransferDone'), `${player.name} (${ev.years} ${FGM.L('yearsWord')})`);
           FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
         } else if (ev.counter) { FGM.Career.save(); showCounter(ev); }
         else { FGM.Career.save(); document.getElementById('bcFeedback').textContent = ev.reason; this.render(); }
@@ -610,28 +611,28 @@ FGM.UI = FGM.UI || {};
 
       body.innerHTML = `
         <h2>${FGM.L('negotiateTitle')}</h2>
-        <div class="neg-box"><strong>${player.name}</strong> (${player.pos}, ${player.age} yaş, OVR <strong style="color:var(--gold);">${player.ovr}</strong>)<br>Kulüp: <strong>${seller.name}</strong> (İtibar: ${seller.reputation}) • Kalan: ${this.getRemainingMonths(player, s)} Ay • Maaş: ${fmtWage(pWage)} • Bütçen: <strong>${fmtMoney(userClub.budget)}</strong></div>
+        <div class="neg-box"><strong>${player.name}</strong> (${player.pos}, ${player.age} ${FGM.L('ageWord')}, OVR <strong style="color:var(--gold);">${player.ovr}</strong>)<br>${FGM.L('lblClub')}: <strong>${seller.name}</strong> (${FGM.L('repLbl')}: ${seller.reputation}) • ${FGM.L('lblRemaining')}: ${this.getRemainingMonths(player, s)} ${FGM.L('moShort')} • ${FGM.L('tblWage')}: ${fmtWage(pWage)} • ${FGM.L('lblYourBudget')}: <strong>${fmtMoney(userClub.budget)}</strong></div>
         <div class="pill-tabs" id="negTypeTabs" style="margin-bottom:10px;">
           <button class="tab-btn ${initialTab === 'BUY' ? 'active' : ''}" data-nt="BUY">${FGM.L('buyTab')}</button>
           <button class="tab-btn ${initialTab === 'LOAN' ? 'active' : ''}" data-nt="LOAN">${FGM.L('loanTab')}</button>
           <button class="tab-btn ${initialTab === 'SWAP' ? 'active' : ''}" data-nt="SWAP">${FGM.L('swapTab')}</button>
         </div>
         <div id="negBuyPane" class="${initialTab !== 'BUY' ? 'hidden' : ''}">
-          <small style="color:#7dd3fc;display:block;margin-bottom:6px;">📌 <strong>1. Aşama:</strong> Önce kulüple bonservis bedelinde anlaş. Kabul edilirse sözleşme masasına geçersin.</small>
-          <label style="font-size:0.8rem;">${FGM.L('offerPrice')} (Kulüp Beklentisi ~${fmtMoney(ask)})</label>
+          <small style="color:#7dd3fc;display:block;margin-bottom:6px;">${FGM.L('buyStep1Hint')}</small>
+          <label style="font-size:0.8rem;">${FGM.L('offerPrice')} (${FGM.L('lblClubAsk')}: ~${fmtMoney(ask)})</label>
           <input type="number" step="0.25" min="0.1" id="negBuyAmount" value="${initBuyFee}" style="width:100%;margin-top:4px;margin-bottom:8px;" />
           <div id="negBuyChanceBox" class="neg-box"></div><div id="negBuyCounterBox" class="counter-box ${clubPend ? '' : 'hidden'}"></div>
         </div>
         <div id="negLoanPane" class="${initialTab !== 'LOAN' ? 'hidden' : ''}">
-          <label style="font-size:0.8rem;">Kiralama Ücreti (M€, 0 € girilebilir)</label>
+          <label style="font-size:0.8rem;">${FGM.L('lblLoanFeeInput')}</label>
           <input type="number" step="0.05" min="0" id="negLoanAmount" value="${initLoanFee}" style="width:100%;margin-top:4px;margin-bottom:10px;" />
-          <div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;font-size:0.8rem;font-weight:800;"><span>Maaş Karşılama Oranı:</span><strong id="negLoanWagePctLbl" style="color:var(--gold);">%${initLoanWagePct} (${fmtWage(pWage * (initLoanWagePct / 100))})</strong></div>
+          <div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;font-size:0.8rem;font-weight:800;"><span>${FGM.L('lblWageCoverPct')}</span><strong id="negLoanWagePctLbl" style="color:var(--gold);">%${initLoanWagePct} (${fmtWage(pWage * (initLoanWagePct / 100))})</strong></div>
             <input type="range" id="negLoanWageSlider" min="0" max="100" step="5" value="${initLoanWagePct}" style="width:100%;margin-top:5px;" /></div>
           <div id="negLoanPolicyBox" class="neg-box"></div><div id="negLoanCounterBox" class="counter-box ${loanPend ? '' : 'hidden'}"></div>
         </div>
-        <div id="negSwapPane" class="${initialTab !== 'SWAP' ? 'hidden' : ''}"><label style="font-size:0.8rem;">${FGM.L('swapPlayer')}</label><select id="negSwapSelect" style="width:100%;margin-top:5px;margin-bottom:8px;">${swapOpts}</select><label style="font-size:0.8rem;">+ Nakit (M€)</label><input type="number" step="0.25" id="negSwapCash" value="0" style="width:100%;margin-top:5px;" /></div>
+        <div id="negSwapPane" class="${initialTab !== 'SWAP' ? 'hidden' : ''}"><label style="font-size:0.8rem;">${FGM.L('swapPlayer')}</label><select id="negSwapSelect" style="width:100%;margin-top:5px;margin-bottom:8px;">${swapOpts}</select><label style="font-size:0.8rem;">${FGM.L('lblPlusCash')}</label><input type="number" step="0.25" id="negSwapCash" value="0" style="width:100%;margin-top:5px;" /></div>
         <div id="negFeedback" style="margin-top:10px;font-size:0.83rem;font-weight:800;color:#fca5a5;"></div>
-        <div class="modal-actions"><button id="btnNegCancel">${FGM.L('cancel')}</button><button id="btnNegSubmit" class="success">${((initialTab === 'BUY' && clubPend) || (initialTab === 'LOAN' && loanPend)) ? '2. Teklifi Gönder (Son Şans)' : FGM.L('sendOffer')}</button></div>`;
+        <div class="modal-actions"><button id="btnNegCancel">${FGM.L('cancel')}</button><button id="btnNegSubmit" class="success">${((initialTab === 'BUY' && clubPend) || (initialTab === 'LOAN' && loanPend)) ? FGM.L('btnSecondOffer') : FGM.L('sendOffer')}</button></div>`;
 
       modal.classList.remove('hidden');
 
@@ -640,7 +641,7 @@ FGM.UI = FGM.UI || {};
         const ev = FGM.Transfer.calcClubSellFeeChance(userClub, seller, player, amt, s);
         const col = ev.chance >= 75 ? '#4ade80' : (ev.chance >= 40 ? '#facc15' : '#f87171');
         document.getElementById('negBuyChanceBox').innerHTML = `
-          <div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:900;margin-bottom:4px;"><span>Kulübün Kabul İhtimali:</span><span style="color:${col};">%${ev.chance}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:900;margin-bottom:4px;"><span>${FGM.L('lblClubAcceptChance')}</span><span style="color:${col};">%${ev.chance}</span></div>
           <div class="hold-bar-bg"><div style="width:${ev.chance}%;height:100%;background:${col};transition:width 0.15s;"></div></div>
           ${ev.reason ? `<small style="color:#fca5a5;display:block;margin-top:4px;">${ev.reason}</small>` : ''}`;
       };
@@ -648,10 +649,10 @@ FGM.UI = FGM.UI || {};
 
       const showClubBuyCounter = ev => {
         const cb = document.getElementById('negBuyCounterBox'); cb.classList.remove('hidden');
-        cb.innerHTML = `<strong>💬 ${ev.reason}</strong><br>Kulüp Talebi: <strong>${fmtMoney(ev.counterFee)}</strong><br><button id="btnAccClubFee" class="primary sm-btn" style="margin-top:8px;">✅ ${fmtMoney(ev.counterFee)} Bedeli Kabul Et &amp; Sözleşmeye Geç</button>`;
-        document.getElementById('btnNegSubmit').textContent = '2. Teklifi Gönder (Son Şans)';
+        cb.innerHTML = `<strong>💬 ${ev.reason}</strong><br>${FGM.L('lblClubDemand')}: <strong>${fmtMoney(ev.counterFee)}</strong><br><button id="btnAccClubFee" class="primary sm-btn" style="margin-top:8px;">${FGM.L('btnAcceptFeeNext', { fee: fmtMoney(ev.counterFee) })}</button>`;
+        document.getElementById('btnNegSubmit').textContent = FGM.L('btnSecondOffer');
         document.getElementById('btnAccClubFee').onclick = () => {
-          if (userClub.budget < ev.counterFee) { document.getElementById('negFeedback').textContent = 'Bütçe yetersiz!'; return; }
+          if (userClub.budget < ev.counterFee) { document.getElementById('negFeedback').textContent = FGM.L('errNoBudget'); return; }
           player.clubNegPending = null; player.clubNegAgreed = { week: s.week, fee: ev.counterFee };
           FGM.Career.save(); this.openBuyContractModal(player, ev.counterFee);
         };
@@ -665,10 +666,10 @@ FGM.UI = FGM.UI || {};
         const pol = FGM.Transfer.getLoanPolicy(seller, player, s, fee, wagePct, userClub);
         const col = pol.chance >= 65 ? '#4ade80' : (pol.chance >= 30 ? '#facc15' : '#f87171');
         document.getElementById('negLoanPolicyBox').innerHTML = `
-          <div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:900;margin-bottom:4px;"><span>Kiralama İhtimali:</span><span style="color:${col};">%${pol.chance}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:900;margin-bottom:4px;"><span>${FGM.L('lblLoanChance')}</span><span style="color:${col};">%${pol.chance}</span></div>
           <div class="hold-bar-bg"><div style="width:${pol.chance}%;height:100%;background:${col};transition:width 0.15s;"></div></div>
           <small style="color:${col};display:block;margin-top:6px;font-weight:800;">${pol.msg}</small>
-          <small style="color:var(--silver);display:block;margin-top:4px;">Toplam Dönem Maliyeti: <strong>${fmtMoney(fee + wageCost)}</strong></small>`;
+          <small style="color:var(--silver);display:block;margin-top:4px;">${FGM.L('lblTotalPeriodCost')}: <strong>${fmtMoney(fee + wageCost)}</strong></small>`;
       };
       document.getElementById('negLoanAmount').oninput = updLoanPolicy;
       document.getElementById('negLoanWageSlider').oninput = updLoanPolicy;
@@ -677,13 +678,13 @@ FGM.UI = FGM.UI || {};
       const showLoanCounter = ev => {
         const cb = document.getElementById('negLoanCounterBox'); cb.classList.remove('hidden');
         const cCost = +(ev.counterFee + pWage * (ev.counterWagePct / 100)).toFixed(2);
-        cb.innerHTML = `<strong>💬 ${ev.reason}</strong><br>Karşı Teklif: <strong>Ücret ${fmtMoney(ev.counterFee)}</strong> + <strong>%${ev.counterWagePct} Maaş</strong> (Toplam: ${fmtMoney(cCost)})<br><button id="btnAccLoanCounter" class="primary sm-btn" style="margin-top:8px;">✅ Karşı Teklifi Kabul Et</button>`;
-        document.getElementById('btnNegSubmit').textContent = '2. Teklifi Gönder (Son Şans)';
+        cb.innerHTML = `<strong>💬 ${ev.reason}</strong><br>${FGM.L('lblCounterOffer')}: <strong>${FGM.L('lblFeeWord')} ${fmtMoney(ev.counterFee)}</strong> + <strong>%${ev.counterWagePct} ${FGM.L('tblWage')}</strong> (${FGM.L('totalWord')}: ${fmtMoney(cCost)})<br><button id="btnAccLoanCounter" class="primary sm-btn" style="margin-top:8px;">${FGM.L('btnAcceptCounter')}</button>`;
+        document.getElementById('btnNegSubmit').textContent = FGM.L('btnSecondOffer');
         document.getElementById('btnAccLoanCounter').onclick = () => {
-          if (userClub.budget < cCost) { document.getElementById('negFeedback').textContent = 'Bütçe yetersiz!'; return; }
+          if (userClub.budget < cCost) { document.getElementById('negFeedback').textContent = FGM.L('errNoBudget'); return; }
           FGM.Transfer.executeLoan(userClub, seller, player, ev.counterFee, s, ev.counterWagePct);
           FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
-          FGM.Utils.showToast('Kiralama Tamamlandı!', `${player.name} (%${ev.counterWagePct} Maaş)`);
+          FGM.Utils.showToast(FGM.L('toastLoanDone'), `${player.name} (%${ev.counterWagePct} ${FGM.L('tblWage')})`);
           FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
         };
       };
@@ -699,7 +700,7 @@ FGM.UI = FGM.UI || {};
           document.getElementById('negSwapPane').classList.toggle('hidden', curType !== 'SWAP');
           document.getElementById('negFeedback').textContent = '';
           const hasPend = (curType === 'BUY' && clubPend) || (curType === 'LOAN' && loanPend);
-          document.getElementById('btnNegSubmit').textContent = hasPend ? '2. Teklifi Gönder (Son Şans)' : FGM.L('sendOffer');
+          document.getElementById('btnNegSubmit').textContent = hasPend ? FGM.L('btnSecondOffer') : FGM.L('sendOffer');
         };
       });
 
@@ -720,7 +721,7 @@ FGM.UI = FGM.UI || {};
           if (ev.ok) {
             FGM.Transfer.executeLoan(userClub, seller, player, ev.fee, s, ev.wagePct);
             FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
-            FGM.Utils.showToast('Kiralama Tamamlandı!', `${player.name} (%${ev.wagePct} Maaş)`);
+            FGM.Utils.showToast(FGM.L('toastLoanDone'), `${player.name} (%${ev.wagePct} ${FGM.L('tblWage')})`);
             FGM.UI.Hub.refreshHeaderAndTopBar(); this.render(); return;
           }
           if (ev.counter) { FGM.Career.save(); showLoanCounter(ev); return; }
@@ -732,7 +733,7 @@ FGM.UI = FGM.UI || {};
         if (!ev.ok) { fb.textContent = ev.reason; return; }
         FGM.Transfer.executeSwap(userClub, seller, player, sp, cash, s);
         FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
-        FGM.Utils.showToast('Takas Tamamlandı!', `${player.name} artık senin oyuncun!`);
+        FGM.Utils.showToast(FGM.L('toastSwapDone'), FGM.L('toastSwapSub', { player: player.name }));
         FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
       };
     }

@@ -117,7 +117,6 @@ window.FGM = window.FGM || {};
       return ties;
     },
 
-    // Yüklü tüm ligleri (Tier 1 + gelecekteki Tier 2+) otomatik kapsayan Ulusal Kupa ağacı
     buildCountryCups(state) {
       const cups = {};
       FGM.Registry.getCountries().forEach(c => {
@@ -138,7 +137,7 @@ window.FGM = window.FGM || {};
         const prelimClubs = excess > 0 ? entries.slice(N - 2 * excess).map(e => e.cid) : [];
         const byeClubs = entries.slice(0, N - 2 * excess).map(e => e.cid);
 
-        const cName = CUP_NAMES[c.id] || `${FGM.T(c.name)} Kupası`;
+        const cName = CUP_NAMES[c.id] || `${FGM.T(c.name)} ${FGM.L('cupWord')}`;
         const cup = {
           countryId: c.id, name: cName, targetPow, byeClubs,
           phase: excess > 0 ? 'PRELIM' : `R${targetPow}`,
@@ -186,7 +185,6 @@ window.FGM = window.FGM || {};
       const clDirectList = [], clQ3DirectList = [], clQ2List = [], uefaR1DirectList = [], uefaQList = [];
       const used = new Set(), countryEntrantCounts = {};
 
-      // Bir önceki sezonun Şampiyonlar Ligi Şampiyonu her koşulda doğrudan Grup Aşamasına katılır
       const clChampId = prevChampions && prevChampions.cl && state.clubs[prevChampions.cl] ? prevChampions.cl : null;
       if (clChampId) {
         clDirectList.push(clChampId);
@@ -231,7 +229,6 @@ window.FGM = window.FGM || {};
         for (let k = 0; k < nClQ3; k++) takeNext(clQ3DirectList);
         for (let k = 0; k < nClQ2; k++) takeNext(clQ2List);
 
-        // Ulusal Kupa Şampiyonu (ŞL'de ise finalist) UEFA biletini alır; ikisi de ŞL'de ise ligde aşağı kayar
         let uefaR1Slots = q.uefaR1, uefaQSlots = q.uefaQ;
         if (prevCupResults && prevCupResults[cReg.id]) {
           const cupRes = prevCupResults[cReg.id];
@@ -252,7 +249,6 @@ window.FGM = window.FGM || {};
         for (let k = 0; k < uefaQSlots; k++) takeNext(uefaQList);
       });
 
-      // ŞL Şampiyonu zaten ligden direkt gittiyse, 16. direkt grup biletini Q3 sırasının en üstündeki ülke şampiyonuna kaydır
       while (clDirectList.length < 16 && clQ3DirectList.length > 0) {
         clDirectList.push(clQ3DirectList.shift());
       }

@@ -21,7 +21,20 @@ window.FGM = window.FGM || {};
       return 6;
     },
 
+    getFitnessPenalty(player) {
+      if (!player) return 0;
+      const f = player.fitness !== undefined ? player.fitness : 100;
+      if (f >= 75) return 0;
+      if (f >= 55) return Math.round(((75 - f) / 20) * 4) + 1;
+      return Math.round(((55 - f) / 10) * 3) + 6;
+    },
 
+    getEffectiveOvr(player, slotPos) {
+      if (!player) return 40;
+      const pen = this.getPositionPenalty(player.pos, slotPos);
+      const fitPen = this.getFitnessPenalty(player);
+      return clamp(player.ovr - pen - fitPen, 30, 99);
+    },
 
     calcMarketValue(player) {
       const base = Math.pow(Math.max(1, player.ovr - 53) / 10, 3.10) * 0.58;
@@ -49,7 +62,7 @@ window.FGM = window.FGM || {};
       return +Math.max(0.02, ovrFactor * ageMult).toFixed(2);
     },
 
-	getExpectedWage(player, mode = 'RENEW', buyerClub = null) {
+    getExpectedWage(player, mode = 'RENEW', buyerClub = null) {
       const curWage = player.wage || this.calcPeriodWage(player);
       const ovrWage = this.calcPeriodWage(player);
       const base = ovrWage > curWage
@@ -84,7 +97,7 @@ window.FGM = window.FGM || {};
       if (mode === 'FREE') return +Math.max(0.03, val * 0.10).toFixed(2);
       return 0;
     },
-	
+
     calcWindowSponsorIncome(club) {
       const rep = clamp(club.reputation || 65, 42, 96);
       return +Math.max(0.18, Math.pow(Math.max(1, rep - 42) / 10, 2.15) * 0.23).toFixed(2);
@@ -97,8 +110,8 @@ window.FGM = window.FGM || {};
       if (age <= 31) return { minYears: 2, maxYears: 3, idealYears: 2 };
       return { minYears: 1, maxYears: 2, idealYears: 1 };
     },
-	
-	getEffectiveClubRep(club, state = null) {
+
+    getEffectiveClubRep(club, state = null) {
       const st = state || (FGM.Career && FGM.Career.state) || null;
       const league = FGM.Registry.getLeague(club.leagueId);
       if (league && league.tier > 1) return (club.reputation || 65) - (league.tier - 1) * 7 - 2;
@@ -112,12 +125,11 @@ window.FGM = window.FGM || {};
       const bonus = rank <= 5 ? 3 : (rank <= 10 ? -3 : -5);
       return (club.reputation || 65) + bonus;
     },
-	
-    // Yumuşak, keskin sıçramasız, insansı %0 - %100 Anlaşma İhtimali
+
     calcContractAcceptanceChance(club, player, targetTotalYears, offeredWage, mode = 'RENEW', offeredBonus = null) {
       const reasons = [];
       if (player.retiringEndOfSeason) {
-        return { chance: 0, flatReject: true, reasons: ['Sezon sonu emekli olacağını açıkladı!'] };
+        return { chance: 0, flatReject: true, reasons: [FGM.L('errRetiringPlayer')] };
       }
 
       const st = (FGM.Career && FGM.Career.state) || null;
@@ -128,7 +140,7 @@ window.FGM = window.FGM || {};
       const wageRatio = offeredWage / expectedWage;
 
       if (wageRatio < 0.45) {
-        return { chance: 0, flatReject: true, reasons: ['Maaş teklifi kabul edilemez derecede düşük!'] };
+        return { chance: 0, flatReject: true, reasons: [FGM.L('errWageTooLow')] };
       }
 
       let chance = 64;
@@ -139,7 +151,7 @@ window.FGM = window.FGM || {};
       } else {
         const deficit = 1.0 - wageRatio;
         chance -= Math.pow(deficit * 10, 1.32) * 3.8;
-        if (wageRatio < 0.90) reasons.push(`Maaş beklentisinin (~${FGM.Utils.fmtWage(expectedWage)}) altında`);
+        if (wageRatio < 0.90) reasons.push(FGM.L('reasonWageBelow', { wage: FGM.Utils.fmtWage(expectedWage) }));
       }
 
       let expectedBonus = 0, counterBonus = 0;
@@ -152,7 +164,7 @@ window.FGM = window.FGM || {};
         } else {
           const bDeficit = 1.0 - bonusRatio;
           chance -= Math.pow(bDeficit * 10, 1.25) * 2.2;
-          if (bonusRatio < 0.88) reasons.push(`İmza parası beklentisinin (~${FGM.Utils.fmtMoney(expectedBonus)}) altında`);
+          if (bonusRatio < 0.88) reasons.push(FGM.L('reasonBonusBelow', { amt: FGM.Utils.fmtMoney(expectedBonus) }));
         }
         counterBonus = +Math.max(expectedBonus * 1.05, effBonus * 1.12).toFixed(2);
       }
@@ -163,7 +175,7 @@ window.FGM = window.FGM || {};
       } else {
         const dist = targetTotalYears < pref.minYears ? (pref.minYears - targetTotalYears) : (targetTotalYears - pref.maxYears);
         chance -= dist * 9;
-        reasons.push(`Tercih ettiği süre: ${pref.minYears}-${pref.maxYears} yıl`);
+        reasons.push(FGM.L('reasonPrefYears', { min: pref.minYears, max: pref.maxYears }));
       }
 
       let flatReject = false;
@@ -171,13 +183,13 @@ window.FGM = window.FGM || {};
         const margin = player.ovr >= 85 ? 4 : (player.ovr >= 82 ? 6 : (player.ovr >= 80 ? 7 : 10));
         if (effRep < player.ovr - margin || (player.ovr >= 85 && buyerRank > 5 && (club.reputation || 65) < 87)) {
           flatReject = true; chance = 0;
-          reasons.push('Kulüp/lig prestiji oyuncu için yetersiz');
+          reasons.push(FGM.L('reasonRepTooLow'));
         }
       } else if (mode === 'RENEW') {
         const gap = player.ovr - effRep;
         if (gap > 11) {
           chance -= (gap - 11) * 3.5;
-          reasons.push('Oyuncu daha büyük bir kulübe gitmek istiyor');
+          reasons.push(FGM.L('reasonWantsBiggerClub'));
         }
       }
 
@@ -188,21 +200,6 @@ window.FGM = window.FGM || {};
       const counterWage = +Math.max(expectedWage * 1.08, offeredWage * 1.12).toFixed(2);
 
       return { chance: Math.round(clamp(chance, 0, 100)), flatReject, reasons, counterYears, counterWage, counterBonus };
-    },
-	
-	getFitnessPenalty(player) {
-      if (!player) return 0;
-      const f = player.fitness !== undefined ? player.fitness : 100;
-      if (f >= 75) return 0;
-      if (f >= 55) return Math.round(((75 - f) / 20) * 4) + 1;
-      return Math.round(((55 - f) / 10) * 3) + 6;
-    },
-
-    getEffectiveOvr(player, slotPos) {
-      if (!player) return 40;
-      const pen = this.getPositionPenalty(player.pos, slotPos);
-      const fitPen = this.getFitnessPenalty(player);
-      return clamp(player.ovr - pen - fitPen, 30, 99);
     },
 
     getClubPlayers(club, playersMap) { return (club.roster || []).map(id => playersMap[id]).filter(Boolean); },
@@ -231,7 +228,6 @@ window.FGM = window.FGM || {};
         if (cands.length) { xi[idx] = cands[0].id; used.add(cands[0].id); }
       });
 
-      // Kondisyon/ceza sebebiyle efektif OVR düşüşünde yedekte o slot için daha iyi biri varsa değiştir
       let improved = true;
       while (improved) {
         improved = false;

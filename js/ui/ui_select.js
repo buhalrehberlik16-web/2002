@@ -54,7 +54,7 @@ FGM.UI = FGM.UI || {};
       const lTabs = document.getElementById('selectLeagueTabs');
       lTabs.innerHTML = leagues.map(l => `
         <button class="tab-btn ${l.id === this.leagueId ? 'active' : ''}" data-lid="${l.id}">
-          ${FGM.T(l.name)} (Tier ${l.tier})
+          ${FGM.T(l.name)} (${FGM.L('tierWord')} ${l.tier})
         </button>
       `).join('');
       lTabs.querySelectorAll('button').forEach(b => {
@@ -68,7 +68,7 @@ FGM.UI = FGM.UI || {};
       const league = FGM.Registry.getLeague(this.leagueId);
       const grid = document.getElementById('selectClubsGrid');
       if (!league) {
-        grid.innerHTML = `<div class="card">Lig verisi bulunamadı.</div>`;
+        grid.innerHTML = `<div class="card">${FGM.L('noLeagueData')}</div>`;
         document.getElementById('btnConfirmClub').disabled = true;
         return;
       }

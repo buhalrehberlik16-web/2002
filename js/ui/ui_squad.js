@@ -5,7 +5,7 @@ FGM.UI = FGM.UI || {};
   const { fmtMoney, fmtWage } = FGM.Utils;
 
   FGM.UI.Squad = {
-	statsComp: 'ALL',
+    statsComp: 'ALL',
     selectedSlotIdx: null,
     selectedBenchPid: null,
     statsMode: false,
@@ -21,17 +21,17 @@ FGM.UI = FGM.UI || {};
 
       const modeBtn = document.getElementById('btnSquadStatsView');
       if (modeBtn) {
-        modeBtn.textContent = this.statsMode ? '📋 Kadro & Sağlık' : '📊 Kadro İstatistikleri';
+        modeBtn.textContent = this.statsMode ? FGM.L('squadHealthBtn') : FGM.L('btnSquadStats');
         modeBtn.classList.toggle('primary', this.statsMode);
       }
-	  
-	  const acadBtn = document.getElementById('btnSquadAcademy');
+
+      const acadBtn = document.getElementById('btnSquadAcademy');
       if (acadBtn) {
         const acad = s.academyTrial;
         const hasAcad = acad && acad.picksLeft > 0 && acad.candidates && acad.candidates.length > 0;
         acadBtn.classList.toggle('hidden', !hasAcad);
         if (hasAcad) {
-          acadBtn.textContent = `🎓 Altyapı Seçimi (${acad.candidates.length} Aday)`;
+          acadBtn.textContent = FGM.L('squadAcadBtn', { n: acad.candidates.length });
           acadBtn.classList.add('primary');
         }
       }
@@ -42,18 +42,17 @@ FGM.UI = FGM.UI || {};
         if (capCand) club.captainId = capCand.id;
       }
 
-      const clubOvr = FGM.Rating.calcClubRating(club, s.players), gkOvr = FGM.Rating.getLineupGkRating(club, s.players);
+      const clubOvr = FGM.Rating.calcClubRating(club, s.players);
       const valid = FGM.Rating.isLineupValid(club, s.players), squadList = FGM.Rating.getClubPlayers(club, s.players);
-      const retiringNames = squadList.filter(p => p.retiringEndOfSeason).map(p => p.name);
       const injCount = squadList.filter(p => (p.injuredWeeks || 0) > 0).length;
       const capObj = club.captainId ? s.players[club.captainId] : null;
 
-	  document.getElementById('squadOvrSummary').innerHTML = `
+      document.getElementById('squadOvrSummary').innerHTML = `
         <span class="hdr-pill">OVR: ${clubOvr}</span>
         <span class="hdr-pill">${FGM.L('squadLbl')}: ${club.roster.length}</span>
         ${capObj ? `<span class="hdr-pill" style="background:rgba(245,197,24,0.2);color:var(--gold);">©️ ${capObj.name}</span>` : ''}
         <span class="hdr-pill" style="background:${valid ? 'rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.28)'};color:${valid ? '#86efac' : '#fca5a5'};">${valid ? FGM.L('xiReady') : FGM.L('xiInvalid')}</span>
-        ${injCount > 0 ? `<span class="hdr-pill" style="background:rgba(220,38,38,0.28);color:#fca5a5;">🏥 ${injCount} Sakat</span>` : ''}
+        ${injCount > 0 ? `<span class="hdr-pill" style="background:rgba(220,38,38,0.28);color:#fca5a5;">${FGM.L('injCountPill', { n: injCount })}</span>` : ''}
       `;
 
       const rows = [{ indices: [9, 10] }, { indices: [5, 6, 7, 8] }, { indices: [1, 2, 3, 4] }, { indices: [0] }];
@@ -69,8 +68,9 @@ FGM.UI = FGM.UI || {};
         const avail = p ? FGM.Rating.isPlayerAvailable(p) : false;
         const isCap = p && club.captainId === p.id;
         const cls = ['xi-slot', this.selectedSlotIdx === idx ? 'selected-slot' : '', posPen > 0 ? 'oop' : '', !avail ? 'invalid' : ''].join(' ');
-        const tip = p ? `Kondisyon: ${fit}/100${p.injuredWeeks > 0 ? ` • ${p.injuryType || 'Sakat'} (${p.injuredWeeks}h)` : ''}${fit < 50 ? ' • Yorgun (Maça çıkamaz!)' : ''}` : '';
-        const warnTag = p ? (p.injuredWeeks > 0 ? ` <span style="color:#fca5a5;">🏥${p.injuredWeeks}h</span>` : (p.banMatches > 0 ? ` <span style="color:#fde047;">🟥${p.banMatches}m</span>` : (fit < 50 ? ` <span style="color:#fecaca;">🪫${fit}</span>` : ''))) : '';
+        const injName = p && p.injuryType ? FGM.L(p.injuryType) : FGM.L('injuredTag');
+        const tip = p ? `${FGM.L('fitnessWord')}: ${fit}/100${p.injuredWeeks > 0 ? ` • ${injName} (${p.injuredWeeks}${FGM.L('wkShort')})` : ''}${fit < 50 ? ` • ${FGM.L('tiredCantPlay')}` : ''}` : '';
+        const warnTag = p ? (p.injuredWeeks > 0 ? ` <span style="color:#fca5a5;">🏥${p.injuredWeeks}${FGM.L('wkShort')}</span>` : (p.banMatches > 0 ? ` <span style="color:#fde047;">🟥${p.banMatches}${FGM.L('matchShort')}</span>` : (fit < 50 ? ` <span style="color:#fecaca;">🪫${fit}</span>` : ''))) : '';
         return `<div class="${cls}" data-slot="${idx}" title="${tip}">
           <div class="xi-pos">${isCap ? '©️ ' : ''}${slotPos} ${p && p.pos !== slotPos ? `(${p.pos})` : ''}${warnTag}</div>
           <div class="xi-name">${p ? p.name : '-'}</div>
@@ -102,47 +102,49 @@ FGM.UI = FGM.UI || {};
         document.getElementById('squadTableWrap').innerHTML = `
           <div style="margin-bottom:8px;display:flex;justify-content:flex-end;">
             <select id="squadStatsCompSel" class="sm-btn">
-              <option value="ALL" ${csKey === 'ALL' ? 'selected' : ''}>📊 Tüm Kulvarlar</option>
-              <option value="LEAGUE" ${csKey === 'LEAGUE' ? 'selected' : ''}>🏟️ Sadece Lig</option>
-              <option value="CL" ${csKey === 'CL' ? 'selected' : ''}>🏆 Şampiyonlar Ligi</option>
-              <option value="UEFA" ${csKey === 'UEFA' ? 'selected' : ''}>🥈 UEFA Kupası</option>
-              <option value="CUP" ${csKey === 'CUP' ? 'selected' : ''}>🥇 Ulusal Kupa</option>
+              <option value="ALL" ${csKey === 'ALL' ? 'selected' : ''}>${FGM.L('compAll')}</option>
+              <option value="LEAGUE" ${csKey === 'LEAGUE' ? 'selected' : ''}>${FGM.L('compLeagueOnly')}</option>
+              <option value="CL" ${csKey === 'CL' ? 'selected' : ''}>${FGM.L('eCL')}</option>
+              <option value="UEFA" ${csKey === 'UEFA' ? 'selected' : ''}>${FGM.L('eUEFA')}</option>
+              <option value="CUP" ${csKey === 'CUP' ? 'selected' : ''}>${FGM.L('compDomesticCup')}</option>
             </select>
           </div>
-          <table><thead><tr><th>${FGM.L('tblPlayer')}</th><th>${FGM.L('tblPos')}</th><th>${FGM.L('tblAge')}</th><th>${FGM.L('tblOvr')}</th><th>Maç</th><th>Gol</th><th>Asist</th><th>Gol Yemeden</th><th>🟨 Sarı</th><th>🟥 Kırmızı</th></tr></thead><tbody>${statRows}</tbody></table>`;
+          <table><thead><tr><th>${FGM.L('tblPlayer')}</th><th>${FGM.L('tblPos')}</th><th>${FGM.L('tblAge')}</th><th>${FGM.L('tblOvr')}</th><th>${FGM.L('colApps')}</th><th>${FGM.L('colGoals')}</th><th>${FGM.L('colAssists')}</th><th>${FGM.L('colCleanSheets')}</th><th>${FGM.L('colYellows')}</th><th>${FGM.L('colReds')}</th></tr></thead><tbody>${statRows}</tbody></table>`;
         document.getElementById('squadStatsCompSel').onchange = e => { this.statsComp = e.target.value; this.render(); };
       } else {
         const rowsHtml = sorted.map(p => {
           const inXI = xiSet.has(p.id), slotIdx = xi.indexOf(p.id), tier = FGM.Rating.getTier(p.ovr);
           const tierLbl = FGM.L(tier === 'star' ? 'tierStar' : (tier === 'starter' ? 'tierStarter' : 'tierSquad'));
           const isCap = club.captainId === p.id, val = FGM.Rating.calcMarketValue(p);
-          let stHtml = inXI ? `<strong style="color:#86efac;">XI (${slots[slotIdx]})</strong>` : `<span style="color:var(--muted);">Yedek</span>`;
-          if (inXI) stHtml += isCap ? ` <span class="status-badge" style="background:rgba(245,197,24,0.25);color:var(--gold);">©️</span>` : ` <button class="sm-btn" data-cap="${p.id}" style="padding:1px 5px;font-size:0.65rem;">©️ Yap</button>`;
-          if (p.banMatches > 0) stHtml += ` <span class="status-badge status-ban">🟥 ${p.banMatches}m</span>`;
-          if (p.retiringEndOfSeason) stHtml += ` <span class="status-badge status-inj">🛑 Emekli</span>`;
-		  if (p.wantsTransfer) stHtml += ` <span class="status-badge status-ban">🚪 Transfer İstiyor</span>`;
-          if (p.wantsRaise) stHtml += ` <span class="status-badge status-ban">💰 Zam İstiyor</span>`;
-		  if (p.preContractClubId) stHtml += ` <span class="status-badge status-bosman">📝 ${s.clubs[p.preContractClubId]?.short}</span>`;
-          if (p.isAcademy) stHtml += ` <span class="status-badge status-regen">${p.isWildcard ? '🌟 Altyapı' : '🎓 Altyapı'}</span>`;
+          let stHtml = inXI ? `<strong style="color:#86efac;">XI (${slots[slotIdx]})</strong>` : `<span style="color:var(--muted);">${FGM.L('reserveTag')}</span>`;
+          if (inXI) stHtml += isCap ? ` <span class="status-badge" style="background:rgba(245,197,24,0.25);color:var(--gold);">©️</span>` : ` <button class="sm-btn" data-cap="${p.id}" style="padding:1px 5px;font-size:0.65rem;">${FGM.L('makeCaptainBtn')}</button>`;
+          if (p.banMatches > 0) stHtml += ` <span class="status-badge status-ban">🟥 ${p.banMatches}${FGM.L('matchShort')}</span>`;
+          if (p.retiringEndOfSeason) stHtml += ` <span class="status-badge status-inj">${FGM.L('retiringBadge')}</span>`;
+          if (p.wantsTransfer) stHtml += ` <span class="status-badge status-ban">${FGM.L('wantsTransferBadge')}</span>`;
+          if (p.wantsRaise) stHtml += ` <span class="status-badge status-ban">${FGM.L('wantsRaiseBadge')}</span>`;
+          if (p.preContractClubId) stHtml += ` <span class="status-badge status-bosman">📝 ${s.clubs[p.preContractClubId]?.short}</span>`;
+          if (p.isAcademy) stHtml += ` <span class="status-badge status-regen">${p.isWildcard ? FGM.L('acadWildBadge') : FGM.L('acadBadge')}</span>`;
           else if (p.isRegen) stHtml += ` <span class="status-badge status-regen">${FGM.L('regenTag')}</span>`;
           if (p.loanFromClubId) stHtml += ` <span class="status-badge tier-starter">${FGM.L('loanTag')}</span>`;
 
           const fit = Math.round(p.fitness !== undefined ? p.fitness : 100);
           const fitTxtCol = fit >= 75 ? '#86efac' : (fit >= 55 ? '#fde047' : (fit >= 50 ? '#fca5a5' : '#f87171'));
-          const injDet = p.injuryType ? `${p.injuryType}${p.injurySeverity ? ' • ' + p.injurySeverity : ''}` : 'Sakat';
-          let healthBadge = `<span class="status-badge status-regen">Sağlıklı</span>`;
-          if ((p.injuredWeeks || 0) > 0) healthBadge = `<span class="status-badge status-inj" title="${injDet}">SAKAT (${p.injuredWeeks}h)</span>`;
-          else if (fit < 50) healthBadge = `<span class="status-badge" style="background:rgba(127,29,29,0.75);color:#fecaca;border:1px solid #991b1b;">Yorgun</span>`;
-          const healthHtml = `${healthBadge} <small style="color:${fitTxtCol};font-weight:800;">| Kondisyon:${fit}/100</small>`;
+          const injName = p.injuryType ? FGM.L(p.injuryType) : FGM.L('injuredTag');
+          const injSev = p.injurySeverity ? FGM.L(p.injurySeverity) : '';
+          const injDet = `${injName}${injSev ? ' • ' + injSev : ''}`;
+          let healthBadge = `<span class="status-badge status-regen">${FGM.L('healthyBadge')}</span>`;
+          if ((p.injuredWeeks || 0) > 0) healthBadge = `<span class="status-badge status-inj" title="${injDet}">${FGM.L('injuredUpper')} (${p.injuredWeeks}${FGM.L('wkShort')})</span>`;
+          else if (fit < 50) healthBadge = `<span class="status-badge" style="background:rgba(127,29,29,0.75);color:#fecaca;border:1px solid #991b1b;">${FGM.L('tiredBadge')}</span>`;
+          const healthHtml = `${healthBadge} <small style="color:${fitTxtCol};font-weight:800;">| ${FGM.L('fitnessWord')}:${fit}/100</small>`;
 
           const yrs = p.contractYears || 1;
           return `<tr class="${this.selectedBenchPid === p.id ? 'selected-row' : ''}" data-pid="${p.id}" style="cursor:pointer;">
             <td><strong>${p.name}</strong></td><td>${p.pos}</td><td>${p.age}</td><td><strong style="color:var(--gold);">${p.ovr}</strong></td>
             <td><span class="tier-tag tier-${tier}">${tierLbl}</span></td><td>${stHtml}</td>
-            <td style="color:${yrs <= 1 && !p.retiringEndOfSeason ? '#fca5a5' : 'var(--silver)'};font-weight:800;">${p.retiringEndOfSeason ? 'Emekli' : yrs + 'y'}</td>
+            <td style="color:${yrs <= 1 && !p.retiringEndOfSeason ? '#fca5a5' : 'var(--silver)'};font-weight:800;">${p.retiringEndOfSeason ? FGM.L('retiringShort') : yrs + FGM.L('yrShort')}</td>
             <td>${healthHtml}</td><td style="color:var(--gold);"><strong>${fmtMoney(val)}</strong></td><td>${fmtWage(p.wage)}</td></tr>`;
         }).join('');
-        document.getElementById('squadTableWrap').innerHTML = `<table><thead><tr><th>${FGM.L('tblPlayer')}</th><th>${FGM.L('tblPos')}</th><th>${FGM.L('tblAge')}</th><th>${FGM.L('tblOvr')}</th><th>${FGM.L('tblTier')}</th><th>Durum</th><th>Sözl.</th><th>Sağlık / Kondisyon</th><th>${FGM.L('tblVal')}</th><th>${FGM.L('tblWage')}</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+        document.getElementById('squadTableWrap').innerHTML = `<table><thead><tr><th>${FGM.L('tblPlayer')}</th><th>${FGM.L('tblPos')}</th><th>${FGM.L('tblAge')}</th><th>${FGM.L('tblOvr')}</th><th>${FGM.L('tblTier')}</th><th>${FGM.L('colStatus')}</th><th>${FGM.L('colContract')}</th><th>${FGM.L('colHealthFitness')}</th><th>${FGM.L('tblVal')}</th><th>${FGM.L('tblWage')}</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
       }
 
       document.querySelectorAll('#squadTableWrap button[data-cap]').forEach(btn => {

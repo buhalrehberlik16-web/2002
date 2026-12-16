@@ -15,7 +15,7 @@ window.FGM = window.FGM || {};
     concurrent: { list: [], preSimMap: {} }, pScore: 0, aScore: 0, period: 'NORMAL',
     clockElapsed: 0, matchDuration: 45, etDuration: 15, pauseTimer: 0, rafId: null,
     lastTime: 0, lastRenderedLiveMin: -1,
-    weather: { key: 'CLEAR', label: '🌤️ İdeal', padMult: 1, retreatMult: 1, shotMult: 1 },
+    weather: { key: 'CLEAR', labelKey: 'weatherClear', padMult: 1, retreatMult: 1, shotMult: 1 },
     heatThreshold: 2.00, particles: [],
 
     userBaseOvr: 75, oppBaseOvr: 75, userGkOvr: 75, oppGkOvr: 75,
@@ -114,10 +114,10 @@ window.FGM = window.FGM || {};
         key = r < rainP ? 'RAIN' : 'CLEAR';
       }
 
-      if (key === 'SNOW') return { key, label: '❄️ Karlı (-%7 Hız • 1.85x Heatseeker)', padMult: 0.93, retreatMult: 0.95, shotMult: 0.95 };
-      if (key === 'RAIN') return { key, label: '🌧️ Yağmurlu (+%6 Şut • -%5 Geri Hız)', padMult: 1.0, retreatMult: 0.95, shotMult: 1.06 };
-      if (key === 'HOT_DRY') return { key, label: '☀️ Sıcak (+%5 Top • 70\' Yorgunluk)', padMult: 1.0, retreatMult: 1.0, shotMult: 1.05 };
-      return { key: 'CLEAR', label: '🌤️ İdeal Futbol Havası', padMult: 1.0, retreatMult: 1.0, shotMult: 1.0 };
+      if (key === 'SNOW') return { key, labelKey: 'weatherSnow', padMult: 0.93, retreatMult: 0.95, shotMult: 0.95 };
+      if (key === 'RAIN') return { key, labelKey: 'weatherRain', padMult: 1.0, retreatMult: 0.95, shotMult: 1.06 };
+      if (key === 'HOT_DRY') return { key, labelKey: 'weatherHot', padMult: 1.0, retreatMult: 1.0, shotMult: 1.05 };
+      return { key: 'CLEAR', labelKey: 'weatherClear', padMult: 1.0, retreatMult: 1.0, shotMult: 1.0 };
     },
 
     initWeatherParticles() {
@@ -235,7 +235,7 @@ window.FGM = window.FGM || {};
       document.getElementById('matchPhysicsStats').innerHTML = `
         <div class="phys-chip"><span>${this.userClub.short} OVR</span><strong>${liveU}</strong></div>
         <div class="phys-chip"><span>${this.oppClub.short} OVR</span><strong>${liveA}</strong></div>
-        <div class="phys-chip" style="grid-column:1 / -1;"><span>Hava</span><strong>${this.weather.label}</strong></div>`;
+        <div class="phys-chip" style="grid-column:1 / -1;"><span>${FGM.L('weatherLbl')}</span><strong>${FGM.L(this.weather.labelKey)}</strong></div>`;
     },
 
     resetKickoff(serveTo = 'RANDOM') {
@@ -305,7 +305,7 @@ window.FGM = window.FGM || {};
       container.innerHTML = list.map(m => {
         const cA = clubs[m.idA], cB = clubs[m.idB]; let sA = 0, sB = 0, just = false;
         m.events.forEach(ev => { if (ev.min <= curMin) { if (ev.side === 'A') sA++; else sB++; if (curMin - ev.min <= 2 && curMin <= 96) just = true; } });
-        return `<div class="live-score-item ${just ? 'goal-flash' : ''}"><div class="live-meta"><span>${m.label}</span><span style="color:${just ? '#4ade80' : 'var(--gold)'}">${curMin >= 90 ? 'MS' : curMin + "'"}</span></div><div class="live-row"><div class="live-t">${FGM.SVG.crest(cA, 'sm')} ${cA.short}</div><div class="live-sc">${sA} - ${sB}</div><div class="live-t r">${cB.short} ${FGM.SVG.crest(cB, 'sm')}</div></div></div>`;
+        return `<div class="live-score-item ${just ? 'goal-flash' : ''}"><div class="live-meta"><span>${m.label}</span><span style="color:${just ? '#4ade80' : 'var(--gold)'}">${curMin >= 90 ? FGM.L('ftShort') : curMin + "'"}</span></div><div class="live-row"><div class="live-t">${FGM.SVG.crest(cA, 'sm')} ${cA.short}</div><div class="live-sc">${sA} - ${sB}</div><div class="live-t r">${cB.short} ${FGM.SVG.crest(cB, 'sm')}</div></div></div>`;
       }).join('');
     },
 
@@ -395,7 +395,7 @@ window.FGM = window.FGM || {};
         this.userRedCards++; this.bannedPlayerIds.push(targetPid);
         this.yellowPlayerIds = this.yellowPlayerIds.filter(id => id !== targetPid);
         FGM.Audio.card(true);
-        const pName = s.players[targetPid]?.name || 'Oyuncu';
+        const pName = s.players[targetPid]?.name || FGM.L('tblPlayer');
         this.bannerText = `${FGM.L('redBanner')} (${pName})`; this.bannerColor = '#ef4444';
         const row = document.createElement('div'); row.innerHTML = `🟥 <strong>${min}'</strong> ${pName} (${this.userClub.short})`;
         document.getElementById('matchScorersLog').prepend(row);
@@ -404,7 +404,7 @@ window.FGM = window.FGM || {};
         targetPid = xiIds[Math.floor(Math.random() * xiIds.length)];
         this.userYellowCount++; this.yellowPlayerIds.push(targetPid); this.matchYellowIds.push(targetPid);
         FGM.Audio.card(false);
-        const pName = s.players[targetPid]?.name || 'Oyuncu';
+        const pName = s.players[targetPid]?.name || FGM.L('tblPlayer');
         this.bannerText = `${FGM.L('yellowBanner')} (${pName})`; this.bannerColor = '#facc15';
         const row = document.createElement('div'); row.innerHTML = `🟨 <strong>${min}'</strong> ${pName} (${this.userClub.short})`;
         document.getElementById('matchScorersLog').prepend(row);
@@ -429,7 +429,7 @@ window.FGM = window.FGM || {};
         this.aiRedCards++; this.aiBannedPlayerIds.push(targetPid);
         this.aiYellowPlayerIds = this.aiYellowPlayerIds.filter(id => id !== targetPid);
         FGM.Audio.card(true);
-        const pName = s.players[targetPid]?.name || 'Oyuncu';
+        const pName = s.players[targetPid]?.name || FGM.L('tblPlayer');
         this.bannerText = `${FGM.L('redBanner')} (${this.oppClub.short}: ${pName})`; this.bannerColor = '#ef4444';
         const row = document.createElement('div'); row.innerHTML = `🟥 <strong>${min}'</strong> ${pName} (${this.oppClub.short})`;
         document.getElementById('matchScorersLog').prepend(row);
@@ -438,7 +438,7 @@ window.FGM = window.FGM || {};
         targetPid = xiIds[Math.floor(Math.random() * xiIds.length)];
         this.aiYellowCount++; this.aiYellowPlayerIds.push(targetPid); this.aiMatchYellowIds.push(targetPid);
         FGM.Audio.card(false);
-        const pName = s.players[targetPid]?.name || 'Oyuncu';
+        const pName = s.players[targetPid]?.name || FGM.L('tblPlayer');
         this.bannerText = `${FGM.L('yellowBanner')} (${this.oppClub.short}: ${pName})`; this.bannerColor = '#facc15';
         const row = document.createElement('div'); row.innerHTML = `🟨 <strong>${min}'</strong> ${pName} (${this.oppClub.short})`;
         document.getElementById('matchScorersLog').prepend(row);
@@ -778,7 +778,7 @@ window.FGM = window.FGM || {};
       const aScore = this.matchInfo.isHome ? this.aScore : this.pScore;
       const penStr = extraNote === 'PEN' ? `<br>${FGM.L('penTime')}: ${this.pen.pResults.filter(Boolean).length} - ${this.pen.aResults.filter(Boolean).length}` : '';
       const totalBans = this.bannedPlayerIds.length + this.aiBannedPlayerIds.length;
-      const banStr = totalBans ? `<br><span style="color:#fca5a5;">🟥 ${totalBans} Kırmızı Kart</span>` : '';
+      const banStr = totalBans ? `<br><span style="color:#fca5a5;">${FGM.L('redCardCount', { n: totalBans })}</span>` : '';
       this.showOverlay(title, `<strong>${homeClub.name} ${hScore} - ${aScore} ${awayClub.name}</strong>${extraNote ? ` (${extraNote})` : ''}${penStr}${banStr}<br>${FGM.L('postsLbl')} ${this.metrics.postHits}`, FGM.L('backHub'), () => FGM.UI.Hub.show());
     },
 

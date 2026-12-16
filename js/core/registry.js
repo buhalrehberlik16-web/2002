@@ -52,22 +52,22 @@ window.FGM = window.FGM || {};
     deepClone(obj) { return JSON.parse(JSON.stringify(obj)); },
     uid(prefix = 'id') { return `${prefix}_${Date.now().toString(36)}_${_uidCounter++}`; },
 
-    // < 1M tutarları "100.000 €" şeklinde tam Euro, >= 1M tutarları "€12.50M" gösterir
     fmtMoney(millions) {
       const sign = millions < 0 ? '-' : '';
       const abs = Math.abs(millions || 0);
+      const loc = (FGM.getLocale && FGM.getLocale()) || 'en-US';
       if (abs < 1) {
         const exact = Math.round(abs * 1000000);
-        return `${sign}${exact.toLocaleString('tr-TR')} €`;
+        return `${sign}${exact.toLocaleString(loc)} €`;
       }
       return `${sign}€${abs.toFixed(2)}M`;
     },
 
-    // Maaşları her zaman tam sayı Euro (ör. "100.000 €", "1.250.000 €") gösterir
     fmtWage(millions) {
       const sign = millions < 0 ? '-' : '';
       const exact = Math.round(Math.abs(millions || 0) * 1000000);
-      return `${sign}${exact.toLocaleString('tr-TR')} €`;
+      const loc = (FGM.getLocale && FGM.getLocale()) || 'en-US';
+      return `${sign}${exact.toLocaleString(loc)} €`;
     },
 
     showToast(title, sub = '') {
