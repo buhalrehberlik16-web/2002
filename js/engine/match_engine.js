@@ -11,7 +11,7 @@ window.FGM = window.FGM || {};
 
   FGM.MatchEngine = {
     active: false, state: 'IDLE', matchInfo: null, userClub: null, oppClub: null, kits: null,
-    userOnTop: false,
+    isAwayMatch: false,
     concurrent: { list: [], preSimMap: {} }, pScore: 0, aScore: 0, period: 'NORMAL',
     clockElapsed: 0, matchDuration: 45, etDuration: 15, pauseTimer: 0, rafId: null,
     lastTime: 0, lastRenderedLiveMin: -1,
@@ -21,6 +21,8 @@ window.FGM = window.FGM || {};
     userBaseOvr: 75, oppBaseOvr: 75, userGkOvr: 75, oppGkOvr: 75,
     userRedCards: 0, userYellowCount: 0, holdTimer: 0, holdLimit: 1.9, holdCooldown: 0,
     bannedPlayerIds: [], matchYellowIds: [], yellowPlayerIds: [],
+    aiRedCards: 0, aiYellowCount: 0, aiHoldTimer: 0, aiHoldLimit: 2.2, aiHoldCooldown: 0,
+    aiBannedPlayerIds: [], aiMatchYellowIds: [], aiYellowPlayerIds: [],
     kickoffSide: 'PLAYER', kickoffPending: false,
 
     player: { x: W / 2, y: H - 150, vx: 0, vy: 0, targetX: W / 2, targetY: H - 150, w: 84, h: 20, hitCd: 0 },
@@ -57,8 +59,6 @@ window.FGM = window.FGM || {};
         el.addEventListener('touchstart', onTouch, { passive: false });
         el.addEventListener('touchmove', onTouch, { passive: false });
       });
-      canvas.addEventListener('touchstart', onTouch, { passive: false });
-      canvas.addEventListener('touchmove', onTouch, { passive: false });
 
       document.querySelectorAll('.pen-choice-btn').forEach(btn => {
         btn.onclick = () => this.submitPenaltyChoice(btn.dataset.lane);
@@ -66,6 +66,7 @@ window.FGM = window.FGM || {};
     },
 
     getLiveUserOvr() { return clamp(this.userBaseOvr - this.userRedCards * 8, 30, 99); },
+    getLiveOppOvr() { return clamp(this.oppBaseOvr - this.aiRedCards * 8, 30, 99); },
     computePaddleWidth(ovr) { return Math.round(clamp(56 + ((ovr - 50) / 40) * 58, 56, 116)); },
     computePaddleMaxSpeed(ovr) { return Math.round(clamp(700 + (ovr - 50) * 18, 660, 1480)); },
 
@@ -180,7 +181,7 @@ window.FGM = window.FGM || {};
       this.matchInfo = matchInfo;
       this.userClub = s.clubs[s.userClubId];
       this.oppClub = s.clubs[matchInfo.oppId];
-      this.userOnTop = !matchInfo.isHome;
+      this.isAwayMatch = !matchInfo.isHome;
       const homeClub = s.clubs[matchInfo.homeId], awayClub = s.clubs[matchInfo.awayId];
       const resolved = FGM.SVG.resolveKits(homeClub, awayClub);
       this.kits = matchInfo.isHome ? resolved : { kHome: resolved.kAway, kAway: resolved.kHome };
@@ -193,6 +194,8 @@ window.FGM = window.FGM || {};
 
       this.userRedCards = 0; this.userYellowCount = 0; this.holdTimer = 0; this.holdCooldown = 0;
       this.bannedPlayerIds = []; this.yellowPlayerIds = []; this.matchYellowIds = [];
+      this.aiRedCards = 0; this.aiYellowCount = 0; this.aiHoldTimer = 0; this.aiHoldCooldown = 0;
+      this.aiBannedPlayerIds = []; this.aiYellowPlayerIds = []; this.aiMatchYellowIds = [];
 
       this.pScore = 0; this.aScore = 0; this.period = 'NORMAL'; this.clockElapsed = 0; this.lastRenderedLiveMin = -1;
       this.metrics = { postHits: 0, userScorers: [], oppScorers: [] };
@@ -226,26 +229,26 @@ window.FGM = window.FGM || {};
 
     applyPaddleRatings() {
       const liveU = this.getLiveUserOvr();
+      const liveA = this.getLiveOppOvr();
       this.player.w = this.computePaddleWidth(liveU);
-      this.ai.w = this.computePaddleWidth(this.oppBaseOvr);
+      this.ai.w = this.computePaddleWidth(liveA);
       document.getElementById('matchPhysicsStats').innerHTML = `
         <div class="phys-chip"><span>${this.userClub.short} OVR</span><strong>${liveU}</strong></div>
-        <div class="phys-chip"><span>${this.oppClub.short} OVR</span><strong>${this.oppBaseOvr}</strong></div>
+        <div class="phys-chip"><span>${this.oppClub.short} OVR</span><strong>${liveA}</strong></div>
         <div class="phys-chip" style="grid-column:1 / -1;"><span>Hava</span><strong>${this.weather.label}</strong></div>`;
     },
 
     resetKickoff(serveTo = 'RANDOM') {
       this.kickoffSide = serveTo === 'PLAYER' ? 'PLAYER' : (serveTo === 'AI' ? 'AI' : (Math.random() < 0.5 ? 'PLAYER' : 'AI'));
       this.kickoffPending = true;
-      this.player.x = W / 2; this.player.y = this.userOnTop ? 175 : (H - 175);
-      this.player.targetX = W / 2; this.player.targetY = this.player.y;
-      this.ai.x = W / 2; this.ai.y = this.userOnTop ? (H - 175) : 175;
+      this.player.x = W / 2; this.player.y = H - 175;
+      this.player.targetX = W / 2; this.player.targetY = H - 175;
+      this.ai.x = W / 2; this.ai.y = 175;
       this.ball.x = W / 2;
-      const ballOnPlayerSide = this.kickoffSide === 'PLAYER';
-      this.ball.y = (ballOnPlayerSide !== this.userOnTop) ? (H / 2 + 44) : (H / 2 - 44);
+      this.ball.y = this.kickoffSide === 'PLAYER' ? (H / 2 + 44) : (H / 2 - 44);
       this.ball.vx = 0; this.ball.vy = 0;
       this.ball.mult = 1.0; this.ball.heatHits = 0; this.ball.lastTouch = null; this.ball.bouncedWall = false; this.ball.trail = [];
-      this.holdTimer = 0;
+      this.holdTimer = 0; this.aiHoldTimer = 0;
       this.state = 'COUNTDOWN';
       this.pauseTimer = 0.75;
       const who = this.kickoffSide === 'PLAYER' ? this.userClub.short : this.oppClub.short;
@@ -257,10 +260,10 @@ window.FGM = window.FGM || {};
     launchServe() { this.state = 'PLAYING'; this.bannerText = ''; },
 
     updateScoreboardUI() {
-      const leftClub = this.userOnTop ? this.oppClub : this.userClub;
-      const rightClub = this.userOnTop ? this.userClub : this.oppClub;
-      const leftScore = this.userOnTop ? this.aScore : this.pScore;
-      const rightScore = this.userOnTop ? this.pScore : this.aScore;
+      const leftClub = this.isAwayMatch ? this.oppClub : this.userClub;
+      const rightClub = this.isAwayMatch ? this.userClub : this.oppClub;
+      const leftScore = this.isAwayMatch ? this.aScore : this.pScore;
+      const rightScore = this.isAwayMatch ? this.pScore : this.aScore;
       document.getElementById('sbPlayerName').textContent = leftClub.short || leftClub.id;
       document.getElementById('sbAiName').textContent = rightClub.short || rightClub.id;
       document.getElementById('sbPlayerCrest').innerHTML = FGM.SVG.crest(leftClub);
@@ -345,12 +348,19 @@ window.FGM = window.FGM || {};
         }
 
         if (this.holdCooldown > 0) this.holdCooldown -= dt;
-        const inUserHalf = this.userOnTop ? (this.ball.y < H / 2 - 12) : (this.ball.y > H / 2 + 12);
-        if (!this.kickoffPending && inUserHalf && this.holdCooldown <= 0) {
+        if (!this.kickoffPending && this.ball.y > H / 2 + 12 && this.holdCooldown <= 0) {
           this.holdTimer += dt;
           if (this.holdTimer >= this.holdLimit) this.triggerOwnHalfCard();
         } else {
           this.holdTimer = Math.max(0, this.holdTimer - dt * 1.8);
+        }
+
+        if (this.aiHoldCooldown > 0) this.aiHoldCooldown -= dt;
+        if (!this.kickoffPending && this.ball.y < H / 2 - 12 && this.aiHoldCooldown <= 0) {
+          this.aiHoldTimer += dt;
+          if (this.aiHoldTimer >= this.aiHoldLimit) this.triggerAiOwnHalfCard();
+        } else {
+          this.aiHoldTimer = Math.max(0, this.aiHoldTimer - dt * 1.8);
         }
 
         const pStep = this.computePlayerStep(dt), aStep = this.computeAiStep(dt);
@@ -399,22 +409,49 @@ window.FGM = window.FGM || {};
         const row = document.createElement('div'); row.innerHTML = `🟨 <strong>${min}'</strong> ${pName} (${this.userClub.short})`;
         document.getElementById('matchScorersLog').prepend(row);
       }
-      this.ball.vy = (this.userOnTop ? 1 : -1) * Math.max(480, Math.abs(this.ball.vy));
+      this.ball.vy = -Math.max(480, Math.abs(this.ball.vy));
+      setTimeout(() => { if (this.state === 'PLAYING') this.bannerText = ''; }, 1400);
+    },
+
+    triggerAiOwnHalfCard() {
+      this.aiHoldTimer = 0; this.aiHoldCooldown = 1.6;
+      const min = this.currentMinute(), s = FGM.Career.state;
+      const xiIds = (this.oppClub.lineup || []).filter(pid => pid !== this.oppClub.lineup[0] && !this.aiBannedPlayerIds.includes(pid));
+      if (!xiIds.length) {
+        this.ball.vy = Math.max(480, Math.abs(this.ball.vy));
+        return;
+      }
+
+      let targetPid = this.aiYellowPlayerIds.find(pid => xiIds.includes(pid));
+      const isSecondYellow = !!targetPid && this.aiYellowCount >= 1;
+
+      if (isSecondYellow) {
+        this.aiRedCards++; this.aiBannedPlayerIds.push(targetPid);
+        this.aiYellowPlayerIds = this.aiYellowPlayerIds.filter(id => id !== targetPid);
+        FGM.Audio.card(true);
+        const pName = s.players[targetPid]?.name || 'Oyuncu';
+        this.bannerText = `${FGM.L('redBanner')} (${this.oppClub.short}: ${pName})`; this.bannerColor = '#ef4444';
+        const row = document.createElement('div'); row.innerHTML = `🟥 <strong>${min}'</strong> ${pName} (${this.oppClub.short})`;
+        document.getElementById('matchScorersLog').prepend(row);
+        this.applyPaddleRatings();
+      } else {
+        targetPid = xiIds[Math.floor(Math.random() * xiIds.length)];
+        this.aiYellowCount++; this.aiYellowPlayerIds.push(targetPid); this.aiMatchYellowIds.push(targetPid);
+        FGM.Audio.card(false);
+        const pName = s.players[targetPid]?.name || 'Oyuncu';
+        this.bannerText = `${FGM.L('yellowBanner')} (${this.oppClub.short}: ${pName})`; this.bannerColor = '#facc15';
+        const row = document.createElement('div'); row.innerHTML = `🟨 <strong>${min}'</strong> ${pName} (${this.oppClub.short})`;
+        document.getElementById('matchScorersLog').prepend(row);
+      }
+      this.ball.vy = Math.max(480, Math.abs(this.ball.vy));
       setTimeout(() => { if (this.state === 'PLAYING') this.bannerText = ''; }, 1400);
     },
 
     computePlayerStep(dt) {
       const p = this.player, hw = p.w / 2, hh = p.h / 2, liveOvr = this.getLiveUserOvr();
-      let minY, maxY;
-      if (this.userOnTop) {
-        minY = GOAL_TOP_Y + hh + 4;
-        maxY = (this.kickoffPending && this.kickoffSide === 'AI') ? (H / 2 - 150) : (H / 2 - hh - 2);
-      } else {
-        minY = (this.kickoffPending && this.kickoffSide === 'AI') ? (H / 2 + 150) : (H / 2 + hh + 2);
-        maxY = GOAL_BOT_Y - hh - 4;
-      }
+      const minY = (this.kickoffPending && this.kickoffSide === 'AI') ? (H / 2 + 150) : (H / 2 + hh + 2);
       const tx = clamp(p.targetX, WALL_PAD + hw, W - WALL_PAD - hw);
-      const ty = clamp(p.targetY, minY, maxY);
+      const ty = clamp(p.targetY, minY, GOAL_BOT_Y - hh - 4);
       const rawDx = tx - p.x, rawDy = ty - p.y, dist = Math.hypot(rawDx, rawDy);
       if (dist < 0.5) return { dx: 0, dy: 0 };
 
@@ -423,18 +460,17 @@ window.FGM = window.FGM || {};
       const maxStep = maxSpd * dt;
       const scale = dist > maxStep ? (maxStep / dist) : 1.0;
       let dx = rawDx * scale, dy = rawDy * scale;
-      const retreating = this.userOnTop ? (dy < 0) : (dy > 0);
-      if (retreating) {
+      if (dy > 0) {
         const maxBack = maxSpd * this.computeGkRetreatMult(this.userGkOvr) * (this.weather?.retreatMult || 1) * dt;
-        if (Math.abs(dy) > maxBack) dy = (dy < 0 ? -1 : 1) * maxBack;
+        if (dy > maxBack) dy = maxBack;
       }
       return { dx, dy };
     },
 
     computeAiStep(dt) {
-      const ai = this.ai, flip = this.userOnTop;
-      const rNorm = clamp((this.oppBaseOvr - 54) / 36, 0, 1);
-      const gap = this.oppBaseOvr - this.getLiveUserOvr();
+      const ai = this.ai, liveOpp = this.getLiveOppOvr();
+      const rNorm = clamp((liveOpp - 54) / 36, 0, 1);
+      const gap = liveOpp - this.getLiveUserOvr();
       const scoreDiff = this.aScore - this.pScore;
       const min = this.currentMinute();
       const ko = !!this.matchInfo.knockout;
@@ -453,19 +489,14 @@ window.FGM = window.FGM || {};
 
       const hw = ai.w / 2, hh = ai.h / 2;
       const minX = WALL_PAD + hw, maxX = W - WALL_PAD - hw;
-      const minYLocal = GOAL_TOP_Y + hh + 14;
-      const maxYLocal = (this.kickoffPending && this.kickoffSide === 'PLAYER') ? (H / 2 - 150) : (H / 2 - hh - 2);
+      const minY = GOAL_TOP_Y + hh + 14;
+      const maxY = (this.kickoffPending && this.kickoffSide === 'PLAYER') ? (H / 2 - 150) : (H / 2 - hh - 2);
       const maxSpeed = (360 + rNorm * 430 + (mode === 'tacOff' ? 30 : 0)) * (this.weather?.padMult || 1);
 
       const b = this.ball;
-      const aiY = flip ? (H - ai.y) : ai.y;
-      const by = flip ? (H - b.y) : b.y;
-      const bvy = flip ? -b.vy : b.vy;
-
       if (this.kickoffPending) {
-        let tx = W / 2, tyLocal = 190;
-        if (this.kickoffSide === 'AI') { tx = b.x + (Math.random() < 0.5 ? -18 : 18); tyLocal = Math.min(maxYLocal, by - 6); }
-        const ty = flip ? (H - tyLocal) : tyLocal;
+        let tx = W / 2, ty = 190;
+        if (this.kickoffSide === 'AI') { tx = b.x + (Math.random() < 0.5 ? -18 : 18); ty = Math.min(maxY, b.y - 6); }
         const dx = tx - ai.x, dy = ty - ai.y, dist = Math.hypot(dx, dy);
         if (dist <= 1) return { dx: 0, dy: 0 };
         const step = Math.min(dist, maxSpeed * 0.85 * dt);
@@ -473,8 +504,8 @@ window.FGM = window.FGM || {};
       }
 
       let aimX = b.x;
-      if (bvy < -30 && by < H * 0.80) {
-        const ttr = Math.max(0, (by - aiY) / Math.abs(bvy));
+      if (b.vy < -30 && b.y < H * 0.80) {
+        const ttr = Math.max(0, (b.y - ai.y) / Math.abs(b.vy));
         aimX = b.x + b.vx * Math.min(0.65, ttr) * (0.32 + rNorm * 0.58);
         if (aimX < WALL_PAD + 20) aimX = 2 * (WALL_PAD + 20) - aimX;
         if (aimX > W - WALL_PAD - 20) aimX = 2 * (W - WALL_PAD - 20) - aimX;
@@ -484,31 +515,33 @@ window.FGM = window.FGM || {};
       if (mode === 'tacDef') { homeY = 142; engageY = H * 0.42; maxAtkY = H * 0.25; }
       else if (mode === 'tacOff') { homeY = 248; engageY = H / 2 + 70; maxAtkY = H * 0.42; }
 
-      const heatThreat = b.mult >= 1.70 && bvy < 0;
+      if (this.aiHoldTimer >= 1.25) {
+        engageY = Math.max(engageY, H / 2 - 4);
+        maxAtkY = Math.max(maxAtkY, H * 0.45);
+      }
+
+      const heatThreat = b.mult >= 1.70 && b.vy < 0;
       if (heatThreat) { homeY = Math.min(homeY, 152); maxAtkY = Math.min(maxAtkY, 210); }
 
-      let tx = W / 2, tyLocal = homeY;
-      if (by < engageY) {
-        if (by < aiY - 6) { tx = b.x < W / 2 ? b.x + 85 : b.x - 85; tyLocal = Math.max(minYLocal, by - 42); }
+      let tx = W / 2, ty = homeY;
+      if (b.y < engageY) {
+        if (b.y < ai.y - 6) { tx = b.x < W / 2 ? b.x + 85 : b.x - 85; ty = Math.max(minY, b.y - 42); }
         else {
-          tx = aimX + ai.aimBias; tyLocal = Math.min(maxAtkY, Math.max(homeY, by - 34));
-          if (Math.abs(b.x - ai.x) < 62 && by > aiY && by - aiY < 115) tyLocal = Math.min(maxAtkY, by + 16);
+          tx = aimX + ai.aimBias; ty = Math.min(maxAtkY, Math.max(homeY, b.y - 34));
+          if (Math.abs(b.x - ai.x) < 62 && b.y > ai.y && b.y - ai.y < 115) ty = Math.min(maxAtkY, b.y + 16);
         }
       } else {
         tx = W / 2 + (b.x - W / 2) * (mode === 'tacOff' ? 0.58 : (mode === 'tacDef' ? 0.34 : 0.44));
-        tyLocal = homeY;
+        ty = homeY;
       }
 
-      tx = clamp(tx, minX, maxX);
-      tyLocal = clamp(tyLocal, minYLocal, maxYLocal);
-      const ty = flip ? (H - tyLocal) : tyLocal;
+      tx = clamp(tx, minX, maxX); ty = clamp(ty, minY, maxY);
       const dx = tx - ai.x, dy = ty - ai.y, dist = Math.hypot(dx, dy);
       if (dist <= 1) return { dx: 0, dy: 0 };
 
       let stepX = (dx / dist) * Math.min(dist, maxSpeed * dt);
       let stepY = (dy / dist) * Math.min(dist, maxSpeed * dt);
-      const aiRetreating = flip ? (stepY > 0) : (stepY < 0);
-      if (aiRetreating) stepY *= Math.max(0.70, this.computeGkRetreatMult(this.oppGkOvr)) * (this.weather?.retreatMult || 1);
+      if (stepY < 0) stepY *= Math.max(0.70, this.computeGkRetreatMult(this.oppGkOvr)) * (this.weather?.retreatMult || 1);
       return { dx: stepX, dy: stepY };
     },
 
@@ -520,21 +553,19 @@ window.FGM = window.FGM || {};
 
       if (b.mult >= (this.heatThreshold - 0.01) && b.lastTouch) {
         const extraHeat = Math.max(0, (b.heatHits || 0) - 5);
-        const targetBottom = b.lastTouch === 'PLAYER' ? this.userOnTop : !this.userOnTop;
-        const inOppZone = extraHeat > 0
-          ? (targetBottom ? b.y > H * 0.50 : b.y < H * 0.50)
-          : (targetBottom ? b.y > H * 0.54 : b.y < H * 0.46);
+        const inOppZone = (b.lastTouch === 'PLAYER' && b.y < H * 0.46) || (b.lastTouch === 'AI' && b.y > H * 0.54);
         if (b.bouncedWall || inOppZone) {
-          const defPad = b.lastTouch === 'PLAYER' ? this.ai : this.player;
           let txG = W / 2;
           if (extraHeat > 0) {
-            const openCornerX = defPad.x < W / 2 ? (GOAL_R - 46) : (GOAL_L + 46);
-            txG = W / 2 + (openCornerX - W / 2) * Math.min(0.85, extraHeat * 0.22);
+            const projX = b.x + b.vx * 0.14;
+            const sideDir = projX >= W / 2 ? 1 : -1;
+            const cornerOffset = Math.min(92, 42 + extraHeat * 10);
+            txG = W / 2 + sideDir * cornerOffset;
           }
-          const tyG = targetBottom ? GOAL_BOT_Y : GOAL_TOP_Y;
+          const tyG = b.lastTouch === 'PLAYER' ? GOAL_TOP_Y : GOAL_BOT_Y;
           const dx = txG - b.x, dy = tyG - b.y, dist = Math.hypot(dx, dy);
           if (dist > 1 && spd > 1) {
-            const steerRate = 5.1 + extraHeat * 2.6;
+            const steerRate = 5.1 + Math.min(2.6, extraHeat * 0.45);
             const tx = dx / dist, ty = dy / dist, cdx = b.vx / spd, cdy = b.vy / spd, steer = Math.min(1, dt * steerRate);
             const nx = cdx + (tx - cdx) * steer, ny = cdy + (ty - cdy) * steer, nMag = Math.hypot(nx, ny) || 1;
             b.vx = (nx / nMag) * spd; b.vy = (ny / nMag) * spd;
@@ -551,11 +582,11 @@ window.FGM = window.FGM || {};
       else if (b.x + b.r > W - WALL_PAD) { b.x = W - WALL_PAD - b.r; b.vx = -Math.abs(b.vx); b.bouncedWall = true; FGM.Audio.wall(); }
 
       if (b.y - b.r < GOAL_TOP_Y) {
-        if (b.x > GOAL_L + 4 && b.x < GOAL_R - 4) { if (b.y < GOAL_TOP_Y - 6) { this.onGoal(this.userOnTop ? 'AI' : 'PLAYER'); return; } }
+        if (b.x > GOAL_L + 4 && b.x < GOAL_R - 4) { if (b.y < GOAL_TOP_Y - 6) { this.onGoal('PLAYER'); return; } }
         else if (b.x <= GOAL_L || b.x >= GOAL_R) { b.y = GOAL_TOP_Y + b.r; b.vy = Math.abs(b.vy); FGM.Audio.wall(); }
       }
       if (b.y + b.r > GOAL_BOT_Y) {
-        if (b.x > GOAL_L + 4 && b.x < GOAL_R - 4) { if (b.y > GOAL_BOT_Y + 6) { this.onGoal(this.userOnTop ? 'PLAYER' : 'AI'); return; } }
+        if (b.x > GOAL_L + 4 && b.x < GOAL_R - 4) { if (b.y > GOAL_BOT_Y + 6) { this.onGoal('AI'); return; } }
         else if (b.x <= GOAL_L || b.x >= GOAL_R) { b.y = GOAL_BOT_Y - b.r; b.vy = -Math.abs(b.vy); FGM.Audio.wall(); }
       }
 
@@ -569,7 +600,7 @@ window.FGM = window.FGM || {};
       }
 
       if (!this.kickoffPending) {
-        const hitterOvr = b.lastTouch === 'PLAYER' ? this.getLiveUserOvr() : (b.lastTouch === 'AI' ? this.oppBaseOvr : 72);
+        const hitterOvr = b.lastTouch === 'PLAYER' ? this.getLiveUserOvr() : (b.lastTouch === 'AI' ? this.getLiveOppOvr() : 72);
         const targetSpd = b.baseSpeed * b.mult * this.computeShotMult(hitterOvr) * (this.weather?.shotMult || 1);
         const curSpd = Math.hypot(b.vx, b.vy);
         if (curSpd > 0.01) {
@@ -585,12 +616,11 @@ window.FGM = window.FGM || {};
       const dx = b.x - clampedX, dy = b.y - pad.y, dist = Math.hypot(dx, dy), minD = b.r + capR;
       if (dist < minD) {
         this.kickoffPending = false;
-        const outDirY = isPlayer ? (this.userOnTop ? 1 : -1) : (this.userOnTop ? -1 : 1);
-        let nx = 0, ny = outDirY;
+        let nx = 0, ny = isPlayer ? -1 : 1;
         if (dist > 0.001) { nx = dx / dist; ny = dy / dist; }
         b.x = clampedX + nx * (minD + 1.8); b.y = pad.y + ny * (minD + 1.8);
 
-        const relX = clamp(b.x - pad.x, -pad.w / 2, pad.w / 2), zoneHalf = pad.w / 6;
+        const relX = clamp(b.x - pad.x, -pad.w / 2, pad.w / 2), zoneHalf = pad.w / 6, outDirY = isPlayer ? -1 : 1;
         let theta = 0;
         if (relX < -zoneHalf) theta = -(0.72 + ((-relX - zoneHalf) / (pad.w / 2 - zoneHalf)) * 0.22);
         else if (relX > zoneHalf) theta = (0.72 + ((relX - zoneHalf) / (pad.w / 2 - zoneHalf)) * 0.22);
@@ -598,12 +628,14 @@ window.FGM = window.FGM || {};
 
         b.lastTouch = isPlayer ? 'PLAYER' : 'AI'; b.bouncedWall = false;
         if (pad.hitCd <= 0) {
-          pad.hitCd = 0.09; b.mult = Math.min(2.30, +(b.mult + 0.05).toFixed(2));
+          pad.hitCd = 0.09;
+          if (b.mult < 2.30) b.mult = Math.min(2.30, +(b.mult + 0.05).toFixed(2));
+          else if ((b.heatHits || 0) >= 6) b.mult = Math.min(2.90, +(b.mult + 0.03).toFixed(2));
           if (b.mult >= (this.heatThreshold - 0.01)) b.heatHits = (b.heatHits || 0) + 1;
           FGM.Audio.hit(b.mult);
           if (!isPlayer) this.ai.aimBias = b.mult >= 1.80 ? [-40, 40][Math.floor(Math.random() * 2)] : [-22, 0, 22][Math.floor(Math.random() * 3)];
         }
-        const hitterOvr = isPlayer ? this.getLiveUserOvr() : this.oppBaseOvr;
+        const hitterOvr = isPlayer ? this.getLiveUserOvr() : this.getLiveOppOvr();
         const targetSpd = b.baseSpeed * b.mult * this.computeShotMult(hitterOvr) * (this.weather?.shotMult || 1);
         b.vx = Math.sin(theta) * targetSpd; b.vy = Math.cos(theta) * targetSpd * outDirY;
       }
@@ -652,18 +684,12 @@ window.FGM = window.FGM || {};
       this.ball.mult = 1.0; this.ball.heatHits = 0; this.ball.lastTouch = null; this.ball.bouncedWall = false; this.ball.trail = [];
       this.ball.vx = 0; this.ball.vy = 0; this.pen.phase = 'CHOOSE';
       const bar = document.getElementById('penControlsBar'), title = document.getElementById('penBarTitle'), btns = bar.querySelectorAll('.pen-choice-btn');
-      const shootBottom = (this.pen.turn === 'PLAYER') ? this.userOnTop : !this.userOnTop;
-      const shooter = (this.pen.turn === 'PLAYER') ? this.player : this.ai;
-      const keeper = (this.pen.turn === 'PLAYER') ? this.ai : this.player;
-
-      this.ball.x = W / 2; this.ball.y = shootBottom ? (H - 265) : 265;
-      shooter.x = W / 2; shooter.y = shootBottom ? (H - 330) : 330;
-      keeper.x = W / 2; keeper.y = shootBottom ? (GOAL_BOT_Y - 22) : (GOAL_TOP_Y + 22);
-
       if (this.pen.turn === 'PLAYER') {
+        this.ball.x = W / 2; this.ball.y = 265; this.player.x = W / 2; this.player.y = 330; this.ai.x = W / 2; this.ai.y = GOAL_TOP_Y + 22;
         this.bannerText = FGM.L('penShootBanner'); this.bannerColor = '#f5c518'; title.textContent = FGM.L('penShootQ');
         btns[0].textContent = FGM.L('pL'); btns[1].textContent = FGM.L('pC'); btns[2].textContent = FGM.L('pR');
       } else {
+        this.ball.x = W / 2; this.ball.y = H - 265; this.player.x = W / 2; this.player.y = GOAL_BOT_Y - 22; this.ai.x = W / 2; this.ai.y = H - 330;
         this.bannerText = FGM.L('penSaveBanner'); this.bannerColor = '#38bdf8'; title.textContent = FGM.L('penSaveQ');
         btns[0].textContent = FGM.L('dL'); btns[1].textContent = FGM.L('dC'); btns[2].textContent = FGM.L('dR');
       }
@@ -674,14 +700,12 @@ window.FGM = window.FGM || {};
       if (this.state !== 'PEN_PLAY' || this.pen.phase !== 'CHOOSE') return;
       document.getElementById('penControlsBar').classList.add('hidden');
       const lanes = ['LEFT', 'CENTER', 'RIGHT'], aiLane = lanes[Math.floor(Math.random() * 3)], p = this.pen;
-      const shootBottom = (p.turn === 'PLAYER') ? this.userOnTop : !this.userOnTop;
       p.phase = 'ANIMATING'; p.animT = 0; p.startX = this.ball.x; p.startY = this.ball.y; this.bannerText = '';
-      p.targetY = shootBottom ? (GOAL_BOT_Y + 8) : (GOAL_TOP_Y - 8);
       if (p.turn === 'PLAYER') {
-        p.targetX = LANE_X[lane]; p.keeperStartX = this.ai.x; p.keeperTargetX = LANE_X[aiLane];
+        p.targetX = LANE_X[lane]; p.targetY = GOAL_TOP_Y - 8; p.keeperStartX = this.ai.x; p.keeperTargetX = LANE_X[aiLane];
         p.scored = lane !== aiLane; p.resultLabel = p.scored ? FGM.L('penGoal') : FGM.L('penSavedAi');
       } else {
-        p.targetX = LANE_X[aiLane]; p.keeperStartX = this.player.x; p.keeperTargetX = LANE_X[lane];
+        p.targetX = LANE_X[aiLane]; p.targetY = GOAL_BOT_Y + 8; p.keeperStartX = this.player.x; p.keeperTargetX = LANE_X[lane];
         p.scored = lane !== aiLane; p.resultLabel = p.scored ? FGM.L('penConceded') : FGM.L('penSavedYou');
       }
       FGM.Audio.hit(1.4);
@@ -691,10 +715,9 @@ window.FGM = window.FGM || {};
       const p = this.pen;
       if (p.phase === 'ANIMATING') {
         p.animT = Math.min(1, p.animT + dt / 0.42); const ease = 1 - Math.pow(1 - p.animT, 2);
-        const shootBottom = (p.turn === 'PLAYER') ? this.userOnTop : !this.userOnTop;
         if (p.turn === 'PLAYER') this.ai.x = p.keeperStartX + (p.keeperTargetX - p.keeperStartX) * ease;
         else this.player.x = p.keeperStartX + (p.keeperTargetX - p.keeperStartX) * ease;
-        if (!p.scored && p.animT > 0.85) { this.ball.x = p.targetX; this.ball.y = shootBottom ? (GOAL_BOT_Y - 34) : (GOAL_TOP_Y + 34); }
+        if (!p.scored && p.animT > 0.85) { this.ball.x = p.targetX; this.ball.y = p.turn === 'PLAYER' ? GOAL_TOP_Y + 34 : GOAL_BOT_Y - 34; }
         else { this.ball.x = p.startX + (p.targetX - p.startX) * p.animT; this.ball.y = p.startY + (p.targetY - p.startY) * p.animT; }
         this.ball.angle += 0.25;
         if (p.animT >= 1) {
@@ -738,7 +761,9 @@ window.FGM = window.FGM || {};
           userScorers: this.metrics.userScorers,
           oppScorers: this.metrics.oppScorers,
           userYellowIds: this.matchYellowIds,
-          bannedPlayerIds: this.bannedPlayerIds
+          bannedPlayerIds: this.bannedPlayerIds,
+          oppYellowIds: this.aiMatchYellowIds,
+          oppBannedPlayerIds: this.aiBannedPlayerIds
         },
         this.concurrent.preSimMap
       );
@@ -752,7 +777,8 @@ window.FGM = window.FGM || {};
       const hScore = this.matchInfo.isHome ? this.pScore : this.aScore;
       const aScore = this.matchInfo.isHome ? this.aScore : this.pScore;
       const penStr = extraNote === 'PEN' ? `<br>${FGM.L('penTime')}: ${this.pen.pResults.filter(Boolean).length} - ${this.pen.aResults.filter(Boolean).length}` : '';
-      const banStr = this.bannedPlayerIds.length ? `<br><span style="color:#fca5a5;">🟥 ${this.bannedPlayerIds.length} Cezalı</span>` : '';
+      const totalBans = this.bannedPlayerIds.length + this.aiBannedPlayerIds.length;
+      const banStr = totalBans ? `<br><span style="color:#fca5a5;">🟥 ${totalBans} Kırmızı Kart</span>` : '';
       this.showOverlay(title, `<strong>${homeClub.name} ${hScore} - ${aScore} ${awayClub.name}</strong>${extraNote ? ` (${extraNote})` : ''}${penStr}${banStr}<br>${FGM.L('postsLbl')} ${this.metrics.postHits}`, FGM.L('backHub'), () => FGM.UI.Hub.show());
     },
 

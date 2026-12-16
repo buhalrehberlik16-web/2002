@@ -86,8 +86,8 @@ window.FGM = window.FGM || {};
     },
 	
     calcWindowSponsorIncome(club) {
-      const rep = clamp(club.reputation || 65, 50, 96);
-      return +Math.max(0.45, Math.pow((rep - 45) / 10, 2.15) * 0.28).toFixed(2);
+      const rep = clamp(club.reputation || 65, 42, 96);
+      return +Math.max(0.18, Math.pow(Math.max(1, rep - 42) / 10, 2.15) * 0.23).toFixed(2);
     },
 
     getContractPreference(player) {
@@ -101,7 +101,7 @@ window.FGM = window.FGM || {};
 	getEffectiveClubRep(club, state = null) {
       const st = state || (FGM.Career && FGM.Career.state) || null;
       const league = FGM.Registry.getLeague(club.leagueId);
-      if (league && league.tier > 1) return (club.reputation || 65) - 9;
+      if (league && league.tier > 1) return (club.reputation || 65) - (league.tier - 1) * 7 - 2;
       let rank = 10;
       if (st && FGM.EuroCups && FGM.EuroCups.getCountryRank && club.countryId) {
         rank = FGM.EuroCups.getCountryRank(club.countryId, st);

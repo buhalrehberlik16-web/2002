@@ -133,9 +133,9 @@ window.FGM = window.FGM || {};
 
         entries.sort((a, b) => a.tier - b.tier || b.rep - a.rep);
         let targetPow = 2;
-        while (targetPow * 2 <= N && targetPow < 32) targetPow *= 2;
+        while (targetPow * 2 <= N && targetPow < 64) targetPow *= 2;
         const excess = Math.max(0, N - targetPow);
-        const prelimClubs = entries.slice(N - 2 * excess).map(e => e.cid);
+        const prelimClubs = excess > 0 ? entries.slice(N - 2 * excess).map(e => e.cid) : [];
         const byeClubs = entries.slice(0, N - 2 * excess).map(e => e.cid);
 
         const cName = CUP_NAMES[c.id] || `${FGM.T(c.name)} Kupası`;
@@ -143,7 +143,7 @@ window.FGM = window.FGM || {};
           countryId: c.id, name: cName, targetPow, byeClubs,
           phase: excess > 0 ? 'PRELIM' : `R${targetPow}`,
           prelim: excess > 0 ? this.makeSeededTies(prelimClubs, state) : [],
-          r32: [], r16: [], qf: [], sf: [], final: null, championId: null, runnerUpId: null
+          r64: [], r32: [], r16: [], qf: [], sf: [], final: null, championId: null, runnerUpId: null
         };
         if (excess === 0) cup[`r${targetPow}`] = this.makeSeededTies(byeClubs, state);
         cups[c.id] = cup;
@@ -163,6 +163,8 @@ window.FGM = window.FGM || {};
         const pool = [...cup.byeClubs, ...cup.prelim.map(m => m.winner)];
         cup[`r${cup.targetPow}`] = this.makeSeededTies(pool, state);
         cup.phase = `R${cup.targetPow}`;
+      } else if (cup.phase === 'R64' && cup.r64.every(m => m.winner)) {
+        cup.r32 = pairUp(cup.r64); cup.phase = 'R32';
       } else if (cup.phase === 'R32' && cup.r32.every(m => m.winner)) {
         cup.r16 = pairUp(cup.r32); cup.phase = 'R16';
       } else if (cup.phase === 'R16' && cup.r16.every(m => m.winner)) {

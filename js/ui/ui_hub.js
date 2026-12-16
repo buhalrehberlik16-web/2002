@@ -439,9 +439,14 @@ FGM.UI = FGM.UI || {};
     buildStandingsTableHtml(leagueId, compact = false) {
       const s = FGM.Career.state, league = FGM.Registry.getLeague(leagueId), tbl = s.leagueTables[leagueId] || [];
       const rank = FGM.EuroCups.getCountryRank(league.countryId, s), q = FGM.EuroCups.getCountryQuota(rank);
-      const clN = league.tier === 1 ? (q.clDirect + q.clQ3 + q.clQ2) : 0, uefaN = league.tier === 1 ? (q.uefaR1 + q.uefaQ) : 0, relN = league.relegationCount || 3;
+      const clN = league.tier === 1 ? (q.clDirect + q.clQ3 + q.clQ2) : 0;
+      const uefaN = league.tier === 1 ? (q.uefaR1 + q.uefaQ) : 0;
+      const promN = league.tier > 1 ? (league.promotionCount !== undefined ? league.promotionCount : 3) : 0;
+      const relN = league.relegationCount !== undefined ? league.relegationCount : 3;
+      const topBlue = league.tier === 1 ? clN : promN;
       const rows = (compact ? tbl.slice(0, 10) : tbl).map((r, i) => {
-        const c = s.clubs[r.clubId], zCls = i < clN ? 'zone-cl' : (i < clN + uefaN ? 'zone-uefa' : (i >= tbl.length - relN ? 'zone-rel' : ''));
+        const c = s.clubs[r.clubId];
+        const zCls = i < topBlue ? 'zone-cl' : (i < topBlue + uefaN ? 'zone-uefa' : (relN > 0 && i >= tbl.length - relN ? 'zone-rel' : ''));
         return `<tr class="${zCls} ${r.clubId === s.userClubId ? 'player-row' : ''}"><td><span style="display:inline-flex;align-items:center;gap:5px;">${i + 1}. ${FGM.SVG.crest(c, 'sm')} ${c.name}</span></td><td>${r.o}</td><td>${r.g}</td><td>${r.b}</td><td>${r.m}</td><td>${r.gf - r.ga}</td><td><strong>${r.pts}</strong></td></tr>`;
       }).join('');
       return `<table><thead><tr><th>${FGM.L('tblTeam')}</th><th>${FGM.L('tblP')}</th><th>${FGM.L('tblW')}</th><th>${FGM.L('tblD')}</th><th>${FGM.L('tblL')}</th><th>${FGM.L('tblGD')}</th><th>${FGM.L('tblPts')}</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -557,7 +562,7 @@ FGM.UI = FGM.UI || {};
       const clubName = id => s.clubs[id] ? `${FGM.SVG.crest(s.clubs[id], 'sm')} ${s.clubs[id].name}` : '-';
       const renderCupRound = (title, arr) => !arr || !arr.length ? '' : `<h4 style="color:var(--gold);margin:12px 0 6px 0;">${title}</h4><div class="ko-grid">${arr.map(m => `<div class="ko-card ${(m.a === s.userClubId || m.b === s.userClubId) ? 'player-in' : ''}"><div class="ko-line ${m.winner === m.a ? 'win' : ''}"><span>${clubName(m.a)}</span><strong>${m.sA ?? '-'}</strong></div><div class="ko-line ${m.winner === m.b ? 'win' : ''}"><span>${clubName(m.b)}</span><strong>${m.sB ?? '-'}</strong></div>${m.note ? `<div style="font-size:0.68rem;color:#7dd3fc;text-align:center;">${m.note}</div>` : ''}</div>`).join('')}</div>`;
       const champHdr = cup.championId ? `<div class="neg-box" style="border-color:var(--gold);">🏆 <strong>${cup.name} Şampiyonu:</strong> ${clubName(cup.championId)}</div>` : `<div class="neg-box">🏆 <strong>${cup.name}</strong> • Aşama: <strong>${cup.phase}</strong></div>`;
-      box.innerHTML = champHdr + renderCupRound('Final', cup.final ? [cup.final] : []) + renderCupRound('Yarı Final', cup.sf) + renderCupRound('Çeyrek Final', cup.qf) + renderCupRound('Son 16', cup.r16) + renderCupRound('Son 32', cup.r32) + renderCupRound('Ön Eleme', cup.prelim);
+      box.innerHTML = champHdr + renderCupRound('Final', cup.final ? [cup.final] : []) + renderCupRound('Yarı Final', cup.sf) + renderCupRound('Çeyrek Final', cup.qf) + renderCupRound('Son 16', cup.r16) + renderCupRound('Son 32', cup.r32) + renderCupRound('Son 64', cup.r64) + renderCupRound('Ön Eleme', cup.prelim);
     },
 
     renderLeaguesTab() {
