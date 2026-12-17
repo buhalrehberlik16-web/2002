@@ -131,6 +131,7 @@ window.FGM = window.FGM || {};
         if (N < 2) return;
 
         entries.sort((a, b) => a.tier - b.tier || b.rep - a.rep);
+		if (entries.length > 128) entries.length = 128;
         let targetPow = 2;
         while (targetPow * 2 <= N && targetPow < 64) targetPow *= 2;
         const excess = Math.max(0, N - targetPow);

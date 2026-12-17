@@ -172,38 +172,40 @@ window.FGM = window.FGM || {};
         ? FGM.EuroCups.getCountryRank(buyerClub.countryId, state) : 10;
       const sellerRank = (sellerClub && FGM.EuroCups && FGM.EuroCups.getCountryRank && sellerClub.countryId)
         ? FGM.EuroCups.getCountryRank(sellerClub.countryId, state) : 10;
+      const isDomestic = !!(sellerClub && sellerClub.countryId === buyerClub.countryId);
+      const pPrestige = FGM.Rating.getPlayerPrestige(player, isDomestic);
 
       if (isLoan) {
-        if (player.ovr >= 82 && buyerEffectiveRep < player.ovr - 7) {
+        if (player.ovr >= 82 && buyerEffectiveRep < pPrestige - 7) {
           return { ok: false, reason: FGM.L('accLoanStarLowRep', { player: player.name, ovr: player.ovr }) };
         }
-        if (sellerClub && sellerRank <= 5 && buyerRank > 5 && player.ovr >= buyerEffectiveRep + 11) {
+        if (sellerClub && sellerRank <= 5 && buyerRank > 5 && pPrestige >= buyerEffectiveRep + 11) {
           return { ok: false, reason: FGM.L('accLoanTop5Reject', { player: player.name, ovr: player.ovr }) };
         }
         const loanMargin = player.age <= 23 ? 10 : 7;
-        if (buyerEffectiveRep >= player.ovr - loanMargin) return { ok: true };
-        return { ok: false, reason: FGM.L('accLoanNeedHigherRep', { player: player.name, ovr: player.ovr, req: Math.round(player.ovr - loanMargin) }) };
+        if (buyerEffectiveRep >= pPrestige - loanMargin) return { ok: true };
+        return { ok: false, reason: FGM.L('accLoanNeedHigherRep', { player: player.name, ovr: player.ovr, req: Math.round(pPrestige - loanMargin) }) };
       }
 
-      if (player.ovr >= 85 && buyerRank > 5 && (buyerClub.reputation || 65) < 87) {
+      if (player.ovr >= 85 && (player.worldRep || 60) >= 75 && buyerRank > 5 && (buyerClub.reputation || 65) < 87) {
         return { ok: false, reason: FGM.L('accSuperstarTop5', { player: player.name, ovr: player.ovr }) };
       }
 
       if (!sellerClub) {
-        const margin = player.ovr >= 85 ? 4 : (player.ovr >= 82 ? 6 : (player.ovr >= 80 ? 7 : 10));
-        if (buyerEffectiveRep >= player.ovr - margin) return { ok: true };
+        const margin = pPrestige >= 84 ? 4 : (pPrestige >= 80 ? 6 : (pPrestige >= 76 ? 7 : 10));
+        if (buyerEffectiveRep >= pPrestige - margin) return { ok: true };
         return { ok: false, reason: FGM.L('accFreeLowRep', { player: player.name, ovr: player.ovr, rep: buyerClub.reputation }) };
       }
 
-      if (sellerRank <= 5 && buyerRank > 5 && player.ovr >= 79 && (buyerClub.reputation || 65) < (sellerClub.reputation || 65) - 2) {
+      if (sellerRank <= 5 && buyerRank > 5 && pPrestige >= 78 && (buyerClub.reputation || 65) < (sellerClub.reputation || 65) - 2) {
         return { ok: false, reason: FGM.L('accTop5Reluctant', { player: player.name, ovr: player.ovr }) };
       }
 
-      const minNeeded = Math.max(player.ovr - 9, (sellerClub.reputation || 65) - 10);
-      if (player.ovr >= 85 && buyerEffectiveRep < player.ovr - 4) {
+      const minNeeded = Math.max(pPrestige - 9, (sellerClub.reputation || 65) - 10);
+      if (player.ovr >= 85 && buyerEffectiveRep < pPrestige - 4) {
         return { ok: false, reason: FGM.L('accWorldStarLowRep', { player: player.name, ovr: player.ovr }) };
       }
-      if (player.ovr >= 82 && buyerEffectiveRep < player.ovr - 6) {
+      if (player.ovr >= 82 && buyerEffectiveRep < pPrestige - 6) {
         return { ok: false, reason: FGM.L('accStarLowRep', { player: player.name, ovr: player.ovr, rep: buyerClub.reputation }) };
       }
       if (buyerEffectiveRep < minNeeded) {

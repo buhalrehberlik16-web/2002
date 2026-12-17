@@ -36,14 +36,15 @@ window.FGM = window.FGM || {};
       return clamp(player.ovr - pen - fitPen, 30, 99);
     },
 
-    calcMarketValue(player) {
-      const base = Math.pow(Math.max(1, player.ovr - 53) / 10, 3.10) * 0.58;
-      let ageMult = 1.0;
-      if (player.age <= 21) ageMult = 1.28;
-      else if (player.age <= 26) ageMult = 1.15;
-      else if (player.age >= 33) ageMult = 0.35;
-      else if (player.age >= 30) ageMult = 0.62;
+    getPlayerPrestige(player, isDomestic = false) {
+      if (!player) return 50;
+      const rep = player.rep || player.ovr;
+      const wrep = player.worldRep || Math.max(35, rep - 12);
+      if (isDomestic) return Math.round(player.ovr * 0.40 + rep * 0.60);
+      return Math.round(player.ovr * 0.55 + wrep * 0.45);
+    },
 
+    calcMarketValue(player) {
       const g = player.seasonGoals || 0, a = player.seasonAssists || 0, cs = player.seasonCleanSheets || 0;
       let perfBonus = 0;
       if (player.pos === 'KL') perfBonus = cs * 0.025 + a * 0.03;
@@ -53,13 +54,29 @@ window.FGM = window.FGM || {};
       const perfMult = clamp(1 + perfBonus, 1.0, 1.55);
       const trophyMult = clamp(1 + (player.trophyBoost || 0), 1.0, 1.35);
 
-      return +Math.max(0.12, base * ageMult * perfMult * trophyMult).toFixed(2);
+      if (player.baseMarketVal && player.baseMarketVal > 0) {
+        const ovrDiff = clamp(player.ovr - (player.initOvr || player.ovr), -12, 12);
+        const ovrMult = Math.pow(1.14, ovrDiff);
+        const ageDecay = player.age >= 34 ? 0.72 : (player.age >= 32 ? 0.86 : 1.0);
+        return +Math.max(0.05, player.baseMarketVal * ovrMult * ageDecay * perfMult * trophyMult).toFixed(2);
+      }
+
+      const base = Math.pow(Math.max(1, player.ovr - 53) / 10, 3.10) * 0.58;
+      let ageMult = 1.0;
+      if (player.age <= 21) ageMult = 1.28;
+      else if (player.age <= 26) ageMult = 1.15;
+      else if (player.age >= 33) ageMult = 0.35;
+      else if (player.age >= 30) ageMult = 0.62;
+      const potGap = Math.max(0, (player.pot || player.peakOvr || player.ovr) - player.ovr);
+      const potMult = player.age <= 22 ? (1 + Math.min(0.45, potGap * 0.03)) : 1.0;
+
+      return +Math.max(0.08, base * ageMult * potMult * perfMult * trophyMult).toFixed(2);
     },
 
     calcPeriodWage(player) {
       const ovrFactor = Math.pow(Math.max(1, player.ovr - 45) / 10, 2.35) * 0.015;
       const ageMult = player.age >= 33 ? 0.85 : (player.age <= 20 ? 0.72 : 1.0);
-      return +Math.max(0.02, ovrFactor * ageMult).toFixed(2);
+      return +Math.max(0.01, ovrFactor * ageMult).toFixed(2);
     },
 
     getExpectedWage(player, mode = 'RENEW', buyerClub = null) {
@@ -88,7 +105,7 @@ window.FGM = window.FGM || {};
           modeMult = 1.15;
         }
       }
-      return +Math.max(0.02, base * (player.wageDemandMult || 1.0) * perfMult * trophyMult * modeMult).toFixed(2);
+      return +Math.max(0.01, base * (player.wageDemandMult || 1.0) * perfMult * trophyMult * modeMult).toFixed(2);
     },
 
     calcSigningBonus(player, mode = 'FREE') {
@@ -178,15 +195,19 @@ window.FGM = window.FGM || {};
         reasons.push(FGM.L('reasonPrefYears', { min: pref.minYears, max: pref.maxYears }));
       }
 
+      const sellerClub = st && player.clubId ? st.clubs[player.clubId] : null;
+      const isDomestic = !!(sellerClub && sellerClub.countryId === club.countryId);
+      const pPrestige = this.getPlayerPrestige(player, isDomestic);
+
       let flatReject = false;
       if (mode === 'FREE' || mode === 'BOSMAN') {
-        const margin = player.ovr >= 85 ? 4 : (player.ovr >= 82 ? 6 : (player.ovr >= 80 ? 7 : 10));
-        if (effRep < player.ovr - margin || (player.ovr >= 85 && buyerRank > 5 && (club.reputation || 65) < 87)) {
+        const margin = pPrestige >= 84 ? 4 : (pPrestige >= 80 ? 6 : (pPrestige >= 76 ? 7 : 10));
+        if (effRep < pPrestige - margin || (player.ovr >= 85 && (player.worldRep || 60) >= 75 && buyerRank > 5 && (club.reputation || 65) < 87)) {
           flatReject = true; chance = 0;
           reasons.push(FGM.L('reasonRepTooLow'));
         }
       } else if (mode === 'RENEW') {
-        const gap = player.ovr - effRep;
+        const gap = pPrestige - effRep;
         if (gap > 11) {
           chance -= (gap - 11) * 3.5;
           reasons.push(FGM.L('reasonWantsBiggerClub'));
