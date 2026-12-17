@@ -1,5 +1,5 @@
-(function (FGM) {
-  const P = (name, pos, age, ovr) => ({ name, pos, age, ovr });
+﻿(function (FGM) {
+  const P = (name, pos, age, ovr, pot, wage, val, loan, rep, wrep) => ({ name, pos, age, ovr, pot: pot||ovr, wage: wage||0, val: val||0, loan: loan||0, rep: rep||45, wrep: wrep||40 });
 
   FGM.Registry.registerLeague({
     id: 'TUR_2', countryId: 'TUR', tier: 2,
@@ -10,242 +10,143 @@
         id: 'TUR_ALT', short: 'ALT', name: 'Altay', stadium: 'Alsancak',
         reputation: 63, budget: 2.5, kit1: ['#111827', '#ffffff'], kit2: ['#ffffff', '#111827'], pattern: 'stripe',
         players: [
-          P('Ramazan Kurşunlu','KL',20,64), P('Altay Dağdelen','KL',29,61), P('İbrahim Yavuz','DEF',19,62),
-          P('Toprak Kırtoğlu','DEF',27,63), P('Haydar Özdemir','DEF',26,61), P('Murat Karakoç','DEF',22,63),
-          P('Kenan Aslanoğlu','OS',19,61), P('Bülent Bölükbaşı','OS',25,65), P('Yakup Sertkaya','OS',22,63),
-          P('Fatih Egedik','OS',19,60), P('Mehmet Zengin','OS',24,61), P('İlhan Şahin','FV',21,63),
-          P('Sinan Kaloğlu','FV',20,65), P('Necati Ateş','FV',21,67), P('Murat Hacıoğlu','FV',22,64),
-          P('Ahmet Çağıran','DEF',24,60), P('Çağdaş Atan','DEF',21,63)
+          P('Nihat Tümkaya','KL',29,69,71,0,611299,0,70,52),P('Aydın Dagdelen','KL',30,64,66,0,341961,0,65,49),P('Ceylan Emrehan','KL',21,63,68,0,240650,0,64,49),P('İlhan Akgül','DEF',31,68,73,0,341876,0,69,51),P('Çagdas Atan','DEF',21,65,69,0,299662,0,65,50),P('Gökhan Baltaoglu','DEF',25,65,68,0,344805,0,65,50),P('Yenal Dinçakman','DEF',22,63,66,0,263374,0,63,48),P('Mete Metin','DEF',21,63,67,0,277484,0,64,49),P('Şenol Ibisi','DEF',22,63,66,0,201815,0,63,48),P('Kahraman Oktay','DEF',20,61,61,0,143313,0,61,48),P('Yakup Sertkaya','OS',22,71,75,0,750038,0,71,53),P('Zengin Mehmet','OS',29,70,75,0,792267,0,71,52),P('Toprak Kirtoglu','OS',30,70,73,0,530359,0,71,52),P('Tahir Karapinar','OS',34,70,71,0,164875,0,71,52),P('Aytekin Viduslu','OS',22,68,72,0,573834,0,69,51),P('Hüseyin Nazli','OS',29,68,71,0,611361,0,69,51),P('Aydin Ümit','OS',21,67,80,0,527283,0,67,50),P('Fatih Egedik','OS',19,66,72,0,568642,0,67,50),P('Murat Karakoç','OS',21,66,66,0,389704,0,67,50),P('Necati Ateş','FV',21,72,77,0,1072468,0,73,53),P('Inanç Gültekin','FV',26,72,76,0,1141795,0,73,53),P('Bülent Öztürk','FV',27,69,75,0,994773,0,70,52),P('Oktay Kuday','FV',21,66,69,0,601625,0,66,50),P('Sinan Kaloğlu','FV',20,64,69,0,587931,0,65,49),P('Özörmenoglu Onur','FV',21,63,67,0,517860,0,63,49),P('Serkan Demir','OS',27,65,69,0,554604,0,66,50)
         ]
       },
       {
         id: 'TUR_ELA', short: 'ELA', name: 'Elazığspor', stadium: 'Elazığ Atatürk',
         reputation: 62, budget: 2.4, kit1: ['#7f1d1d', '#ffffff'], kit2: ['#ffffff', '#7f1d1d'], pattern: 'plain',
         players: [
-          P('Richard Kingston','KL',23,66), P('Orkun Uşak','KL',20,61), P('Cem Beceren','DEF',26,63),
-          P('Kürşat Duymuş','DEF',22,64), P('Sedat Yeşilkaya','DEF',21,62), P('Hüseyin Yoğurtçu','DEF',18,59),
-          P('Ümit Hatipoğlu','OS',28,64), P('Erhan Namlı','OS',27,65), P('Mehmet Altıparmak','OS',32,63),
-          P('Mert Meriç','OS',25,61), P('Çetin Güner','OS',24,63), P('Eren Aydın','DEF',19,60),
-          P('Lubomír Meszároš','FV',22,67), P('Murat Gürkan Zora','FV',23,61), P('Hakan Saral','FV',25,62),
-          P('İbrahim Parlayan','FV',26,61), P('Ferhat Odabaşı','KL',18,57)
+          P('Orkun Usak','KL',20,66,74,0,155836,0,68,60),P('Ilker Avcibay','KL',22,64,68,0,118325,0,65,49),P('Ümit Hatipoglu','DEF',27,68,71,0,250860,0,71,52),P('Bülent Bal','DEF',23,66,69,0,191660,0,67,50),P('Osman Yesilmese','DEF',22,66,70,0,152944,0,67,50),P('Esen Murat','DEF',27,65,68,0,147050,0,66,50),P('Mehmet Çolak','DEF',22,64,68,0,165768,0,64,49),P('Ersan Parlatan','OS',23,72,75,0,490070,0,72,70),P('Mehmet Altiparmak','OS',32,71,75,0,288958,0,72,53),P('Mehmet Deliorman','OS',23,71,75,0,315032,0,71,53),P('Dogan','OS',20,70,75,0,230191,0,70,64),P('Arif Durgut','OS',26,67,72,0,219808,0,68,51),P('Balibey Ali Ugur','OS',29,66,68,0,231442,0,66,50),P('Erdem Genç','OS',25,66,69,0,228179,0,66,50),P('Kurnaz Eren','OS',20,65,71,0,181937,0,66,50),P('Altintas Sedat','OS',27,65,69,0,182797,0,65,50),P('Hakan Saral','FV',28,69,74,0,380155,0,70,52),P('Hüseyin Yenikan','FV',30,67,70,0,254112,0,67,51),P('Abdullah Yesilyurt','FV',21,65,68,0,251172,0,66,50),P('Eyyüp Yıldırım','FV',27,65,69,0,326555,0,66,50),P('Günes Ömer','FV',21,59,64,0,109100,0,59,46),P('Akin Elmas','OS',27,65,68,0,286573,0,66,50),P('Yurtlu Hamdi','OS',21,64,70,0,176194,0,65,49)
         ]
       },
       {
         id: 'TUR_ADA', short: 'ADA', name: 'Adanaspor', stadium: 'Adana 5 Ocak',
         reputation: 63, budget: 2.6, kit1: ['#ea580c', '#ffffff'], kit2: ['#ffffff', '#ea580c'], pattern: 'stripe',
         players: [
-          P('Atilla Koca','KL',21,64), P('Murat Şahin','KL',25,63), P('Ercan Ünal','DEF',24,62),
-          P('Timur Yanyalı','DEF',26,63), P('Gökmen Barış','DEF',26,62), P('Hayati Köse','DEF',28,61),
-          P('Volkan Kürşat Bekiroğlu','OS',23,65), P('Altan Aksoy','OS',25,67), P('Ali Asım Balkaya','OS',26,62),
-          P('Murat Özatak','OS',25,61), P('Evren Nuri Turhan','OS',27,63), P('Cenk İşler','FV',27,68),
-          P('Cafer Aydın','FV',29,66), P('Ali Öztürk','FV',24,62), P('Svetoslav Petrov','OS',23,63),
-          P('Güven Varol','OS',20,60), P('Mehmet Kakil','DEF',25,60)
+          P('Murat Şahin','KL',25,71,75,0,682293,0,72,53),P('Atilla Küçüktaka','KL',29,67,71,0,521685,0,67,51),P('Timur Yanyali','DEF',25,75,77,0,823920,0,75,54),P('Serkan Bekiroglu','DEF',22,70,73,0,568286,0,71,52),P('Honca Mehmet Ali','DEF',30,68,71,0,405650,0,68,51),P('Erbil Uzel','DEF',27,68,73,0,648789,0,71,63),P('Burak Yarar','DEF',22,66,69,0,393100,0,67,50),P('Ersin Koyun','DEF',19,61,66,0,163610,0,61,48),P('Altan Aksoy','OS',25,74,77,0,1669111,0,77,67),P('Evren Turhan','OS',26,74,76,0,1129093,0,77,67),P('Hayati Köse','OS',27,69,72,0,645874,0,69,52),P('Mutlu Dervisoglu','OS',23,68,74,0,839914,0,69,51),P('Mevlüt Can','OS',29,67,70,0,633026,0,68,51),P('İbrahim Yavuz','OS',18,67,75,0,415092,0,67,50),P('Yörük Ercan','OS',25,67,70,0,878800,0,68,51),P('Onuk Ekrem','OS',27,67,72,0,639415,0,68,51),P('Volkan Arslan','OS',22,66,69,0,486669,0,67,50),P('Balkaya Ali Asim','FV',27,74,77,0,1263197,0,74,54),P('Gökmen Yildiran','FV',22,67,74,0,912695,0,67,50),P('Ahmet Özen','FV',20,67,72,0,690695,0,67,50),P('Akın Kiliç','FV',24,63,66,0,495709,0,63,48),P('Uskalelier Mehmet','OS',20,65,70,0,306259,0,65,50),P('Engin Tahsin','OS',23,65,69,0,567690,0,66,50),P('Volkan Öztürk','OS',22,65,69,0,436946,0,65,50),P('Murat Özatak','OS',24,65,69,0,567682,0,66,50),P('Kurtulus Öztürk','OS',21,65,71,0,369562,0,66,50)
         ]
       },
       {
         id: 'TUR_SEB', short: 'SEB', name: 'Akçaabat Sebatspor', stadium: 'Akçaabat Fatih',
         reputation: 59, budget: 1.8, kit1: ['#dc2626', '#ffffff'], kit2: ['#ffffff', '#dc2626'], pattern: 'stripe',
         players: [
-          P('Metin Aktaş','KL',24,64), P('Bayram Olgun','KL',20,57), P('Hamza Gezmiş','DEF',22,62),
-          P('Hakan Çimen','DEF',28,61), P('Abdullah Çoban','DEF',25,60), P('Tuncay Maldan','DEF',26,60),
-          P('Selahattin Kınalı','OS',23,63), P('Erman Özgür','OS',24,65), P('Semavi Uzun','OS',24,60),
-          P('Yusuf Şimşek','OS',26,63), P('İsmet Taşdemir','OS',27,61), P('Orhan Kaynak','FV',31,66),
-          P('Oktay Derelioğlu','FV',25,65), P('Tunç Kip','FV',24,60), P('Ali Bayraktar','FV',23,59),
-          P('Kadir Arı','DEF',24,58)
+          P('Kenan Sivrikaya','KL',35,66,67,0,73446,0,67,50),P('Ahmet Yilmazer','KL',21,64,67,0,70655,0,65,49),P('Ali Ufuk','KL',19,60,66,0,40009,0,60,47),P('Sedat Bayrak','DEF',20,66,70,0,85052,0,67,50),P('Abdurrahman Dereli','DEF',20,66,70,0,83861,0,66,50),P('Akın Saglam','DEF',23,65,69,0,111515,0,66,50),P('Serkan Albayrak','DEF',21,64,67,0,87909,0,65,49),P('Ömer Yardim','DEF',23,64,68,0,98450,0,64,49),P('Hamza Gezmis','DEF',22,64,68,0,97547,0,65,49),P('Sagir Ümüt','DEF',22,63,68,0,90604,0,64,49),P('Keskinalemdar Yunus','DEF',20,60,65,0,45291,0,60,47),P('Fatih','OS',25,68,72,0,183320,0,69,51),P('Aydogan Hacisalihoglu','OS',22,67,72,0,194358,0,67,51),P('Mehmet Yılmaz','OS',19,66,70,0,139393,0,67,50),P('Muammer Vural','OS',30,65,65,0,96190,0,66,50),P('Fatih Akpinar','OS',20,64,70,0,103401,0,65,49),P('Adem Çak','OS',21,63,67,0,85791,0,63,48),P('Güner Cengiz','OS',18,63,68,0,88606,0,64,49),P('Küçük Ahmet','OS',20,63,69,0,77893,0,64,49),P('Güreler Ersin','OS',22,59,63,0,54506,0,59,46),P('Ragip Basdag','FV',23,68,74,0,336407,0,69,51),P('İbrahim Parlayan','FV',23,67,73,0,270268,0,67,50),P('Hakan Bayraktar','FV',24,66,71,0,204597,0,66,50),P('Yakup Koç','FV',20,62,65,0,125553,0,62,48),P('Bulak Çaglar','KL',20,58,62,0,25125,0,57,45)
         ]
       },
       {
         id: 'TUR_KON', short: 'KON', name: 'Konyaspor', stadium: 'Konya Atatürk',
         reputation: 61, budget: 2.3, kit1: ['#16a34a', '#ffffff'], kit2: ['#ffffff', '#16a34a'], pattern: 'stripe',
         players: [
-          P('Özden Öngün','KL',23,64), P('Recep Öztürk','KL',24,60), P('Cengiz Alp','DEF',32,62),
-          P('Ömer Gündostu','DEF',27,61), P('Yasin Çelik','DEF',26,61), P('Murat Duman','DEF',27,61),
-          P('Alper Akıcı','OS',24,63), P('Zafer Demir','OS',24,62), P('Muhammet Akagündüz','FV',23,63),
-          P('Tayfun Türkmen','OS',23,62), P('Birol Aksancak','FV',22,62), P('Murat Bölükbaşı','FV',27,63),
-          P('Cem Karaca','OS',25,62), P('Erkan Çakır','OS',26,60), P('Adem Akın','FV',24,61),
-          P('Sedat Ağçay','OS',19,60), P('Haydar Özdemir','DEF',26,60)
+          P('Kubilay Aydın','KL',25,65,69,0,207599,0,66,50),P('Recep Öztürk','KL',24,64,67,0,152465,0,65,49),P('Oruç Fatih','KL',19,60,63,0,84132,0,60,47),P('Serkan Bensol','DEF',28,68,71,0,300147,0,69,52),P('Hayri Yılmaz','DEF',24,66,69,0,280528,0,66,50),P('Abdullah Çöl','DEF',27,66,70,0,246362,0,66,50),P('Ahmet Ünalan','DEF',24,64,68,0,221005,0,65,45),P('Ulas Meyan','DEF',21,63,66,0,131417,0,63,48),P('Murat Demirci','DEF',20,59,63,0,86355,0,59,46),P('Mustafa Akhanim','OS',27,71,75,0,561337,0,72,53),P('Can Altay','OS',30,70,71,0,411620,0,71,52),P('Serhat Gülpinar','OS',22,69,72,0,376343,0,70,52),P('Cahit Pasa','OS',27,66,70,0,279650,0,66,50),P('Metin Karaca','OS',26,66,70,0,308063,0,66,50),P('Dursun Yegen','OS',29,65,65,0,193164,0,65,50),P('Kaymaz Özgür','OS',29,65,68,0,234673,0,65,50),P('Sahinkol Volkan','OS',29,64,66,0,199256,0,65,49),P('Elibol Abdurrahman','OS',19,63,66,0,146269,0,64,49),P('Mustafa Özsögüt','FV',27,72,74,0,852436,0,72,53),P('Serdar Samatyali','FV',25,71,71,0,850502,0,71,53),P('Birol Aksancak','FV',22,68,73,0,606901,0,69,51),P('Yunus Altun','FV',23,68,72,0,674442,0,69,52),P('Çankaya Çagdas','FV',19,59,64,0,159263,0,59,46),P('Çevirici Yusuf','OS',20,60,64,0,134476,0,60,47),P('Yildiz Emre','KL',18,58,62,0,54403,0,57,45)
         ]
       },
       {
         id: 'TUR_BBA', short: 'ANK', name: 'BB Ankaraspor', stadium: 'Aktepe',
         reputation: 60, budget: 2.5, kit1: ['#38bdf8', '#ffffff'], kit2: ['#1e3a8a', '#ffffff'], pattern: 'plain',
         players: [
-          P('Hakan Arıkan','KL',19,61), P('Şenol Karagöl','KL',27,61), P('Özgür Bayer','DEF',22,63),
-          P('Faruk Sarman','DEF',27,63), P('Radoslav Batak','DEF',24,63), P('Hamza Hamzaoğlu','OS',31,64),
-          P('Vedat Vatansever','OS',31,62), P('İhsan Burak Özsaraç','DEF',22,61), P('Tamer Coşkun','OS',26,61),
-          P('Hüseyin Kartal','FV',19,61), P('Mustafa Özkan','FV',26,65), P('Alp Küçükvardar','FV',25,63),
-          P('Gökmen Yıldıran','KL',24,59), P('Mehmet Yılmaz','FV',22,63), P('Saffet Akyüz','FV',31,63),
-          P('İlker Dalçiçek','OS',25,60)
+          P('Habip Anapal','KL',30,64,67,0,143703,0,65,49),P('Salih Aydın','KL',30,63,66,0,131983,0,64,49),P('Yenigün Levent','KL',17,58,62,0,36096,0,57,45),P('Metin Özçinar','DEF',25,69,72,0,253489,0,70,52),P('Serkan Tuncel','DEF',24,68,72,0,294182,0,69,51),P('Mehmet Çetinkaya','DEF',28,67,72,0,194644,0,68,51),P('Mustafa Keçeli','DEF',22,67,69,0,166893,0,68,51),P('Mahir Nergiz','DEF',24,67,70,0,206056,0,67,50),P('Mehmet Diner','DEF',31,65,67,0,121856,0,66,50),P('Hakan Korkmaz','DEF',16,56,61,0,37551,0,56,45),P('Göksin Çelik','OS',25,70,75,0,441713,0,71,52),P('Temel Altuntas','OS',26,70,75,0,421648,0,71,52),P('Yılmaz Özen','OS',27,69,71,0,277993,0,69,52),P('Cahit Koç','OS',24,68,74,0,376326,0,69,51),P('Cengiz Morkoç','OS',21,66,75,0,173719,0,66,50),P('Levent Gündüz','OS',32,66,68,0,177944,0,67,50),P('Sevlü Bülent','OS',29,66,67,0,171847,0,66,50),P('Selahattin','OS',29,65,68,0,156891,0,65,50),P('Küçük Bülent','OS',23,63,67,0,218578,0,64,49),P('Abdullah Çelebi','FV',30,67,69,0,294061,0,67,50),P('Mustafa Alpacar','FV',28,66,71,0,340630,0,67,50),P('Bayram Çolak','FV',28,65,71,0,240587,0,66,50),P('Serkan Özel','FV',24,64,67,0,246476,0,65,49),P('Yavuzyigitoglu Ali Kemal','FV',21,64,68,0,230099,0,65,49),P('Özer Musa','FV',26,63,70,0,306212,0,64,49),P('Yürük Olcay','FV',21,63,66,0,240952,0,63,48)
         ]
       },
       {
         id: 'TUR_IBB', short: 'IBB', name: 'İstanbul BB', stadium: 'Çetin Emeç',
         reputation: 59, budget: 2.1, kit1: ['#ea580c', '#1e3a8a'], kit2: ['#ffffff', '#ea580c'], pattern: 'half',
         players: [
-          P('Haluk Güngör','KL',31,63), P('Hasagić','KL',21,62), P('Mert Korkmaz','DEF',30,63),
-          P('Metin Depe','DEF',20,60), P('Efe İnanç','OS',21,60), P('Ekrem Ekşioğlu','DEF',23,61),
-          P('Fuat Nihat','OS',24,61), P('Zeki Önatlı','OS',32,62), P('Mustafa Şahintürk','OS',26,62),
-          P('Bülent Üçüncü','OS',26,62), P('Yunus Altun','FV',24,64), P('İlhan Şahin','FV',21,62),
-          P('Fazlı Ulusal','FV',27,63), P('Gökhan Kök','DEF',20,59), P('Serkan Özdemir','FV',25,61),
-          P('Turan Bilge','DEF',25,59)
+          P('Kenan Hasagic','KL',21,63,71,0,0,0,65,49),P('Karali Turgay','KL',27,62,64,0,0,0,62,52),P('Ismailoglu Rüstem','KL',37,61,62,0,0,0,63,44),P('Turan Ergün','DEF',20,63,66,0,0,0,63,45),P('Bayramogullari Murat','DEF',31,63,65,0,0,0,64,49),P('Yanar Ilker','DEF',30,63,65,0,0,0,63,45),P('Günes Gürsel','DEF',21,63,69,0,0,0,63,45),P('Çubukçu Olcay','DEF',25,63,65,0,0,0,63,45),P('Serhat Güller','DEF',32,63,63,0,0,0,63,48),P('Özmen Mustafa','DEF',25,63,70,0,0,0,67,55),P('Lale Muzaffer','DEF',22,63,68,0,0,0,64,45),P('Erdem Tolga','OS',26,63,66,0,0,0,63,45),P('Tahsin','OS',21,63,70,0,0,0,64,58),P('Demircan Kaan','OS',19,63,69,0,0,0,62,57),P('Sari Ibrahim','OS',20,63,71,0,0,0,65,43),P('Bulut Erkan','OS',24,63,65,0,0,0,63,45),P('Topçu Erhan','OS',28,63,66,0,0,0,63,45),P('Akbulut Ozan','OS',20,63,66,0,0,0,63,42),P('Kozak Yasin','OS',20,63,66,0,0,0,63,45),P('Yetgin Aydin','OS',26,63,65,0,0,0,63,48),P('Yücel Üstün','FV',29,63,67,0,0,0,65,45),P('Faruk Yiğit','FV',35,63,72,0,0,0,73,64),P('Cömert Cenk','FV',26,63,70,0,0,0,65,50),P('Mert Murat','FV',27,62,64,0,0,0,62,44),P('Kaba Burhan','FV',38,62,62,0,0,0,62,44),P('Taskömür Hikmet','FV',30,62,66,0,0,0,64,45)
         ]
       },
       {
         id: 'TUR_KAY', short: 'KAY', name: 'Kayserispor', stadium: 'Kayseri Atatürk',
         reputation: 60, budget: 2.2, kit1: ['#facc15', '#dc2626'], kit2: ['#ffffff', '#dc2626'], pattern: 'half',
         players: [
-          P('Metin Mert','KL',36,64), P('Vedat Kapurtu','KL',23,60), P('Ramazan Tunç','DEF',26,63),
-          P('Aydın Tuna','DEF',25,60), P('Bülent Bölükbaşı','OS',25,64), P('Hakkı Daş','OS',24,60),
-          P('İlhan Özbay','OS',18,61), P('Müslim Can','DEF',26,61), P('Kemal Dulda','DEF',25,60),
-          P('Yunus Altun','FV',24,65), P('Serkan Aykut','FV',26,66), P('Mustafa Kocabey','FV',26,63),
-          P('Mehmet Topuz','OS',17,60), P('Ragıp Başdağ','OS',23,61), P('Gökhan Ünal','FV',19,61),
-          P('Levent Kartop','OS',21,61)
+          P('Özden Öngün','KL',22,67,74,0,492255,0,70,61),P('Cengiz Balcioglu','KL',27,65,68,0,272132,0,65,50),P('Erdinç Yavuz','DEF',22,71,76,0,419627,0,71,53),P('Seyit Içgül','DEF',31,66,69,0,198096,0,66,50),P('Rusen Duranoglu','DEF',23,65,68,0,311704,0,66,50),P('Abidin Çakmak','DEF',27,65,69,0,212027,0,66,50),P('Mehmet Günes','DEF',21,64,70,0,200075,0,65,49),P('Kemal Dulda','DEF',24,64,67,0,267569,0,65,49),P('Bora Turan','DEF',20,62,65,0,139877,0,62,48),P('Sevinç Serkan','DEF',21,60,65,0,130774,0,60,47),P('Hakki Das','OS',24,70,73,0,686201,0,71,52),P('Alper Mehmetoglu','OS',27,66,70,0,508626,0,66,50),P('Ertugrul Aslan','OS',21,66,73,0,454316,0,67,50),P('Alper Doğan','OS',21,66,72,0,327423,0,66,50),P('Gökhan Gündüz','OS',27,66,70,0,333559,0,66,50),P('Ferhat Tunç','OS',20,66,72,0,348818,0,66,50),P('Ravci Ali','OS',28,65,68,0,323337,0,65,50),P('Türkmen Zafer','OS',24,65,70,0,546355,0,66,50),P('Yakisikli Ali','OS',20,60,64,0,151895,0,60,47),P('Özgür Nasuh','FV',23,74,76,0,1182106,0,74,54),P('Halim Karaköse','FV',24,71,76,0,1090305,0,72,53),P('Adem Akın','FV',22,66,72,0,526034,0,67,50),P('Hamit Isik','FV',24,65,65,0,563959,0,66,50),P('Mehmet Topuz','FV',17,64,70,0,349606,0,65,49),P('Akkoyun Firat','FV',19,56,63,0,150504,0,56,45),P('Teber Ergün','OS',15,58,62,0,89903,0,57,45)
         ]
       },
       {
         id: 'TUR_SIV', short: 'SIV', name: 'Sivasspor', stadium: 'Sivas 4 Eylül',
         reputation: 59, budget: 1.9, kit1: ['#dc2626', '#ffffff'], kit2: ['#ffffff', '#dc2626'], pattern: 'stripe',
         players: [
-          P('Akın Vardar','KL',23,62), P('Volkan Ünlü','KL',18,58), P('Hayrettin Yerlikaya','DEF',19,62),
-          P('Murat Sözgelmez','DEF',16,58), P('Hakkı Hocaoğlu','OS',26,62), P('Muhammet Ali Kurtuluş','OS',27,64),
-          P('Gökhan Bozkaya','OS',20,61), P('Cem Baki','OS',26,61), P('Adnan Güngör','OS',21,61),
-          P('Mehmet Yıldız','FV',19,63), P('Ertuğrul Arslan','OS',21,60), P('Hasan Özer','FV',26,64),
-          P('İlhan Ummak','DEF',22,60), P('İsmail Güldüren','DEF',22,62), P('Serdar Topraktepe','OS',25,63),
-          P('Uğur Kavuk','DEF',21,60)
+          P('Abdullah Aslan','KL',34,67,69,0,101106,0,67,50),P('Ekrem Yaman','KL',23,64,68,0,68599,0,65,49),P('Tiftik Tuna','KL',21,64,68,0,55577,0,64,49),P('Karabas Muhammet Ali','DEF',22,70,75,0,164997,0,71,52),P('Turgay Koçak','DEF',27,66,70,0,142863,0,67,50),P('Atila Çelik','DEF',24,65,67,0,101844,0,65,50),P('Orhan Eren','DEF',27,63,65,0,68568,0,63,48),P('Yusuf Bayraktar','OS',26,71,74,0,224694,0,71,53),P('Caner Yılmaz','OS',31,69,70,0,151316,0,69,52),P('Mahmut Hosgiz','OS',25,67,71,0,206256,0,67,51),P('Bülent Dasdan','OS',28,66,69,0,171876,0,67,50),P('Ayhan Alemdaroglu','OS',33,66,67,0,58940,0,66,50),P('Hüseyin Özcan','OS',26,66,71,0,168214,0,67,50),P('Ekrem Altunkaynak','OS',29,66,69,0,161779,0,66,50),P('Gökhan Çalisal','OS',21,65,68,0,117355,0,65,50),P('Yaras Adem','OS',21,64,67,0,101292,0,65,49),P('Halil Gündüz','FV',25,71,75,0,343477,0,71,53),P('Emin Toplu','FV',30,68,70,0,213005,0,69,51),P('Erdal Tanhan','FV',22,67,70,0,255519,0,68,51),P('Hayrettin Yerlikaya','FV',19,64,68,0,128788,0,65,49),P('Dalkiran Önder','FV',23,63,67,0,165802,0,64,49),P('Özcan Erman','FV',23,63,68,0,157187,0,64,49),P('Seker Muhammet','OS',20,63,66,0,65317,0,63,48),P('Ibrahim Erdem','KL',23,63,64,0,56049,0,63,48),P('Hacialioglu Sinan','OS',34,63,64,0,40697,0,64,49),P('Fatih Kaya','OS',21,62,65,0,80184,0,62,48)
         ]
       },
       {
         id: 'TUR_SAK', short: 'SAK', name: 'Sakaryaspor', stadium: 'Sakarya Atatürk',
         reputation: 61, budget: 2.1, kit1: ['#16a34a', '#111827'], kit2: ['#ffffff', '#16a34a'], pattern: 'stripe',
         players: [
-          P('Şenol Karagöl','KL',27,62), P('Recep Biler','KL',20,60), P('Mahmut Hanefi Erdoğdu','DEF',18,62),
-          P('Aytaç Ak','DEF',16,59), P('Fatih Sezer','DEF',25,61), P('İbrahim Yavuz','DEF',19,61),
-          P('Tuncay Şanlı','FV',19,68), P('Burak Akdiş','FV',24,65), P('Murat Bölükbaşı','FV',27,63),
-          P('Yusuf Tokaç','OS',27,62), P('Ragıp Başdağ','OS',23,62), P('Mesut Ünal','OS',28,61),
-          P('Cemil Kanal','OS',24,60), P('Abdülkadir Şakşak','OS',23,60), P('Tarık Daşgün','OS',27,63),
-          P('Engin Öztonga','DEF',23,62)
+          P('Hakan Olgun','KL',26,65,68,0,237470,0,66,50),P('Ünal Odabas','KL',27,64,66,0,233668,0,65,49),P('Besik Veysel','KL',32,62,64,0,161823,0,62,48),P('Yasin Çelik','DEF',26,68,72,0,397650,0,69,51),P('Çaglayan Gençcan','DEF',30,66,68,0,279216,0,66,50),P('Zafer Karagöz','DEF',26,64,66,0,279362,0,65,49),P('Zafer Kirli','DEF',25,64,67,0,251106,0,65,49),P('Hakan Özlü','DEF',21,64,69,0,241446,0,65,49),P('Murat Kefez','DEF',22,63,65,0,225666,0,63,48),P('Serin Saban','DEF',21,63,68,0,197316,0,63,48),P('Toprak Talip','DEF',22,63,65,0,212236,0,63,48),P('Tuncay Şanlı','OS',19,74,85,0,692106,0,74,54),P('Aydın Tuna','OS',23,70,76,0,580188,0,71,52),P('Koray Cinel','OS',31,70,71,0,530809,0,71,52),P('Sinan Kahraman','OS',31,68,70,0,282982,0,69,51),P('Mehmet Ayaz','OS',21,67,75,0,1025163,0,67,55),P('Kadir Kures','OS',31,67,68,0,365252,0,67,50),P('Akdogan Gökhan','OS',25,66,69,0,484192,0,66,50),P('Binici Sener','OS',25,66,70,0,211552,0,60,38),P('Mesut Ünal','OS',28,65,68,0,283674,0,66,50),P('Kurtulus Muhammet Ali','FV',26,71,74,0,823135,0,71,53),P('Murat Yavasgül','FV',28,68,70,0,589969,0,69,51),P('Çetin Limanoglu','FV',24,68,72,0,660238,0,69,51),P('Sefer Yılmaz','FV',32,67,69,0,305672,0,67,50),P('Deniz Murat','FV',24,67,71,0,814398,0,68,51),P('Özgür Berkay','FV',23,66,70,0,712050,0,66,50)
         ]
       },
       {
         id: 'TUR_ERZ', short: 'ERZ', name: 'Erzurumspor', stadium: 'Cemal Gürsel',
-        reputation: 60, budget: 1.9, kit1: ['#1d4ed8', '#ffffff'], kit2: ['#ffffff', '#1d4ed8'], pattern: 'plain',
+        reputation: 51, budget: 1.9, kit1: ['#1d4ed8', '#ffffff'], kit2: ['#ffffff', '#1d4ed8'], pattern: 'plain',
         players: [
-          P('Altay Dağdelen','KL',29,63), P('Bora Körk','KL',21,59), P('Muzaffer Bilazer','DEF',24,62),
-          P('Emrah Eren','DEF',22,62), P('Saffet Akbaş','DEF',33,63), P('Cüneyt Tiryaki','DEF',27,60),
-          P('Zafer Demiray','OS',24,64), P('Kürşat Duymuş','DEF',22,62), P('Alparslan Tice','OS',24,61),
-          P('Soner Boz','OS',31,62), P('Mutlu Dervişoğlu','OS',24,60), P('Coşkun Birdal','FV',27,64),
-          P('Sertan Eser','FV',27,64), P('İbrahim Ülüm','FV',18,59), P('Ergin Yücetaş','OS',27,61),
-          P('Ali Şen Kandil','DEF',21,59)
+          P('Korac Milorad','KL',32,67,70,0,415157,0,70,62),P('Armagan Vatanoglu','KL',22,66,72,0,235793,0,67,50),P('Yilmaz Cengiz','KL',25,65,67,0,222245,0,65,50),P('Cenk Nesenli','DEF',25,68,72,0,353789,0,68,51),P('Cüneyt Kocabiçak','DEF',23,68,73,0,426580,0,69,52),P('Kürsat Karakas','DEF',27,68,72,0,364813,0,69,51),P('Alparslan Tice','DEF',24,68,73,0,536523,0,69,52),P('Bakhtiarizadeh Sohrab','DEF',28,68,73,0,426991,0,71,65),P('Şenol Demir','DEF',30,67,68,0,246753,0,67,55),P('Eyüp Saka','DEF',22,66,70,0,393645,0,67,50),P('Vural Hasan','DEF',27,66,71,0,365559,0,69,60),P('Soner Neliker','OS',25,68,72,0,454305,0,69,51),P('Cengiz Alp','OS',32,68,70,0,237084,0,69,51),P('Zafer Demir','OS',24,68,72,0,606693,0,68,51),P('Kitutele Yvos','OS',23,68,75,0,652063,0,69,51),P('Faruk','OS',24,66,71,0,531412,0,66,50),P('Simicic Dejan','OS',26,66,66,0,130094,0,57,37),P('Topkaya Hüseyin','OS',27,66,68,0,328523,0,66,50),P('Ekrem Ekşioğlu','OS',23,66,73,0,350465,0,66,50),P('Yusuf Tokaç','OS',27,66,71,0,437579,0,67,50),P('Serkan Turhan','FV',22,66,72,0,662005,0,67,50),P('Yunus Söylemez','FV',20,59,64,0,237040,0,59,46),P('Emrah Erkan','FV',20,58,64,0,162972,0,57,45),P('Gök Burak','DEF',23,65,68,0,271255,0,66,50),P('Torun Serhat','OS',21,65,71,0,436874,0,66,50),P('Baris Özkan','OS',23,64,71,0,445723,0,65,49)
         ]
       },
       {
         id: 'TUR_SIR', short: 'SIR', name: 'Siirtspor', stadium: 'Siirt Atatürk',
         reputation: 59, budget: 1.8, kit1: ['#facc15', '#1d4ed8'], kit2: ['#ffffff', '#1d4ed8'], pattern: 'plain',
         players: [
-          P('Cenk Tekelioğlu','KL',28,63), P('Özkan Karslı','KL',23,59), P('Hamza Gezmiş','DEF',22,61),
-          P('Gürol Azer','DEF',27,60), P('Bekir Gür','DEF',29,62), P('Niyazi Güney','OS',27,61),
-          P('Ersen Martin','FV',22,65), P('Okan Öztürk','FV',23,65), P('Taner Gülleri','FV',25,64),
-          P('Alp Küçükvardar','FV',25,63), P('Serkan Özdemir','FV',25,62), P('Şevki Koç','OS',24,60),
-          P('Gökhan Sakar','OS',24,60), P('Turgay Bahadır','FV',17,58), P('Adem Dursun','DEF',21,61),
-          P('Erhan Albayrak','OS',24,64)
+          P('Metin Akçevre','KL',34,72,74,0,420790,0,73,53),P('İbrahim Hasançebi','KL',30,66,70,0,343897,0,67,50),P('Erisen Serdar','KL',28,63,67,0,198457,0,64,49),P('Okan Özke','DEF',23,71,75,0,587324,0,72,53),P('Fikret Karadeniz','DEF',23,70,72,0,551403,0,71,52),P('Atilla Günes','DEF',26,69,72,0,314139,0,69,52),P('Günal Akça','DEF',27,68,71,0,368148,0,69,51),P('Sedat Amcaoglu','DEF',26,67,70,0,332211,0,68,51),P('Muhammet Özdin','DEF',22,65,68,0,248624,0,66,50),P('Sancak Kadri','DEF',34,64,66,0,93508,0,65,49),P('Kushan Ertunga','DEF',24,63,69,0,234804,0,62,54),P('Erkan Avseren','OS',30,72,75,0,520097,0,75,66),P('Semavi Uzun','OS',28,70,72,0,642360,0,71,52),P('Remzi Acet','OS',25,68,71,0,626806,0,69,51),P('Okan Çebi','OS',20,68,72,0,441905,0,69,51),P('Serdal Kurt','OS',23,68,71,0,562932,0,68,51),P('Serkan Kiliç','OS',20,66,71,0,406382,0,67,50),P('Taner Savut','OS',26,65,68,0,314479,0,65,50),P('Aydin Çetin','OS',25,64,71,0,404085,0,65,49),P('Batur Hasan','OS',20,63,63,0,226736,0,63,49),P('Hakikat Yıldırım','FV',25,72,75,0,926805,0,73,53),P('Ilker Erdem','FV',28,68,70,0,643886,0,69,51),P('Ramazan Polatçi','FV',28,64,67,0,509467,0,65,49),P('Ekinci Yunus','DEF',23,62,66,0,166016,0,62,48),P('Çinarli Levent','OS',21,60,66,0,188898,0,60,47),P('Özaltintas Kenan','DEF',17,60,63,0,92690,0,60,47)
         ]
       },
       {
         id: 'TUR_KAR', short: 'KRD', name: 'Karabükspor', stadium: 'Necmettin Şeyhoğlu',
         reputation: 58, budget: 1.7, kit1: ['#dc2626', '#1d4ed8'], kit2: ['#ffffff', '#1d4ed8'], pattern: 'stripe',
         players: [
-          P('Ahmet Şahin','KL',23,62), P('Şener Aşkaroğlu','KL',21,58), P('Erdoğan Yılmaz','DEF',25,61),
-          P('Burhan Saatcioğlu','DEF',27,61), P('Nuri Kamburoğlu','DEF',33,61), P('Birol Demirhan','DEF',26,60),
-          P('Hakan Keleş','OS',29,64), P('Şenol Yavaş','OS',28,60), P('Murat Alaçayır','OS',27,61),
-          P('Celalettin Koçak','OS',23,62), P('Ufuk Talay','OS',25,62), P('Sedat Yeşilkaya','DEF',21,60),
-          P('Atilla Birlik','FV',23,63), P('Uğur Yasan','FV',23,61), P('Yusuf Tokuş','FV',26,61),
-          P('Mustafa Gürsel','OS',26,61)
+          P('Gül Taner','KL',21,60,71,600,0,0,57,48),P('Altay Dağdelen','KL',31,60,68,0,0,0,66,50),P('Zümrütova Melih','KL',24,60,64,0,0,0,61,41),P('Akçakus Zeki','DEF',22,63,66,0,0,0,63,45),P('Durmus Besim','DEF',35,63,71,0,0,0,65,45),P('Kurtulan Ramazan','DEF',26,63,68,0,0,0,65,50),P('Eskici Abdurrahman','DEF',32,62,66,0,0,0,64,45),P('Hasgül Engin','DEF',28,62,64,0,0,0,62,44),P('Çikal Aydin','DEF',28,62,65,0,0,0,62,42),P('Aydemir Metin','DEF',32,62,64,0,0,0,64,45),P('Tuncer Yasin','DEF',24,61,65,0,0,0,63,45),P('Karael Ali','OS',25,63,68,0,0,0,63,42),P('Demirtas Hamdi','OS',28,63,72,0,0,0,67,46),P('Bulanik Riza','OS',25,63,66,0,0,0,63,42),P('Bozkurt Serhat','OS',25,63,65,0,0,0,65,45),P('Tastan Ugur','OS',21,63,67,0,0,0,63,45),P('Mutlu Mehmet','OS',34,62,64,0,0,0,65,43),P('Bagci Tevfik','OS',22,62,65,0,0,0,62,44),P('Senyüz Ibrahim','OS',29,62,65,0,0,0,62,44),P('Erdogan Necati','OS',32,62,64,0,0,0,62,42),P('Bulut Halit','FV',25,62,65,0,0,0,62,44),P('Geyik Nezir','FV',27,62,68,0,0,0,65,45),P('Çaliskan Ibrahim','FV',23,61,65,0,0,0,61,48),P('Altinbas Soner','FV',22,61,65,0,0,0,63,44),P('Kulaksiz Ugur','FV',27,61,64,0,0,0,61,48),P('Ünal Rifat','FV',26,61,69,0,0,0,66,46)
         ]
       },
       {
         id: 'TUR_SEK', short: 'SEK', name: 'Şekerspor', stadium: 'Ostim',
         reputation: 57, budget: 1.6, kit1: ['#16a34a', '#ffffff'], kit2: ['#ffffff', '#16a34a'], pattern: 'plain',
         players: [
-          P('Bora Körk','KL',21,60), P('Atilla Küçüktaka','KL',29,60), P('Çağdaş Atan','DEF',21,63),
-          P('Savaş Kaya','DEF',24,59), P('Mehmet Aksu','DEF',21,60), P('Ziya Şahin','DEF',25,60),
-          P('Sinan Tanış','OS',23,61), P('Kemal Yıldırım','OS',26,60), P('Devran Ayhan','OS',23,61),
-          P('Kazım Nas','OS',28,60), P('Mithat Yavaş','OS',26,61), P('Fazlı Ulusal','FV',27,62),
-          P('Bülent Karaman','FV',21,62), P('Serdar Samatyalı','FV',25,61), P('Ferdi Yanık','OS',20,59),
-          P('Gökmen Barış','DEF',26,60)
+          P('Murat Akarsu','KL',30,65,68,0,184281,0,66,50),P('Yılmaz Bal','KL',29,64,66,0,126179,0,64,49),P('Altay Orhan','KL',23,64,71,0,115500,0,65,49),P('Targan Seymen','DEF',31,70,72,0,203017,0,71,52),P('Veysel Yılmaz','DEF',25,69,72,0,216762,0,70,52),P('Hakan Kurt','DEF',30,69,71,0,227817,0,69,52),P('Murat Erbasan','DEF',29,67,70,0,196592,0,68,51),P('Barış Bayram','DEF',24,67,70,0,248579,0,67,50),P('Aydın Yıldırım','DEF',24,66,70,0,196233,0,67,50),P('Adar Hayri','DEF',19,65,72,0,108440,0,65,50),P('Abdülkadir Saksak','OS',27,69,71,0,311519,0,70,52),P('Ilhami Arslan','OS',26,69,71,0,281712,0,70,52),P('Muharrem Günay','OS',23,68,72,0,425274,0,69,51),P('Atasoy Ümit','OS',25,68,71,0,224771,0,69,51),P('Zafer Sahay','OS',26,68,72,0,480238,0,69,51),P('Taner Aykut','OS',23,67,70,0,266298,0,68,51),P('Aksoy Mustafa','OS',23,67,74,0,303336,0,67,50),P('Baykus Dogan','OS',28,66,70,0,192327,0,66,50),P('Aktan Orçun','OS',20,64,70,0,134524,0,65,49),P('Yusuf Tokus','FV',30,71,72,0,400041,0,72,53),P('İlhan Arslan','FV',29,69,71,0,344536,0,69,52),P('Mustafa Akucan','FV',26,68,73,0,329938,0,69,51),P('Serdar Karsli','FV',22,67,71,0,375459,0,67,50),P('Kestir Serkan','FV',21,66,75,0,290644,0,67,50),P('Sari Hakan','FV',25,66,70,0,336700,0,66,50),P('Azgin Yilmaz','FV',20,65,70,0,270762,0,65,50)
         ]
       },
       {
         id: 'TUR_GUM', short: 'GUM', name: 'Gümüşhanespor', stadium: 'Yenişehir',
         reputation: 56, budget: 1.4, kit1: ['#dc2626', '#ffffff'], kit2: ['#ffffff', '#dc2626'], pattern: 'plain',
         players: [
-          P('Özkan Karslı','KL',23,60), P('Süleyman Küçük','KL',23,59), P('Muammer Sürmeli','DEF',28,60),
-          P('Önder Deniz Kolgu','DEF',27,61), P('Murat Onur','DEF',23,58), P('Tayfun Özkan','DEF',27,60),
-          P('Kamil Çakır','OS',28,59), P('Cüneyt Yis','OS',27,60), P('Hakan Şimşek','OS',24,60),
-          P('Deniz Uygar','OS',26,59), P('Mehmet Gönülaçar','OS',29,60), P('İbrahim Parlayan','FV',26,62),
-          P('Mustafa Kocabey','FV',26,63), P('Caner Altın','FV',18,59), P('Murat İnce','OS',24,58),
-          P('Beyhan Sümer','DEF',27,59)
+          P('Kosavali Mehmet','KL',35,59,61,0,0,0,62,44),P('Kiroglu Zafer','KL',25,59,62,0,0,0,59,43),P('Avci Rahmi','KL',23,59,65,0,0,0,60,41),P('Altay Yüksel','DEF',34,61,64,0,0,0,65,43),P('Hut Tayfun','DEF',33,61,69,0,0,0,69,61),P('Uzun Turan','DEF',31,61,71,0,0,0,72,57),P('Nadaroglu Tuncay','DEF',26,61,69,0,0,0,65,45),P('Timurlenk Mustafa','DEF',29,61,64,0,0,0,62,44),P('Pek Dogan','DEF',32,61,63,0,0,0,63,45),P('Sancak Ramazan','DEF',23,61,67,0,0,0,65,45),P('Turan Isa','DEF',31,61,66,0,0,0,65,49),P('Köprülü Ozan','OS',23,62,64,0,0,0,65,49),P('Kilimcioglu Ahmet','OS',33,62,62,0,0,0,62,42),P('Çetin Şenol','OS',23,62,67,0,0,0,62,53),P('Bilmis Baris','OS',22,62,67,0,0,0,64,45),P('Katip Mustafa','OS',25,62,66,0,0,0,62,44),P('Bilir Ayhan','OS',26,62,65,0,0,0,62,44),P('Ak Mücahit','OS',23,62,67,0,0,0,64,42),P('Ahmed Bouzidi','OS',24,62,70,0,0,0,64,45),P('Özcan Erdogan','OS',30,62,64,0,0,0,62,42),P('Özen Korhan','FV',21,61,68,0,0,0,66,46),P('Hacihüseyinoglu Serhan','FV',33,60,63,0,0,0,64,45),P('Osman Çetin','FV',21,60,64,0,0,0,61,41),P('Ünlü Gökhan','FV',19,60,64,0,0,0,60,41),P('Kayakent Selim','FV',26,60,64,0,0,0,60,41),P('Haluk','FV',24,60,64,0,0,0,61,41)
         ]
       },
       {
         id: 'TUR_IZM', short: 'IZM', name: 'İzmirspor', stadium: 'Alsancak',
         reputation: 58, budget: 1.6, kit1: ['#1e3a8a', '#ffffff'], kit2: ['#ffffff', '#1e3a8a'], pattern: 'plain',
         players: [
-          P('Bülent Ataman','KL',27,64), P('Adnan Karahan','KL',31,61), P('Cumhur Bozacı','DEF',27,61),
-          P('Sinan Demircioğlu','DEF',26,60), P('Remzi Acet','DEF',25,59), P('Tuncay Akgün','DEF',29,61),
-          P('Göksel Akıncı','OS',25,62), P('Metin Diyadin','OS',33,62), P('Ünal Alpuğan','OS',27,62),
-          P('Cem Karaca','OS',25,62), P('Güven Kocabal','OS',23,59), P('Zafer Biryol','FV',24,65),
-          P('Bülent Uygun','FV',30,63), P('Saffet Sancaklı','FV',35,63), P('Ahmet Arslaner','OS',27,60),
-          P('Ender Alkan','DEF',24,61)
+          P('Reha Özmen','KL',26,66,69,0,161963,0,66,50),P('Eser Altin','KL',20,60,64,0,54575,0,60,47),P('Volkan Özkalyoncu','DEF',22,67,73,0,215859,0,67,50),P('İbrahim Çetin','DEF',27,67,70,0,174290,0,67,50),P('Hasan Gostak','DEF',22,66,71,0,183219,0,66,50),P('Kiliç Fatih','DEF',20,61,64,0,84918,0,62,48),P('Aziz Das','OS',23,69,74,0,275475,0,70,52),P('Efe Inanç','OS',21,67,74,0,209488,0,67,50),P('Tufan Apaydin','OS',20,66,75,0,235636,0,66,50),P('Yilmaz Ali','OS',24,66,71,0,270392,0,66,50),P('Rahmi Sen','OS',20,65,72,0,166909,0,66,50),P('Cüneyt Gülsever','OS',27,65,69,0,184825,0,65,50),P('Barış Arslan','OS',23,64,69,0,277848,0,65,49),P('Türkelli Okan','OS',20,63,67,0,106015,0,64,49),P('Sen Aziz','OS',23,63,67,0,184912,0,64,49),P('Ilkay Telkenar','FV',22,67,72,0,402640,0,67,51),P('Resit Katiskan','FV',21,66,74,0,343075,0,67,50),P('Yalçin Oktay','FV',25,66,70,0,342376,0,66,50),P('Cüneyt Yis','FV',24,65,69,0,369405,0,65,50),P('Rasim Sezgi','FV',21,63,66,0,179588,0,63,48),P('Kiziltan Mutlu','FV',20,60,64,0,114269,0,60,47),P('Ugurlu Sami','OS',23,63,66,0,188693,0,63,48),P('Özlük Güner','OS',21,61,65,0,117284,0,62,48),P('Sevinç Ata','OS',21,61,65,0,111950,0,61,48),P('Mert Zeki','FV',23,60,64,0,174420,0,60,47),P('Kirazoglu Bayram','FV',20,59,64,0,110042,0,59,46)
         ]
       },
       {
         id: 'TUR_DAR', short: 'DAR', name: 'Ç. Dardanelspor', stadium: '18 Mart',
         reputation: 58, budget: 1.8, kit1: ['#dc2626', '#ffffff'], kit2: ['#ffffff', '#dc2626'], pattern: 'plain',
         players: [
-          P('Mehmet Bölükbaşı','KL',23,61), P('Fevzi Tuncay','KL',23,63), P('Tolga Seyhan','DEF',24,64),
-          P('Gökhan Zan','DEF',19,63), P('Mehmet Topal','OS',15,57), P('Selçuk İnan','OS',16,58),
-          P('Tamer Tuna','OS',25,64), P('Ünal Sarı','OS',26,61), P('Emre Toraman','DEF',22,61),
-          P('Hakan Bayraktar','OS',25,63), P('Hasan Kabze','FV',19,62), P('Uğur Yasan','FV',23,61),
-          P('Murat Sözkesen','FV',26,63), P('Mustafa Er','DEF',21,60), P('Tayfun Seven','OS',21,60),
-          P('Sinan Kaloğlu','FV',20,63)
+          P('Sanver Göymen','KL',34,66,68,0,307891,0,68,51),P('Tolga Türkar','KL',23,63,64,0,159041,0,64,49),P('Elmas Fevzi','KL',18,63,68,0,178995,0,64,49),P('Gökhan Zan','DEF',19,70,70,0,327638,0,71,52),P('Tolga Seyhan','DEF',24,67,71,0,408540,0,68,51),P('Ünsal Aka','DEF',26,67,70,0,288436,0,67,50),P('Serif Subasi','DEF',19,65,70,0,177950,0,66,50),P('Mehmet Çogum','DEF',18,64,67,0,155647,0,64,49),P('Ahmet Askin','DEF',21,63,69,0,206438,0,64,49),P('Anik Tarik','DEF',24,63,65,0,253565,0,63,48),P('Kayatekin Levent','DEF',22,63,67,0,200822,0,64,49),P('Okan Koç','OS',19,69,69,0,372176,0,70,52),P('Engin Sentürk','OS',27,68,70,0,518127,0,69,51),P('Bayram Toysal','OS',24,67,70,0,615660,0,68,51),P('Arif Gümüsdere','OS',22,66,72,0,483837,0,67,50),P('Murat Önür','OS',20,66,69,0,247292,0,67,50),P('Adem Basaran','OS',27,65,68,0,366503,0,66,50),P('Dede Savas','OS',21,64,66,0,254963,0,65,49),P('Özdemir Emirhan','OS',19,64,70,0,278840,0,65,49),P('Murat Arslan','OS',19,62,69,0,222941,0,62,48),P('Halil Tosun','FV',21,66,71,0,505885,0,67,50),P('Ufuk Ateş','FV',22,66,68,0,500334,0,66,50),P('Sinan Ertan','FV',25,66,69,0,492286,0,67,50),P('Ilkem Özkaynak','FV',19,66,72,0,465836,0,67,50),P('Sen Mehmet','FV',18,62,65,0,286069,0,63,48),P('Özbay Turan','FV',20,59,63,0,219845,0,59,47)
         ]
       },
       {
         id: 'TUR_ERC', short: 'ERC', name: 'K. Erciyesspor', stadium: 'Kayseri Atatürk',
         reputation: 57, budget: 1.5, kit1: ['#1d4ed8', '#111827'], kit2: ['#ffffff', '#1d4ed8'], pattern: 'stripe',
         players: [
-          P('Vedat Kapurtu','KL',23,60), P('Gökmen Yıldıran','KL',24,60), P('Ömer Erdoğan','DEF',24,63),
-          P('Cihat Arslan','DEF',31,61), P('Selim Özer','DEF',32,60), P('Cengizhan Hınçal','DEF',27,60),
-          P('İlyas Kahraman','OS',25,62), P('Bülent Baturman','OS',25,60), P('Mustafa Gönden','OS',25,61),
-          P('Nihat Baştürk','OS',27,61), P('Kamil Çakır','OS',28,59), P('Saffet Akyüz','FV',31,63),
-          P('Fazlı Ulusal','FV',27,62), P('Yusuf Tokuş','FV',26,60), P('Metin Aydın','DEF',25,59),
-          P('Serdar Samatyalı','FV',25,61)
+          P('Tunç Mehmet Ali','KL',19,65,65,0,57507,0,65,50),P('Bülent Aygün','KL',25,63,66,0,60552,0,63,48),P('Sayici Hamit','KL',22,62,65,0,51758,0,62,48),P('Aydemir Mehmet Ali','DEF',25,66,68,0,113203,0,66,50),P('Taylan Varol','DEF',20,64,68,0,71959,0,65,49),P('Kemal Severcan','DEF',22,64,70,0,99242,0,65,49),P('Gazi Mermer','DEF',22,64,67,0,86640,0,64,49),P('Doğan Doğan','DEF',22,60,64,0,49731,0,60,47),P('Selçuk Pekel','OS',23,67,73,0,189137,0,68,51),P('Tolgahan Kayiran','OS',21,66,71,0,117297,0,66,50),P('Hikmet Çapanoglu','OS',24,65,69,0,148529,0,66,50),P('Uğur Bozkurt','OS',21,65,70,0,139999,0,66,50),P('Sezgin Karakaya','OS',21,64,67,0,100601,0,65,49),P('Tahirhan Kaya','OS',25,62,63,0,75495,0,62,48),P('Kamber Arslan','OS',21,62,67,0,83559,0,62,48),P('Karakayalar Serhat','OS',22,61,65,0,70291,0,61,48),P('Mustafa','OS',17,60,64,0,66207,0,60,47),P('Ferhat Timoçin','FV',27,67,72,0,252397,0,68,51),P('Ilker Çubukçu','FV',22,66,69,0,182199,0,66,50),P('Serdar Akçay','FV',25,66,70,0,185945,0,67,50),P('Ahmet Küçüktalasli','FV',18,59,64,0,67388,0,59,46)
         ]
       },
       {
         id: 'TUR_AYD', short: 'AYD', name: 'Aydınspor', stadium: 'Adnan Menderes',
         reputation: 56, budget: 1.4, kit1: ['#111827', '#ffffff'], kit2: ['#ffffff', '#111827'], pattern: 'stripe',
         players: [
-          P('Adnan Karahan','KL',31,62), P('Şener Aşkaroğlu','KL',21,58), P('Serkan Damla','DEF',28,61),
-          P('Ümit Şahin','DEF',26,61), P('Hakan Çimen','DEF',28,60), P('Murat Onur','DEF',23,59),
-          P('Cem Sinan Vergül','OS',22,60), P('Özgür Yıldırım','OS',22,61), P('Şevki Koç','OS',24,59),
-          P('Murat Erdoğan','OS',25,63), P('Taner Demirbaş','FV',22,63), P('Coşkun Birdal','FV',27,63),
-          P('Atilla Birlik','FV',23,62), P('Gökhan Kök','DEF',20,59), P('Fatih Şen','OS',22,59),
-          P('Bülent Karaman','FV',21,61)
+          P('Akın Vardar','KL',23,64,69,0,125595,0,65,49),P('Hüseyin Gökçetin','KL',20,59,64,0,50675,0,59,46),P('Çatalçam Özcan','KL',21,58,70,0,50962,0,57,45),P('Özgür Vurur','DEF',25,67,67,0,134639,0,62,37),P('Ahmet Çagiran','DEF',23,66,68,0,173343,0,67,50),P('Gürcan Çolak','DEF',26,65,69,0,231841,0,66,50),P('Hamdi Çam','OS',31,68,69,0,177053,0,69,51),P('Gökhan Doğan','OS',28,66,67,0,203799,0,66,50),P('Murat Arabaci','OS',26,66,69,0,222728,0,67,50),P('Mehmet Aksungur','OS',25,65,69,0,239258,0,66,50),P('Tunç Duman','OS',25,64,69,0,204429,0,65,49),P('Serkan Sayik','OS',25,64,68,0,163144,0,65,49),P('Sefa Ethem','OS',19,64,74,0,131063,0,64,49),P('Çatalçam Erhan','OS',20,60,64,0,88013,0,60,43),P('Serdar Meriç','FV',23,68,71,0,460918,0,68,51),P('Erdinç Pala','FV',29,67,72,0,330545,0,68,51),P('Bayram Oral','FV',27,66,76,0,350789,0,66,50),P('Engin Çaliskan','FV',25,66,70,0,356523,0,67,50),P('Serkan Ençetin','FV',24,66,68,0,294857,0,66,50),P('Alper Eser','FV',22,65,66,0,303014,0,66,50),P('Murat Akkan','FV',25,65,69,0,280631,0,65,50),P('Barisik Serdar','FV',19,58,66,0,96651,0,57,45)
         ]
       },
       {
         id: 'TUR_HAT', short: 'HAT', name: 'Hatayspor', stadium: 'Antakya Atatürk',
         reputation: 56, budget: 1.4, kit1: ['#7f1d1d', '#ffffff'], kit2: ['#ffffff', '#7f1d1d'], pattern: 'plain',
         players: [
-          P('Süleyman Küçük','KL',23,60), P('Atilla Küçüktaka','KL',29,59), P('Mehmet Kakil','DEF',25,61),
-          P('Ekrem Ekşioğlu','DEF',23,60), P('Birol Demirhan','DEF',26,60), P('Ramazan Tunç','DEF',26,61),
-          P('Mithat Yavaş','OS',26,61), P('Selahattin Göksel','OS',26,59), P('Murat İnce','OS',24,59),
-          P('Hakan Şimşek','OS',24,59), P('Mehmet Türkmehmet','OS',20,59), P('Yunus Altun','FV',24,62),
-          P('Uğur Yasan','FV',23,60), P('Bülent Karaman','FV',21,60), P('Alp Küçükvardar','FV',25,61),
-          P('Mustafa Er','DEF',21,59)
+          P('Erdal Elgörmüs','KL',28,68,70,0,221826,0,69,51),P('Mücahit Dönmez','KL',29,64,66,0,139658,0,64,49),P('Cem Kazaz','KL',25,64,67,0,112083,0,65,49),P('Erkan Akkoç','DEF',20,68,75,0,132151,0,69,52),P('Hakan Özyay','DEF',28,65,69,0,166514,0,66,50),P('Mehmet Balci','DEF',21,65,70,0,186458,0,66,50),P('Ali Gürsoy','DEF',23,64,67,0,173512,0,65,49),P('Yüksel Murat','DEF',29,61,64,0,105866,0,61,48),P('Gökhan Sakar','OS',26,68,71,0,292832,0,68,51),P('İlhan Palut','OS',24,66,70,0,245176,0,66,50),P('Enver Sen','OS',28,66,69,0,251219,0,66,50),P('Kenan Askan','OS',20,65,73,0,203514,0,66,50),P('Yusuf Isik','OS',27,65,67,0,184114,0,65,50),P('Levent Öztürk','OS',25,65,68,0,214148,0,66,50),P('Çalisir Ahmet','OS',22,63,66,0,158152,0,64,49),P('Öksüz Aykan','OS',18,63,66,0,123878,0,63,49),P('Güney Serkan','OS',19,62,67,0,141235,0,62,48),P('Seyithan Kayar','FV',19,67,74,0,309963,0,67,51),P('Ferdi Top','FV',22,66,73,0,409542,0,67,50),P('Ayhan Tumani','FV',29,66,71,0,213100,0,63,51),P('Talip Uysal','FV',22,64,67,0,241991,0,65,49),P('Sahin Sertaç','FV',17,56,62,0,65193,0,56,45),P('Murat Polat','OS',26,62,64,0,127519,0,62,48),P('Cebesoy Mete','KL',23,62,65,0,77789,0,62,48),P('Avcu Rifat','OS',24,60,63,0,123476,0,60,47),P('Özcan Hasan','OS',20,60,63,0,84936,0,61,47)
         ]
       }
     ]
   });
 })(window.FGM);
+

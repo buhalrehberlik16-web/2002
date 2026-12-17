@@ -1,4 +1,4 @@
-(function (FGM) {
+﻿(function (FGM) {
   const P = (name, pos, age, ovr) => ({ name, pos, age, ovr });
 
   FGM.Registry.registerEuroPool([
@@ -79,7 +79,7 @@
       kit1: ['#16a34a', '#ffffff'], kit2: ['#eab308', '#111827'], pattern: 'hoop',
       players: [
         P('Rab Douglas','KL',29,77), P('Didier Agathe','DEF',26,77), P('Johan Mjällby','DEF',30,79),
-        P('Bobo Baldé','DEF',25,78), P('Joos Valgaeren','DEF',25,78), P('Neil Lennon','OS',30,79),
+        P('Baldé Bobo','DEF',25,78), P('Joos Valgaeren','DEF',25,78), P('Neil Lennon','OS',30,79),
         P('Paul Lambert','OS',32,79), P('Stiliyan Petrov','OS',22,80), P('Alan Thompson','OS',27,78),
         P('Henrik Larsson','FV',29,86), P('Chris Sutton','FV',28,81), P('John Hartson','FV',26,79),
         P('Jonathan Gould','KL',33,74), P('Tom Boyd','DEF',35,75), P('Jackie McNamara','DEF',27,76),
@@ -151,7 +151,7 @@
       kit1: ['#dc2626', '#ffffff'], kit2: ['#1e3a8a', '#ffffff'], pattern: 'stripe',
       players: [
         P('Dimitrios Eleftheropoulos','KL',25,79), P('Christos Patsatzoglou','DEF',22,77), P('Paraskevas Antzas','DEF',25,77),
-        P('Stelios Venetidis','DEF',24,76), P('Grigoris Georgatos','DEF',28,80), P('Zé Elias','OS',25,79),
+        P('Stelios Venetidis','DEF',24,76), P('Grigoris Georgatos','DEF',28,80), P('Elias Zé','OS',25,79),
         P('Predrag Đorđević','OS',29,82), P('Stelios Giannakopoulos','OS',27,80), P('Christian Karembeu','OS',30,80),
         P('Giovanni','FV',29,83), P('Alexis Alexandris','FV',32,78), P('Lambros Choutos','FV',21,76),
         P('Angelos Georgiou','KL',26,73), P('Jorge Bermúdez','DEF',30,78), P('Ieroklis Stoltidis','OS',26,77),
@@ -179,7 +179,7 @@
         P('Lukáš Zelenka','OS',21,77), P('Martin Hašek','OS',31,77), P('Karel Poborský','OS',29,81),
         P('Libor Sionko','OS',24,78), P('Marek Kincl','FV',28,77), P('Vratislav Lokvenc','FV',27,79),
         P('Jaromír Blažek','KL',28,77), P('Radoslav Kováč','DEF',21,75), P('Michal Pospíšil','FV',22,74),
-        P('Radek Mynář','OS',26,74), P('Jan Flachbart','DEF',23,74), P('Tomáš Jun','FV',18,74)
+        P('Radek Mynář','OS',26,74), P('Jan Flachbart','DEF',23,74), P('Jun Tomáš','FV',18,74)
       ]
     },
     {
@@ -199,7 +199,7 @@
       kit1: ['#dc2626', '#1d4ed8'], kit2: ['#ffffff', '#dc2626'], pattern: 'half',
       players: [
         P('Pascal Zuberbühler','KL',30,77), P('Philipp Degen','DEF',18,73), P('Murat Yakin','DEF',26,80),
-        P('Marco Zwyssig','DEF',29,75), P('Thimothée Atouba','DEF',19,75), P('Benjamin Huggel','OS',24,76),
+        P('Marco Zwyssig','DEF',29,75), P('Atouba Thimothée','DEF',19,75), P('Benjamin Huggel','OS',24,76),
         P('Mario Cantaluppi','OS',27,76), P('Hakan Yakin','OS',24,81), P('Scott Chipperfield','OS',25,77),
         P('Christian Giménez','FV',26,79), P('Julio Hernán Rossi','FV',24,78), P('Hervé Tum','FV',22,76),
         P('Ivan Ergic','OS',20,77), P('Bernt Haas','DEF',23,76), P('Alexandre Quennoz','DEF',22,73),
@@ -212,7 +212,7 @@
       players: [
         P('Dionisis Chiotis','KL',24,76), P('Michalis Kasapis','DEF',30,77), P('Carlos Gamarra','DEF',30,82),
         P('Traianos Dellas','DEF',25,79), P('Nikos Kostenoglou','DEF',30,75), P('Theodoros Zagorakis','OS',29,80),
-        P('Vasilios Tsiartas','OS',28,82), P('Vasilios Lakis','OS',25,78), P('Akis Zikos','OS',27,78),
+        P('Vasilios Tsiartas','OS',28,82), P('Vasilios Lakis','OS',25,78), P('Zikos Akis','OS',27,78),
         P('Demis Nikolaidis','FV',27,82), P('Sotiris Konstantinidis','FV',24,75), P('Ilie Iordache','OS',24,74),
         P('Elias Atmatsidis','KL',32,75), P('Nikos Georgeas','DEF',24,74), P('Rodrigo Ferrugem','OS',21,74),
         P('Kostas Katsouranis','OS',22,76), P('Fernando Navas','OS',24,75), P('Marinos Ouzounidis','DEF',32,74)
