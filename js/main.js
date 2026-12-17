@@ -29,8 +29,41 @@ FGM.UI = FGM.UI || {};
 
     const leagues = FGM.Registry.getAllLeagues();
     const totalClubs = leagues.reduce((s, l) => s + l.clubs.length, 0);
+    const countries = FGM.Registry.getCountries();
+    const tierBuckets = [];
+    countries.forEach(c => {
+      FGM.Registry.getTierGroupsByCountry(c.id).forEach(tb => {
+        tierBuckets.push({ countryId: c.id, tb });
+      });
+    });
+
     document.getElementById('menuMetaSummary').innerHTML = `<span class="meta-pill">🏆 ${leagues.length} ${FGM.L('leagueLabel')}</span><span class="meta-pill">🏟️ ${totalClubs} ${FGM.L('clubsWord')}</span>`;
-    document.getElementById('menuLoadedLeagues').innerHTML = leagues.map(l => `<div class="loaded-league-item"><span>${FGM.SVG.flag(l.countryId)} <strong>${FGM.T(l.name)}</strong> (Tier ${l.tier})</span><span style="color:var(--gold);font-weight:800;">${l.clubs.length} ${FGM.L('clubsWord')}</span></div>`).join('') || `<div style="color:var(--muted);">-</div>`;
+
+    const menuBox = document.getElementById('menuLoadedLeagues');
+    menuBox.innerHTML = tierBuckets.map(({ countryId, tb }, idx) => {
+      if (!tb.isMulti) {
+        const l = tb.leagues[0];
+        return `<div class="loaded-league-item"><span>${FGM.SVG.flag(countryId)} <strong>${FGM.T(l.name)}</strong> (${FGM.L('tierWord')} ${tb.tier})</span><span style="color:var(--gold);font-weight:800;">${tb.totalClubs} ${FGM.L('clubsWord')}</span></div>`;
+      }
+      const subHtml = tb.leagues.map(l => {
+        const gLbl = FGM.Registry.getGroupLabel(l, tb.parentName);
+        return `<div style="display:flex;justify-content:space-between;padding:3px 6px;font-size:0.75rem;color:var(--silver);border-top:1px solid rgba(255,255,255,0.05);"><span>↳ ${gLbl}</span><span style="color:var(--gold);">${l.clubs.length} ${FGM.L('clubsWord')}</span></div>`;
+      }).join('');
+      return `<div class="loaded-league-item" style="flex-direction:column;align-items:stretch;gap:4px;">
+        <div data-menutoggle="mlg_${idx}" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+          <span>${FGM.SVG.flag(countryId)} <strong>${tb.parentName}</strong> (${FGM.L('tierWord')} ${tb.tier} • ${tb.leagues.length} ${FGM.L('groupsWord')}) ▾</span>
+          <span style="color:var(--gold);font-weight:800;">${tb.totalClubs} ${FGM.L('clubsWord')}</span>
+        </div>
+        <div id="mlg_${idx}" class="hidden" style="padding-left:14px;">${subHtml}</div>
+      </div>`;
+    }).join('') || `<div style="color:var(--muted);">-</div>`;
+
+    menuBox.querySelectorAll('[data-menutoggle]').forEach(el => {
+      el.onclick = () => {
+        const tgt = document.getElementById(el.dataset.menutoggle);
+        if (tgt) tgt.classList.toggle('hidden');
+      };
+    });
 
     const hasSave = FGM.Career.hasSave();
     const contBtn = document.getElementById('menuCardContinue');

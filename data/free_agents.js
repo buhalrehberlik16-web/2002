@@ -1,4 +1,4 @@
-﻿(function (FGM) {
+(function (FGM) {
   // Lig olarak kayit edilmez (registerLeague cagrilmaz), sadece serbest oyuncu havuzu saglar
   FGM.FREE_AGENTS_POOL = [
     ['Josep Guardiola', 'OS', 30, 84, 87, 0, 0, 0, 80, 85],
@@ -63,7 +63,7 @@
     ['Charles Dago', 'FV', 25, 75, 78, 0, 0, 0, 66, 55],
     ['Goran Šaula', 'DEF', 30, 75, 77, 0, 0, 0, 75, 62],
     ['Zoran Jovanovski', 'DEF', 28, 75, 76, 0, 0, 0, 72, 68],
-    ['Sverrir Sverrison', 'OS', 31, 75, 77, 0, 0, 0, 75, 69],
+    ['Sverrir Sverrisson', 'OS', 31, 75, 77, 0, 0, 0, 75, 69],
     ['Gennady Zubov', 'FV', 23, 75, 80, 0, 0, 0, 65, 37],
     ['Gunnar Aase', 'FV', 29, 75, 77, 0, 0, 0, 59, 58],
     ['Kakhaber Tskhadadze', 'DEF', 32, 75, 77, 0, 0, 0, 64, 54],
@@ -183,11 +183,11 @@
     ['Miquel Mora', 'KL', 27, 72, 77, 0, 0, 0, 74, 74],
     ['Cléber', 'FV', 28, 72, 81, 0, 0, 0, 79, 71],
     ['Bernardo', 'OS', 23, 72, 77, 0, 0, 0, 73, 43],
-    ['Topçu Mutlu', 'OS', 30, 72, 75, 0, 0, 0, 75, 66],
+    ['Mutlu Topçu', 'OS', 30, 72, 75, 0, 0, 0, 75, 66],
     ['Pawel Wojtala', 'DEF', 28, 72, 78, 0, 0, 0, 70, 64],
     ['Ignacio Conte', 'FV', 32, 72, 79, 0, 0, 0, 72, 69],
     ['Valentín Filippini', 'OS', 25, 72, 76, 0, 0, 0, 55, 37],
-    ['Usta Fuat', 'OS', 29, 72, 75, 0, 0, 0, 73, 53],
+    ['Fuat Usta', 'OS', 29, 72, 75, 0, 0, 0, 73, 53],
     ['Gilberto Monga', 'FV', 33, 72, 75, 0, 0, 0, 57, 37],
     ['Wilson Cuero', 'OS', 26, 72, 78, 0, 0, 0, 58, 37],
     ['Dag Riisnæs', 'FV', 32, 72, 74, 0, 0, 0, 52, 52],
@@ -242,7 +242,7 @@
     ['Andejus Tereskinas', 'DEF', 30, 71, 71, 0, 0, 0, 67, 38],
     ['Martin van Ophuizen', 'DEF', 32, 71, 74, 0, 0, 0, 73, 63],
     ['Jes Højen', 'OS', 23, 71, 75, 0, 0, 0, 53, 37],
-    ['Şentürk Kemalettin', 'OS', 31, 71, 72, 0, 0, 0, 74, 65],
+    ['Kemalettin Şentürk', 'OS', 31, 71, 72, 0, 0, 0, 74, 65],
     ['Aziz El Ouali', 'OS', 30, 71, 73, 0, 0, 0, 55, 37],
     ['Lino Arce', 'DEF', 24, 71, 74, 0, 0, 0, 55, 37],
     ['Serge Yoffou', 'FV', 29, 71, 78, 0, 0, 0, 77, 55],
@@ -412,7 +412,7 @@
     ['Stéphane Cassard B.', 'KL', 28, 68, 78, 0, 0, 0, 74, 59],
     ['Hervé Hagard', 'OS', 29, 68, 74, 0, 0, 0, 68, 50],
     ['Luca Mezzano', 'DEF', 23, 68, 76, 0, 0, 0, 73, 64],
-    ['Uğur Dagdelen', 'FV', 29, 68, 70, 0, 0, 0, 71, 62],
+    ['Uğur Dağdelen', 'FV', 29, 68, 70, 0, 0, 0, 71, 62],
     ['Patrick Van Kets', 'FV', 35, 68, 76, 0, 0, 0, 62, 48],
     ['Richard Elsinga', 'KL', 27, 68, 72, 0, 0, 0, 54, 37],
     ['Meindert Dijkstra', 'DEF', 34, 68, 75, 0, 0, 0, 56, 37],

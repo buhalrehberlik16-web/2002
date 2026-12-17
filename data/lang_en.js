@@ -705,6 +705,14 @@
     redCardCount: '🟥 {n} Red Card(s)',
 
     seasonEndTitle: 'End of Season Summary',
-    startNextSeason: 'Start Next Season ➡️'
+    startNextSeason: 'Start Next Season ➡️',
+	groupLbl: 'Group',
+    groupsWord: 'Groups',
+    promoGroupWord: 'Promotion Group',
+	tiredXiWarn: '⚠️ {n} Starting XI player(s) have low fitness (Lowest: {min}%). High injury risk!',
+    btnRotateTiredXI: '🔋 Rest Tired Players (Rotate)',
+    toastRotatedXI: '🔋 Squad Rotated',
+    toastNoFitSubTitle: 'No Fitter Sub Available',
+    toastNoFitSubDesc: 'No available bench player has higher fitness for those positions.',
   });
 })(window.FGM);

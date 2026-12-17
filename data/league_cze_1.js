@@ -1,4 +1,4 @@
-﻿(function (FGM) {
+(function (FGM) {
   const P = (name, pos, age, ovr, pot, wage, val, loan, rep, wrep) => ({ name, pos, age, ovr, pot: pot||ovr, wage: wage||0, val: val||0, loan: loan||0, rep: rep||45, wrep: wrep||40 });
 
   FGM.Registry.registerCountry({
@@ -44,7 +44,7 @@
           P('Kamil Čontofalský','KL',23,71,71,0,0,0,45,40), P('Radek Sňozík','KL',25,63,63,0,0,0,45,40), P('Marek Nikl','DEF',25,67,67,0,0,0,45,40),
           P('Pavel Mareš','DEF',25,69,69,0,0,0,45,40), P('Jiří Novák','DEF',27,64,64,0,0,0,45,40), P('Lukáš Hartig','FV',25,69,69,0,0,0,45,40),
           P('Karol Kisel','OS',24,70,70,0,0,0,45,40), P('Jan Rajnoch','DEF',19,64,64,0,0,0,45,40), P('Tomáš Poláček','OS',21,65,65,0,0,0,45,40),
-          P('Radek Šírl','OS',20,66,66,0,0,0,45,40), P('Martin Horák','DEF',20,64,64,0,0,0,45,40), P('Kamil Matuszny','OS',26,64,64,0,0,0,45,40),
+          P('Radek Šírl','OS',20,66,66,0,0,0,45,40), P('Martin Horák','DEF',20,64,64,0,0,'CZE_SIG',45,40), P('Kamil Matuszny','OS',26,64,64,0,0,0,45,40),
           P('Dalibor Slezák','FV',31,66,66,0,0,0,45,40), P('Marcel Melecký','FV',28,65,65,0,0,0,45,40), P('Petr Jendruščák','OS',23,63,63,0,0,0,45,40),
           P('David Zoubek','OS',27,64,64,0,0,0,45,40), P('Ondřej Szabo','DEF',22,61,61,0,0,0,45,40), P('Michal Tomáš','FV',24,63,63,0,0,0,45,40)
         ]
@@ -159,7 +159,7 @@
           P('Aleš Chvalovský','KL',22,66,66,0,0,0,45,40), P('Tomáš Grigar','KL',18,60,60,0,0,0,45,40), P('Jiří Němec','OS',35,70,70,0,0,0,45,40),
           P('Daniel Pudil','OS',15,57,57,0,0,0,45,40), P('Jan Velkoborský','DEF',25,65,65,0,0,0,45,40), P('Lukáš Pleško','DEF',24,63,63,0,0,0,45,40),
           P('Patrik Gedeon','OS',26,66,66,0,0,0,45,40), P('Radek Šírl','OS',20,64,64,0,0,0,45,40), P('Michal Pospíšil','FV',22,65,65,0,0,0,45,40),
-          P('Tomáš Pešír','FV',20,63,63,0,0,0,45,40), P('Günter Bittengel','OS',35,64,64,0,0,0,45,40), P('Roman Týce','OS',24,65,65,0,0,0,45,40),
+          P('Tomáš Pešír','FV',20,63,63,0,0,'CZE_SLA',45,40), P('Günter Bittengel','OS',35,64,64,0,0,0,45,40), P('Roman Týce','OS',24,65,65,0,0,0,45,40),
           P('Pavel Devátý','OS',22,62,62,0,0,0,45,40), P('Martin Ščasný','DEF',23,62,62,0,0,0,45,40), P('Ondřej Kušnír','DEF',17,58,58,0,0,0,45,40),
           P('Jakub Hottek','OS',21,61,61,0,0,0,45,40), P('Petr Vrabec','OS',38,61,61,0,0,0,45,40), P('Miroslav Svozil','FV',26,62,62,0,0,0,45,40)
         ]

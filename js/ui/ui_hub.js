@@ -210,6 +210,14 @@ FGM.UI = FGM.UI || {};
       const inDebt = FGM.Career.isUserInDebt(), xiValid = FGM.Rating.isLineupValid(club, s.players), dateStr = FGM.Career.getWeekDateLabel(s);
       const slot = FGM.Career.getCurrentCalendarSlot();
       const quickFixBtnHtml = !xiValid ? `<button id="btnQuickFixXI" class="primary" style="width:100%;margin-top:8px;background:linear-gradient(180deg,#38bdf8,#0284c7);color:#04111d;border-color:#7dd3fc;">${FGM.L('btnQuickFixXI')}</button>` : '';
+	  const tiredXI = (club.lineup || []).map(id => s.players[id]).filter(p => p && FGM.Rating.isPlayerAvailable(p) && (p.fitness !== undefined ? p.fitness : 100) < 68);
+      const lowestFit = tiredXI.length ? Math.min(...tiredXI.map(p => Math.round(p.fitness ?? 100))) : 100;
+      const rotateBtnHtml = (xiValid && tiredXI.length > 0)
+        ? `<div style="margin-top:8px;padding:7px 9px;border-radius:6px;background:rgba(234,179,8,0.14);border:1px solid rgba(250,204,21,0.45);font-size:0.78rem;color:#fde047;">
+            ${FGM.L('tiredXiWarn', { n: tiredXI.length, min: lowestFit })}
+            <button id="btnRotateTiredXI" class="primary sm-btn" style="width:100%;margin-top:6px;">${FGM.L('btnRotateTiredXI')}</button>
+           </div>`
+        : '';
 
       if (s.seasonFinished) {
         box.innerHTML = `<div class="stage-label">${s.yearLabel} • ${dateStr}</div><p style="color:var(--silver);font-size:0.9rem;">${FGM.L('noMatchLeft')}</p><button id="btnFinishSeason" class="primary" style="width:100%;padding:12px;">${FGM.L('finishSeasonBtn')}</button>`;
@@ -224,7 +232,7 @@ FGM.UI = FGM.UI || {};
             ${isWinBreak ? FGM.L('winterBreakDesc') : FGM.L('preseasonDesc', { w: weeksLeft })}
             ${offCount > 0 ? `<br><span style="color:var(--gold);font-weight:800;">${FGM.L('pendingOffersInline', { n: offCount })}</span>` : ''}
           </p>
-          <div class="match-btn-row"><button id="btnGoTransferPre" class="primary">${FGM.L('btnOpenTransfer')}</button><button id="btnAdvancePreseason" class="success">${FGM.L('btnNextWeek')}</button></div>${quickFixBtnHtml}`;
+          <div class="match-btn-row"><button id="btnGoTransferPre" class="primary">${FGM.L('btnOpenTransfer')}</button><button id="btnAdvancePreseason" class="success">${FGM.L('btnNextWeek')}</button></div>${quickFixBtnHtml}${rotateBtnHtml}`;
         document.getElementById('btnGoTransferPre').onclick = () => this.switchTab('transfer');
         document.getElementById('btnAdvancePreseason').onclick = () => this.confirmBeforeAdvance(() => { FGM.Career.quickSimWeek(); this.refreshHeaderAndTopBar(); this.renderOverview(); });
       } else {
@@ -235,7 +243,7 @@ FGM.UI = FGM.UI || {};
           const qLbl = slot?.comp === 'CL_Q2' ? FGM.L('clQ2Short') : (slot?.comp === 'CL_Q3' ? FGM.L('clQ3Short') : (slot?.comp === 'UEFA_Q' ? FGM.L('uefaQShort') : (isCup ? (cupObj?.name || FGM.L('domCupWord')) : FGM.L('euroCupWord'))));
           box.innerHTML = `<div class="stage-label">${isCup ? '🏆 ' : '🌍 '}${qLbl} • ${dateStr}</div>
             <p style="color:var(--silver);font-size:0.85rem;">${FGM.L('noMatchThisWeek')}</p>
-            <button id="btnSimEmptyWeek" class="primary" style="width:100%;">${FGM.L('btnAdvanceWeek')}</button>${quickFixBtnHtml}`;
+            <button id="btnSimEmptyWeek" class="primary" style="width:100%;">${FGM.L('btnAdvanceWeek')}</button>${quickFixBtnHtml}${rotateBtnHtml}`;
           document.getElementById('btnSimEmptyWeek').onclick = () => this.confirmBeforeAdvance(() => { FGM.Career.quickSimWeek(); this.refreshHeaderAndTopBar(); this.renderOverview(); });
         } else {
           const home = s.clubs[next.homeId], away = s.clubs[next.awayId];
@@ -266,6 +274,20 @@ FGM.UI = FGM.UI || {};
           const res = FGM.Career.quickFixLineup();
           FGM.Utils.showToast(FGM.L('toastXiFixed'), res.logs.join(', ') || FGM.L('updatedWord'));
           this.refreshHeaderAndTopBar(); this.renderOverview();
+        };
+      }
+	  
+	  const rotBtn = document.getElementById('btnRotateTiredXI');
+      if (rotBtn) {
+        rotBtn.onclick = () => {
+          const res = FGM.Career.rotateTiredLineup(68);
+          if (res.rotated > 0) {
+            FGM.Utils.showToast(FGM.L('toastRotatedXI'), res.logs.join(', '));
+          } else {
+            FGM.Utils.showToast(FGM.L('toastNoFitSubTitle'), FGM.L('toastNoFitSubDesc'));
+          }
+          this.refreshHeaderAndTopBar();
+          this.renderOverview();
         };
       }
 
@@ -503,7 +525,10 @@ FGM.UI = FGM.UI || {};
             let conHtml = `<strong style="color:${yrs <= 1 ? '#fca5a5' : '#86efac'};">${yrs} ${FGM.L('yearsWord')}</strong>`;
             if (p.retiringEndOfSeason) conHtml = `<span class="status-badge status-inj">${FGM.L('retiringBadge')}</span>`;
             else if (p.preContractClubId) conHtml += ` <span class="status-badge status-bosman">📝 ${s.clubs[p.preContractClubId]?.short}</span>`;
-            else if (p.loanFromClubId) conHtml = `<span class="status-badge tier-starter">${FGM.L('loanTag')} (%${p.loanWagePct ?? 100})</span>`;
+            else if (p.loanFromClubId) {
+              const lp = s.clubs[p.loanFromClubId] ? ` (${s.clubs[p.loanFromClubId].short})` : '';
+              conHtml = `<span class="status-badge status-bosman">🤝 ${FGM.L('loanTag')}${lp} (%${p.loanWagePct ?? 100})</span>`;
+            }
             if (p.wantsRaise) conHtml += ` <span class="status-badge status-ban">${FGM.L('wantsRaiseBadge')}</span>`;
 
             let actHtml = `<span style="color:var(--muted);font-size:0.72rem;">-</span>`;
@@ -604,16 +629,66 @@ FGM.UI = FGM.UI || {};
     },
 
     renderLeaguesTab() {
-      const s = FGM.Career.state, sel = document.getElementById('viewLeagueSelect');
-      const allLeagues = FGM.Career.getAllViewableLeagues(s);
-      const prevVal = sel.value;
-      if (sel.options.length !== allLeagues.length) {
-        sel.innerHTML = allLeagues.map(l => `<option value="${l.id}">${FGM.T(l.name)}</option>`).join('');
-        const activeDefault = FGM.Career.getClubActiveLeagueId(FGM.Career.getUserClub());
-        sel.value = (prevVal && allLeagues.some(l => l.id === prevVal)) ? prevVal : activeDefault;
-        sel.onchange = () => this.renderLeaguesTab();
+      const s = FGM.Career.state;
+      const sel = document.getElementById('viewLeagueSelect');
+      const gSel = document.getElementById('viewLeagueGroupSelect');
+
+      // Ülke & Kademe bazlı tek ana başlık listesi oluştur
+      const tierEntries = [];
+      FGM.Registry.getCountries().forEach(c => {
+        FGM.Registry.getTierGroupsByCountry(c.id).forEach(tb => {
+          tierEntries.push({ key: `${c.id}::${tb.tier}`, country: c, tb });
+        });
+      });
+
+      const sig = tierEntries.map(e => e.key).join('|');
+      if (sel.dataset.sig !== sig) {
+        sel.dataset.sig = sig;
+        const byCountry = {};
+        tierEntries.forEach(e => { (byCountry[e.country.id] = byCountry[e.country.id] || []).push(e); });
+        sel.innerHTML = Object.values(byCountry).map(arr => {
+          const c = arr[0].country;
+          const opts = arr.map(e => `<option value="${e.key}">${e.tb.parentName}${e.tb.isMulti ? ` (${e.tb.leagues.length} ${FGM.L('groupsWord')})` : ''}</option>`).join('');
+          return `<optgroup label="${FGM.T(c.name)}">${opts}</optgroup>`;
+        }).join('');
+
+        const uActive = FGM.Career.getClubActiveLeagueId(FGM.Career.getUserClub());
+        const uMeta = FGM.Career.getLeagueMeta(uActive) || FGM.Registry.getLeague(FGM.Career.getUserClub().leagueId);
+        if (uMeta) sel.value = `${uMeta.countryId}::${uMeta.tier}`;
+        sel.onchange = () => { gSel.value = ''; this.renderLeaguesTab(); };
       }
-      const lid = sel.value, box = document.getElementById('leagueViewContent');
+
+      const [cid, tStr] = (sel.value || '').split('::');
+      const tier = Number(tStr);
+      const entry = tierEntries.find(e => e.country.id === cid && e.tb.tier === tier) || tierEntries[0];
+      const tb = entry.tb;
+
+      const splitSt = s.splitTiers?.[`${cid}_T${tier}`];
+      const hasPromo = !!(splitSt && splitSt.phase === 2 && s.virtualLeagues?.[splitSt.promoId]);
+
+      let lid = tb.leagues[0].id;
+      if (tb.isMulti || hasPromo) {
+        const gOpts = [];
+        if (hasPromo) gOpts.push({ id: splitSt.promoId, label: `🏆 ${FGM.L('promoGroupWord')}` });
+        tb.leagues.forEach(l => gOpts.push({ id: l.id, label: FGM.Registry.getGroupLabel(l, tb.parentName) }));
+
+        const gSig = gOpts.map(o => o.id).join('|');
+        const prevG = gSel.value;
+        if (gSel.dataset.sig !== gSig) {
+          gSel.dataset.sig = gSig;
+          gSel.innerHTML = gOpts.map(o => `<option value="${o.id}">${o.label}</option>`).join('');
+          const uActive = FGM.Career.getClubActiveLeagueId(FGM.Career.getUserClub());
+          gSel.value = gOpts.some(o => o.id === prevG) ? prevG : (gOpts.some(o => o.id === uActive) ? uActive : gOpts[0].id);
+          gSel.onchange = () => this.renderLeaguesTab();
+        }
+        gSel.classList.remove('hidden');
+        lid = gSel.value || gOpts[0].id;
+      } else {
+        gSel.classList.add('hidden');
+        gSel.dataset.sig = '';
+      }
+
+      const box = document.getElementById('leagueViewContent');
       if (this.leagueTab === 'table') {
         box.innerHTML = this.buildStandingsTableHtml(lid, false);
       } else if (this.leagueTab === 'stats') {

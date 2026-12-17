@@ -704,6 +704,14 @@
     redCardCount: '🟥 {n} Kırmızı Kart',
 
     seasonEndTitle: 'Sezon Sonu Raporu',
-    startNextSeason: 'Yeni Sezona Başla ➡️'
+    startNextSeason: 'Yeni Sezona Başla ➡️',
+	groupLbl: 'Grup',
+    groupsWord: 'Grup',
+    promoGroupWord: 'Yükselme Ligi',
+	 tiredXiWarn: '⚠️ İlk 11\'de kondisyonu düşük {n} oyuncu var (En düşük: %{min}). Sakatlık riski yüksek!',
+    btnRotateTiredXI: '🔋 Yorgunları Dinlendir (Rotasyon)',
+    toastRotatedXI: '🔋 Kadro Rotasyonu Yapıldı',
+    toastNoFitSubTitle: 'Uygun Yedek Bulunamadı',
+    toastNoFitSubDesc: 'Kulübede kondisyonu daha yüksek uygun bir yedek yok.',
   });
 })(window.FGM);

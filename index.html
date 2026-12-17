@@ -80,6 +80,10 @@
           <div class="filter-label" id="lblSelectLeague" data-i18n="selLeague">Lig</div>
           <div id="selectLeagueTabs" class="pill-tabs"></div>
         </div>
+        <div id="selectGroupWrap" class="hidden" style="width:100%;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">
+          <div class="filter-label" id="lblSelectGroup" data-i18n="groupLbl">Grup</div>
+          <div id="selectGroupTabs" class="pill-tabs"></div>
+        </div>
       </div>
 
       <div id="selectClubsGrid" class="clubs-select-grid"></div>
@@ -213,6 +217,7 @@
         <div class="card">
           <div class="league-select-row">
             <select id="viewLeagueSelect"></select>
+			 <select id="viewLeagueGroupSelect" class="hidden"></select>
             <div class="pill-tabs" id="leagueSubTabs">
               <button class="tab-btn active" data-ltab="table" id="lTabTable" data-i18n="lTable">Puan Durumu</button>
               <button class="tab-btn" data-ltab="stats" id="lTabStats" data-i18n="lStats">📊 Lig İstatistikleri</button>
@@ -370,6 +375,7 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- CORE & DİL MODÜLLERİ -->
+  <script src="guidebook.js"></script>
   <script defer src="js/core/registry.js"></script>
   <script defer src="js/core/i18n.js"></script>
   <script defer src="data/lang_tr.js"></script>

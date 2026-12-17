@@ -1,4 +1,4 @@
-﻿(function (FGM) {
+(function (FGM) {
   const P = (name, pos, age, ovr, pot, wage, val, loan, rep, wrep) => ({ name, pos, age, ovr, pot: pot||ovr, wage: wage||0, val: val||0, loan: loan||0, rep: rep||45, wrep: wrep||40 });
 
   FGM.Registry.registerCountry({
@@ -73,7 +73,7 @@
         ] },
       { id: 'CRO_TSK', short: 'TSK', name: 'TŠK Topolovac', stadium: 'Park Grofova', reputation: 57, budget: 1.4, kit1: ['#1d4ed8', '#ffffff'], kit2: ['#ffffff', '#1d4ed8'], pattern: 'plain',
         players: [
-          P('Ivo Simunic','KL',30,63,67,0,0,0,70,64),P('Lehki','KL',21,60,76,0,0,0,43,37),P('Mathias Stene Aasvestad','KL',19,58,73,0,0,0,51,37),P('Josip Spanjic','DEF',35,62,75,0,0,0,52,43),P('Alexander Brandic','DEF',29,61,74,1200,0,0,73,59),P('Goran Juric','DEF',38,60,79,0,0,0,59,37),P('Alp Dalkilic','DEF',29,60,69,0,0,0,57,37),P('Lucano Zgrablic','DEF',33,60,76,0,0,0,57,37),P('Zoran Tomcic','DEF',31,60,73,0,0,0,66,48),P('Marijan Budimir','DEF',20,60,75,0,0,0,72,37),P('Josko Bilic','DEF',26,60,72,0,0,0,60,60),P('Kresimir Marusic','OS',31,63,71,0,0,0,62,43),P('Damir Buric','OS',37,63,74,0,0,0,69,52),P('Robert Vladislavic','OS',30,62,63,0,0,0,40,37),P('Sinisa Koncalovic','OS',32,62,76,0,0,0,58,46),P('Zvonko Konosic','OS',26,62,78,0,0,0,52,37),P('Ivica Osibov','OS',25,62,68,0,0,0,56,37),P('Tvrtko Topic','OS',22,62,64,0,0,0,48,37),P('Spisic','OS',21,62,77,0,0,0,43,37),P('Bozenko Lesina','OS',21,62,69,0,0,0,48,37),P('Kristijan Pekica','FV',25,63,64,0,0,0,50,37),P('Stipan Jakic','FV',23,62,74,0,0,0,60,48),P('Alen Antunovic','FV',29,62,74,0,0,0,51,37),P('Ahmet Brković','FV',26,60,74,600,0,0,66,43),P('Milan Golic','FV',23,60,77,0,0,0,47,54),P('Mile Bule','FV',25,59,77,0,0,0,77,45)
+          P('Ivo Simunic','KL',30,63,67,0,0,0,70,64),P('Lehki','KL',21,60,76,0,0,0,43,37),P('Mathias Stene Aasvestad','KL',19,58,73,0,0,0,51,37),P('Josip Spanjic','DEF',35,62,75,0,0,0,52,43),P('Alexander Brandic','DEF',29,61,74,1200,0,0,73,59),P('Goran Juric','DEF',38,60,79,0,0,0,59,37),P('Alp Dalkılıç','DEF',29,60,69,0,0,0,57,37),P('Lucano Zgrablic','DEF',33,60,76,0,0,0,57,37),P('Zoran Tomcic','DEF',31,60,73,0,0,0,66,48),P('Marijan Budimir','DEF',20,60,75,0,0,0,72,37),P('Josko Bilic','DEF',26,60,72,0,0,0,60,60),P('Kresimir Marusic','OS',31,63,71,0,0,0,62,43),P('Damir Buric','OS',37,63,74,0,0,0,69,52),P('Robert Vladislavic','OS',30,62,63,0,0,0,40,37),P('Sinisa Koncalovic','OS',32,62,76,0,0,0,58,46),P('Zvonko Konosic','OS',26,62,78,0,0,0,52,37),P('Ivica Osibov','OS',25,62,68,0,0,0,56,37),P('Tvrtko Topic','OS',22,62,64,0,0,0,48,37),P('Spisic','OS',21,62,77,0,0,0,43,37),P('Bozenko Lesina','OS',21,62,69,0,0,0,48,37),P('Kristijan Pekica','FV',25,63,64,0,0,0,50,37),P('Stipan Jakic','FV',23,62,74,0,0,0,60,48),P('Alen Antunovic','FV',29,62,74,0,0,0,51,37),P('Ahmet Brković','FV',26,60,74,600,0,0,66,43),P('Milan Golic','FV',23,60,77,0,0,0,47,54),P('Mile Bule','FV',25,59,77,0,0,0,77,45)
         ] }
     ]
   });

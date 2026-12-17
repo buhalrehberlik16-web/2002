@@ -50,20 +50,53 @@ FGM.UI = FGM.UI || {};
         };
       });
 
-      const leagues = this.countryId ? FGM.Registry.getLeaguesByCountry(this.countryId) : [];
+      const tierBuckets = this.countryId ? FGM.Registry.getTierGroupsByCountry(this.countryId) : [];
+      const curLeague = FGM.Registry.getLeague(this.leagueId);
+      const activeTier = curLeague ? curLeague.tier : (tierBuckets[0]?.tier ?? 1);
+      const activeBucket = tierBuckets.find(tb => tb.tier === activeTier) || tierBuckets[0] || null;
+      if (activeBucket && !activeBucket.leagues.some(l => l.id === this.leagueId)) {
+        this.leagueId = activeBucket.leagues[0].id;
+      }
+
       const lTabs = document.getElementById('selectLeagueTabs');
-      lTabs.innerHTML = leagues.map(l => `
-        <button class="tab-btn ${l.id === this.leagueId ? 'active' : ''}" data-lid="${l.id}">
-          ${FGM.T(l.name)} (${FGM.L('tierWord')} ${l.tier})
-        </button>
-      `).join('');
+      lTabs.innerHTML = tierBuckets.map(tb => {
+        const isActive = activeBucket && tb.tier === activeBucket.tier;
+        const suffix = tb.isMulti ? ` (${FGM.L('tierWord')} ${tb.tier} • ${tb.leagues.length} ${FGM.L('groupsWord')}) ▾` : ` (${FGM.L('tierWord')} ${tb.tier})`;
+        return `<button class="tab-btn ${isActive ? 'active' : ''}" data-tier="${tb.tier}">${tb.parentName}${suffix}</button>`;
+      }).join('');
+
       lTabs.querySelectorAll('button').forEach(b => {
         b.onclick = () => {
-          this.leagueId = b.dataset.lid;
-          this.selectedClubId = null;
+          const t = Number(b.dataset.tier);
+          const tb = tierBuckets.find(x => x.tier === t);
+          if (!tb || !tb.leagues.length) return;
+          if (!tb.leagues.some(l => l.id === this.leagueId)) {
+            this.leagueId = tb.leagues[0].id;
+            this.selectedClubId = null;
+          }
           this.render();
         };
       });
+
+      const gWrap = document.getElementById('selectGroupWrap');
+      const gTabs = document.getElementById('selectGroupTabs');
+      if (activeBucket && activeBucket.isMulti) {
+        gWrap.classList.remove('hidden');
+        gTabs.innerHTML = activeBucket.leagues.map(l => {
+          const gLbl = FGM.Registry.getGroupLabel(l, activeBucket.parentName);
+          return `<button class="tab-btn ${l.id === this.leagueId ? 'active' : ''}" data-lid="${l.id}">${gLbl}</button>`;
+        }).join('');
+        gTabs.querySelectorAll('button').forEach(b => {
+          b.onclick = () => {
+            this.leagueId = b.dataset.lid;
+            this.selectedClubId = null;
+            this.render();
+          };
+        });
+      } else {
+        gWrap.classList.add('hidden');
+        gTabs.innerHTML = '';
+      }
 
       const league = FGM.Registry.getLeague(this.leagueId);
       const grid = document.getElementById('selectClubsGrid');

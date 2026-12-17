@@ -196,6 +196,14 @@ window.FGM = window.FGM || {};
       this.bannedPlayerIds = []; this.yellowPlayerIds = []; this.matchYellowIds = [];
       this.aiRedCards = 0; this.aiYellowCount = 0; this.aiHoldTimer = 0; this.aiHoldCooldown = 0;
       this.aiBannedPlayerIds = []; this.aiYellowPlayerIds = []; this.aiMatchYellowIds = [];
+	  
+	  const uLg = FGM.Career.getLeagueMeta(FGM.Career.getClubActiveLeagueId(this.userClub)) || FGM.Registry.getLeague(this.userClub.leagueId);
+      const oLg = FGM.Career.getLeagueMeta(FGM.Career.getClubActiveLeagueId(this.oppClub)) || FGM.Registry.getLeague(this.oppClub.leagueId);
+      const uTier = Math.max(1, uLg?.tier || 1);
+      const oTier = Math.max(1, oLg?.tier || 1);
+
+      this.holdLimit = +(1.9 + (uTier - 1) * 0.15).toFixed(2);
+      this.aiHoldLimit = +(2.2 + (oTier - 1) * 0.15).toFixed(2);
 
       this.pScore = 0; this.aScore = 0; this.period = 'NORMAL'; this.clockElapsed = 0; this.lastRenderedLiveMin = -1;
       this.metrics = { postHits: 0, userScorers: [], oppScorers: [] };

@@ -138,10 +138,14 @@ FGM.UI = FGM.UI || {};
           const healthHtml = `${healthBadge} <small style="color:${fitTxtCol};font-weight:800;">| ${FGM.L('fitnessWord')}:${fit}/100</small>`;
 
           const yrs = p.contractYears || 1;
+          const loanParent = p.loanFromClubId && s.clubs[p.loanFromClubId] ? s.clubs[p.loanFromClubId].short : '';
+          const contractBadge = p.loanFromClubId
+            ? `<span class="status-badge status-bosman">🤝 ${FGM.L('loanTag')}${loanParent ? ` (${loanParent})` : ''}</span>`
+            : (p.retiringEndOfSeason ? FGM.L('retiringShort') : `${yrs}${FGM.L('yrShort')}`);
           return `<tr class="${this.selectedBenchPid === p.id ? 'selected-row' : ''}" data-pid="${p.id}" style="cursor:pointer;">
             <td><strong>${p.name}</strong></td><td>${p.pos}</td><td>${p.age}</td><td><strong style="color:var(--gold);">${p.ovr}</strong></td>
             <td><span class="tier-tag tier-${tier}">${tierLbl}</span></td><td>${stHtml}</td>
-            <td style="color:${yrs <= 1 && !p.retiringEndOfSeason ? '#fca5a5' : 'var(--silver)'};font-weight:800;">${p.retiringEndOfSeason ? FGM.L('retiringShort') : yrs + FGM.L('yrShort')}</td>
+            <td style="color:${yrs <= 1 && !p.retiringEndOfSeason && !p.loanFromClubId ? '#fca5a5' : 'var(--silver)'};font-weight:800;">${contractBadge}</td>
             <td>${healthHtml}</td><td style="color:var(--gold);"><strong>${fmtMoney(val)}</strong></td><td>${fmtWage(p.wage)}</td></tr>`;
         }).join('');
         document.getElementById('squadTableWrap').innerHTML = `<table><thead><tr><th>${FGM.L('tblPlayer')}</th><th>${FGM.L('tblPos')}</th><th>${FGM.L('tblAge')}</th><th>${FGM.L('tblOvr')}</th><th>${FGM.L('tblTier')}</th><th>${FGM.L('colStatus')}</th><th>${FGM.L('colContract')}</th><th>${FGM.L('colHealthFitness')}</th><th>${FGM.L('tblVal')}</th><th>${FGM.L('tblWage')}</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;

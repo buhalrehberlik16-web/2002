@@ -37,6 +37,46 @@ window.FGM = window.FGM || {};
         return cA - cB || a.tier - b.tier;
       });
     },
+
+    getTierGroupsByCountry(countryId) {
+      const listAll = this.getLeaguesByCountry(countryId);
+      const byTier = {};
+      listAll.forEach(l => { (byTier[l.tier] = byTier[l.tier] || []).push(l); });
+      return Object.keys(byTier).map(Number).sort((a, b) => a - b).map(tier => {
+        const list = byTier[tier];
+        let parentName = '';
+        if (list.length === 1) {
+          parentName = FGM.T(list[0].name);
+        } else if (list[0].splitPromoName) {
+          parentName = FGM.T(list[0].splitPromoName);
+        } else {
+          const names = list.map(l => FGM.T(l.name));
+          if (names.every(n => n.includes(' — '))) {
+            parentName = names[0].split(' — ')[0].trim();
+          } else {
+            const w0 = names[0].split(/\s+/);
+            const common = [];
+            for (let i = 0; i < w0.length; i++) {
+              if (names.every(n => n.split(/\s+/)[i] === w0[i])) common.push(w0[i]);
+              else break;
+            }
+            parentName = common.length ? common.join(' ') : `${FGM.T(countries[countryId]?.name)} ${FGM.L('tierWord')} ${tier}`;
+          }
+        }
+        const totalClubs = list.reduce((s, l) => s + (l.clubs ? l.clubs.length : 0), 0);
+        return { tier, parentName, isMulti: list.length > 1, leagues: list, totalClubs };
+      });
+    },
+
+    getGroupLabel(league, parentName = '') {
+      const full = FGM.T(league.name);
+      if (full.includes(' — ')) return full.split(' — ').slice(1).join(' — ').trim();
+      if (parentName && full.startsWith(parentName) && full.length > parentName.length) {
+        return full.slice(parentName.length).replace(/^[\s\-–—:]+/, '').trim();
+      }
+      return full;
+    },
+
     getLeague(id) { return leagues[id] || null; },
     getEuroPool() { return euroTempPool; }
   };

@@ -222,6 +222,7 @@ window.FGM = window.FGM || {};
     },
 
     calcClubSellFeeChance(buyerClub, sellerClub, player, offerM, state) {
+	  if (player.loanFromClubId) return { chance: 0, flatReject: true, reason: FGM.L('errAlreadyLoaned') };
       if (sellerClub.roster.length <= this.MIN_SQUAD) return { chance: 0, flatReject: true, reason: FGM.L('errMinSquadSell', { club: sellerClub.name, min: this.MIN_SQUAD }) };
       if (buyerClub.budget < offerM) return { chance: 0, flatReject: true, reason: FGM.L('errBudgetInsufficient') };
       const repCheck = this.checkPlayerAcceptance(buyerClub, sellerClub, player, state, false);

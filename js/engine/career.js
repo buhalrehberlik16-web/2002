@@ -65,6 +65,7 @@ function compactStateForSave(st) {
       if (p.baseMarketVal) ex.bv = p.baseMarketVal;
       if (p.rep && p.rep !== 45) ex.rp = p.rep;
       if (p.worldRep && p.worldRep !== 40) ex.wrp = p.worldRep;
+	  if (p.extAwaySeasons) ex.exa = p.extAwaySeasons;
       const arr = [p.name, p.pos, p.age, p.ovr, p.wage, p.contractYears || 0];
       if (Object.keys(ex).length) arr.push(ex);
       cPlayers[pid] = arr;
@@ -107,7 +108,8 @@ function compactStateForSave(st) {
           wantsTransfer: !!ex.wt, renewFailCount: ex.rf || 0, listedFor: ex.ls || null,
           negPending: ex.np || null, clubNegPending: ex.cnp || null, clubNegAgreed: ex.cna || null,
           fitness: ex.ft !== undefined ? ex.ft : 100,
-          wantsRaise: !!ex.wr, raiseWeeks: ex.rw || 0
+          wantsRaise: !!ex.wr, raiseWeeks: ex.rw || 0,
+		  extAwaySeasons: ex.exa || 0,
         };
       } else {
         p = rawP;
@@ -713,6 +715,7 @@ function compactStateForSave(st) {
             c.reputation = clamp(c.reputation - (c.reputation >= 78 ? 4 : 2), 40, 97);
           }
           (rawClub.players || []).forEach((rp, idx) => {
+            const isInitLoan = typeof rp.loan === 'string' && !!rp.loan;
             const pid = `${c.id}_p${idx + 1}`, maxInitYrs = rp.age >= 33 ? 2 : 4;
             clubNames.add(String(rp.name || '').toLowerCase());
             const p = {
@@ -729,7 +732,7 @@ function compactStateForSave(st) {
               injuredWeeks: 0, injuryType: '', injurySeverity: '', banMatches: 0,
               seasonGoals: 0, seasonAssists: 0, seasonCleanSheets: 0, seasonApps: 0, prevSeasonApps: 15,
               seasonYellows: 0, seasonReds: 0, leagueYellowAccum: 0,
-              contractYears: 1 + Math.floor(Math.random() * maxInitYrs), retiringEndOfSeason: false,
+              contractYears: isInitLoan ? (2 + Math.floor(Math.random() * 2)) : (1 + Math.floor(Math.random() * maxInitYrs)), retiringEndOfSeason: false,
               negotiateLockUntilWeek: 0, wageDemandMult: 1.0, preContractClubId: null, isRegen: false, regenTargetOvr: 0, regenSeasonsLeft: 0
             };
             p.wage = rp.wage > 0 ? +Math.max(0.01, (rp.wage * 26) / 1000000).toFixed(2) : FGM.Rating.calcPeriodWage(p);
@@ -898,6 +901,48 @@ function compactStateForSave(st) {
       if (logs.length) this.save();
       return { fixed: logs.length, logs };
     },
+	   rotateTiredLineup(threshold = 68) {
+      const s = this.state, club = this.getUserClub();
+      if (!club || !club.lineup) return { rotated: 0, logs: [] };
+      const slots = FGM.Rating.FORMATION_442, used = new Set(club.lineup), logs = [];
+      const squad = FGM.Rating.getClubPlayers(club, s.players);
+
+      club.lineup.forEach((pid, idx) => {
+        const cur = s.players[pid];
+        const curFit = cur && cur.fitness !== undefined ? cur.fitness : 100;
+        if (!cur || !FGM.Rating.isPlayerAvailable(cur) || curFit >= threshold) return;
+
+        const slotPos = slots[idx];
+        const cands = squad.filter(c => {
+          if (used.has(c.id) || !FGM.Rating.isPlayerAvailable(c)) return false;
+          const cFit = c.fitness !== undefined ? c.fitness : 100;
+          if (cFit < Math.max(75, curFit + 12)) return false;
+          if (slotPos === 'KL') return c.pos === 'KL';
+          return c.pos !== 'KL';
+        });
+        if (!cands.length) return;
+
+        cands.sort((a, b) =>
+          ((b.pos === slotPos ? 1 : 0) - (a.pos === slotPos ? 1 : 0)) ||
+          (FGM.Rating.getEffectiveOvr(b, slotPos) - FGM.Rating.getEffectiveOvr(a, slotPos)) ||
+          ((b.fitness ?? 100) - (a.fitness ?? 100))
+        );
+
+        const rep = cands[0];
+        used.delete(pid);
+        used.add(rep.id);
+        club.lineup[idx] = rep.id;
+        logs.push(`${cur.name} (%${Math.round(curFit)}) → ${rep.name} (%${Math.round(rep.fitness ?? 100)})`);
+      });
+
+      if (!club.captainId || !club.lineup.includes(club.captainId)) {
+        const capCand = club.lineup.map(id => s.players[id]).filter(Boolean).sort((a, b) => (b.ovr + b.age * 0.25) - (a.ovr + a.age * 0.25))[0];
+        if (capCand) club.captainId = capCand.id;
+      }
+      if (logs.length) this.save();
+      return { rotated: logs.length, logs };
+    },
+	
 
     getUserClub() { return this.state ? this.state.clubs[this.state.userClubId] : null; },
     isUserInDebt() { const c = this.getUserClub(); return c ? c.budget < 0 : false; },
@@ -1902,10 +1947,23 @@ function compactStateForSave(st) {
       }
 
       Object.values(s.players).forEach(p => {
-        if (p.loanFromClubId && s.clubs[p.loanFromClubId]) {
+        if (p.loanFromClubId) {
           const curClub = s.clubs[p.clubId], parent = s.clubs[p.loanFromClubId];
-          if (curClub) { curClub.roster = curClub.roster.filter(id => id !== p.id); curClub.lineup = (curClub.lineup || []).filter(id => id !== p.id); }
-          parent.roster.push(p.id); p.clubId = parent.id; p.loanFromClubId = null; p.loanWagePct = null;
+          if (curClub) {
+            curClub.roster = curClub.roster.filter(id => id !== p.id);
+            curClub.lineup = (curClub.lineup || []).filter(id => id !== p.id);
+          }
+          if (parent) {
+            parent.roster.push(p.id);
+            p.clubId = parent.id;
+          } else {
+            // Asıl kulübü oyunda yoksa ('EXT'): 1 sezon dış ligde oynayıp sonraki sezon serbeste düşecek
+            p.clubId = null;
+            p.extAwaySeasons = 1;
+            if (s.watchlist) s.watchlist = s.watchlist.filter(id => id !== p.id);
+          }
+          p.loanFromClubId = null;
+          p.loanWagePct = null;
         }
       });
 
@@ -1915,6 +1973,33 @@ function compactStateForSave(st) {
         const oldOvr = p.ovr, g = p.seasonGoals || 0, a = p.seasonAssists || 0, cs = p.seasonCleanSheets || 0, apps = p.seasonApps || 0;
 
         if (!p.clubId) {
+          // Dış kulüpte 1 sezon geçiren ('EXT') kiralık oyuncu: 34 maç oynamış gibi gelişir ve serbeste düşer
+          if ((p.extAwaySeasons || 0) > 0) {
+            p.extAwaySeasons -= 1;
+            const extStrong = p.age <= 27;
+            if (p.age <= 27) {
+              const potMax = Math.max(p.ovr, p.pot || p.peakOvr || p.ovr);
+              const room = potMax - p.ovr;
+              let delta = room > 0 ? (Math.random() < (p.age <= 23 ? 0.85 : 0.60) ? 1 : 0) : 0;
+              if (room >= 5 && extStrong) delta = Math.min(room, delta + 1);
+              p.ovr = clamp(p.ovr + delta, 48, 95);
+              if (p.ovr > (p.peakOvr || 0)) p.peakOvr = p.ovr;
+            } else if (p.age <= 31) {
+              if (Math.random() < 0.35) p.ovr = clamp(p.ovr + 1, 48, 95);
+            } else {
+              const drop = p.age >= 35 ? 2 : (p.age >= 33 ? 1 : (Math.random() < 0.5 ? 1 : 0));
+              p.ovr = clamp(p.ovr - drop, 45, 95);
+            }
+            p.wage = FGM.Rating.calcPeriodWage(p);
+            if (p.extAwaySeasons === 0) {
+              p.contractYears = 0;
+              s.freeAgents.push(p.id);
+              report.expiredToFree.push(p.name);
+            }
+            return;
+          }
+
+          // Normal serbest oyuncular
           let decay = p.age >= 32 ? (1 + (Math.random() < 0.65 ? 1 : 0)) : (p.age >= 26 ? 1 : (Math.random() < 0.45 ? 1 : 0));
           p.ovr = clamp(p.ovr - decay, 42, 95); p.wage = FGM.Rating.calcPeriodWage(p);
           if (p.age >= 38 && Math.random() < 0.7) { s.freeAgents = s.freeAgents.filter(id => id !== p.id); delete s.players[p.id]; }

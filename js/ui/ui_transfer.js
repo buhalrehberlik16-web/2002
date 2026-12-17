@@ -16,7 +16,12 @@ FGM.UI = FGM.UI || {};
 
     populateLeagueFilter() {
       const sel = document.getElementById('trFilterLeague'), prev = sel.value || 'ALL';
-      sel.innerHTML = `<option value="ALL">${FGM.L('allLeagues')}</option>` + FGM.Registry.getAllLeagues().map(l => `<option value="${l.id}">${FGM.T(l.name)}</option>`).join('');
+      const groupsHtml = FGM.Registry.getCountries().map(c => {
+        const ls = FGM.Registry.getLeaguesByCountry(c.id);
+        if (!ls.length) return '';
+        return `<optgroup label="${FGM.T(c.name)}">${ls.map(l => `<option value="${l.id}">${FGM.T(l.name)}</option>`).join('')}</optgroup>`;
+      }).join('');
+      sel.innerHTML = `<option value="ALL">${FGM.L('allLeagues')}</option>` + groupsHtml;
       sel.value = prev;
     },
 
@@ -234,7 +239,11 @@ FGM.UI = FGM.UI || {};
           const expWage = FGM.Rating.getExpectedWage(p, wMode, userClub);
 
           let contractStr = p.clubId ? `${p.contractYears || 1}${FGM.L('yrShort')}` : `<span class="status-badge status-regen">${FGM.L('freeWord')}</span>`;
-          if (p.retiringEndOfSeason) contractStr = FGM.L('retiringBadge');
+          if (p.loanFromClubId) {
+            const lp = s.clubs[p.loanFromClubId] ? ` (${s.clubs[p.loanFromClubId].short})` : '';
+            contractStr = `<span class="status-badge status-bosman">🤝 ${FGM.L('loanTag')}${lp}</span>`;
+          }
+          else if (p.retiringEndOfSeason) contractStr = FGM.L('retiringBadge');
           else if (isMyBosman) contractStr = `<span class="status-badge status-regen">✅ ${bosmanJoinDate}</span>`;
           else if (p.preContractClubId) contractStr = `<span class="status-badge status-bosman">📝 ${s.clubs[p.preContractClubId]?.short}</span>`;
           else if (p.clubId && (p.contractYears || 1) <= 1) {
@@ -261,6 +270,7 @@ FGM.UI = FGM.UI || {};
             else if (locked) actionHtml = `<span class="status-badge status-ban">🔒 ${p.negotiateLockUntilWeek - s.week}${FGM.L('wkShort')}</span>`;
             else if (p.retiringEndOfSeason) actionHtml = `<span style="color:#fca5a5;font-size:0.73rem;">${FGM.L('retiringWord')}</span>`;
             else if (!p.clubId) actionHtml = `<button class="success sm-btn" data-act="free" data-pid="${p.id}">${FGM.L('signFreeBtn')}</button>`;
+            else if (p.loanFromClubId) actionHtml = `<span class="status-badge status-bosman">🤝 ${FGM.L('loanTag')}</span>`;
             else if (mode === 'LOAN_LIST' || (mode === 'AFFORDABLE' && affordSub === 'LOAN')) actionHtml = !open ? `<span style="color:var(--muted);font-size:0.74rem;">${FGM.L('winClosed')}</span>` : `<button class="success sm-btn" data-act="negloan" data-pid="${p.id}">${FGM.L('btnLoanOffer')}</button>`;
             else {
               const lockedMin = club && club.roster.length <= FGM.Transfer.MIN_SQUAD;
