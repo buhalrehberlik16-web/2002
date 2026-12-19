@@ -14,11 +14,58 @@ window.FGM = window.FGM || {};
       return 'squad';
     },
 
-    getPositionPenalty(playerPos, slotPos) {
-      if (!slotPos || playerPos === slotPos) return 0;
-      if (playerPos === 'KL' || slotPos === 'KL') return 28;
-      if ((playerPos === 'DEF' && slotPos === 'FV') || (playerPos === 'FV' && slotPos === 'DEF')) return 14;
-      return 6;
+    parsePosParts(posStr) {
+      const raw = String(posStr || 'OS').toUpperCase().trim();
+      if (raw.includes('/')) {
+        const parts = raw.split('/').map(s => s.trim()).filter(Boolean);
+        return { primary: parts[0] || 'OS', secondary: parts[1] || null };
+      }
+      return { primary: raw, secondary: null };
+    },
+	
+	getRoleLabel(status, shortForm = false) {
+      const s = clamp(Number(status) || 0, 0, 7);
+      const prefix = shortForm ? 'roleShort' : 'role';
+      const txt = FGM.L ? FGM.L(`${prefix}${s}`) : '';
+      if (txt && txt !== `${prefix}${s}`) return txt;
+      const fallback = {
+        0: 'Belirtilmemiş',
+        1: 'Vazgeçilmez (Kilit Oyuncu)',
+        2: 'As Takım Oyuncusu',
+        3: 'Rotasyon',
+        4: 'Yedek',
+        5: 'Gelecek Vadeden Genç',
+        6: 'İyi Genç Oyuncu',
+        7: 'Kulüpte İstenmiyor (Gereksiz)'
+      };
+      return fallback[s] || fallback[0];
+    },
+
+    getPositionPenalty(playerPosOrObj, slotPos) {
+      if (!slotPos) return 0;
+      const isObj = (playerPosOrObj && typeof playerPosOrObj === 'object');
+      const posStr = isObj ? playerPosOrObj.pos : playerPosOrObj;
+      const rawSecPen = (isObj && playerPosOrObj.secPen !== undefined && playerPosOrObj.secPen !== null)
+        ? Math.abs(Number(playerPosOrObj.secPen))
+        : null;
+
+      const { primary: p1, secondary: p2 } = this.parsePosParts(posStr);
+
+      if (p1 === slotPos) return 0;
+
+      // İkincil mevki eşleşmesi (Örn: DEF/OS oyuncusu OS slotunda)
+      if (p2 && p2 === slotPos) {
+        if (rawSecPen !== null && !Number.isNaN(rawSecPen)) {
+          return clamp(rawSecPen, 0, 8);
+        }
+        return 4;
+      }
+
+      if (p1 === 'KL' || slotPos === 'KL') return 28;
+      if ((p1 === 'DEF' && slotPos === 'FV') || (p1 === 'FV' && slotPos === 'DEF')) return 14;
+
+      // Tek mevkili veya ikincil mevkisi uyuşmayan komşu mevki cezası
+      return 8;
     },
 
     getFitnessPenalty(player) {
@@ -31,7 +78,7 @@ window.FGM = window.FGM || {};
 
     getEffectiveOvr(player, slotPos) {
       if (!player) return 40;
-      const pen = this.getPositionPenalty(player.pos, slotPos);
+      const pen = this.getPositionPenalty(player, slotPos);
       const fitPen = this.getFitnessPenalty(player);
       return clamp(player.ovr - pen - fitPen, 30, 99);
     },
@@ -78,8 +125,65 @@ window.FGM = window.FGM || {};
       const ageMult = player.age >= 33 ? 0.85 : (player.age <= 20 ? 0.72 : 1.0);
       return +Math.max(0.01, ovrFactor * ageMult).toFixed(2);
     },
+	
+	getExpectedSquadRole(player, buyerClub = null, mode = 'RENEW') {
+      const st = (FGM.Career && FGM.Career.state) || null;
+      const sellerClub = (st && player.clubId) ? st.clubs[player.clubId] : null;
+      const buyerRep = buyerClub ? (buyerClub.reputation || 65) : 65;
+      const sellerRep = sellerClub ? (sellerClub.reputation || 65) : (player.rep || player.ovr);
 
-    getExpectedWage(player, mode = 'RENEW', buyerClub = null) {
+      const g = Math.max(player.seasonGoals || 0, player.prevSeasonGoals || 0);
+      const a = Math.max(player.seasonAssists || 0, player.prevSeasonAssists || 0);
+      const apps = Math.max(player.seasonApps || 0, player.prevSeasonApps || 0);
+      const isHighPerformer = apps >= 18 || g >= 10 || a >= 8;
+
+      let curStatus = Number(player.status) || 0;
+      if (curStatus === 0 || curStatus === 7) {
+        if (player.age <= 21 && (player.pot || player.ovr) >= buyerRep + 4) return 5;
+        if (player.ovr >= buyerRep + 3 || player.ovr >= 82) return 1;
+        if (player.ovr >= buyerRep - 2) return 2;
+        if (player.ovr >= buyerRep - 7) return 3;
+        return 4;
+      }
+
+      if (mode === 'RENEW') {
+        const inXI = !!(buyerClub && (buyerClub.lineup || []).includes(player.id));
+        // 82+ Kilit Oyuncu ilk 11 oynuyorsa veya iyi performans gösteriyorsa kesinlikle Kilit Oyuncu (1) ister
+        if (curStatus === 1) {
+          if (player.ovr >= 82 && (inXI || isHighPerformer)) return 1;
+          if (player.ovr < buyerRep - 6 && !inXI && !isHighPerformer) return 2;
+          return 1;
+        }
+        // As Takım oyuncusu (2) çok yüksek performans sergilediyse Kilit Oyuncu (1) isteyebilir
+        if (curStatus === 2) {
+          if (player.ovr >= 82 && inXI && (g >= 14 || a >= 10 || apps >= 26)) return 1;
+          if (player.ovr < buyerRep - 8 && !inXI) return 3;
+          return 2;
+        }
+        // Rotasyon (3) oyuncusu ilk 11'in vazgeçilmezi olduysa As Takım (2) ister
+        if (curStatus === 3 && inXI && apps >= 22 && player.ovr >= buyerRep - 3) return 2;
+        return curStatus;
+      }
+
+      // Transfer / Bosman görüşmesi
+      const repDiff = buyerRep - sellerRep;
+      if (repDiff >= 10) {
+        if (curStatus === 1) return (player.ovr >= buyerRep + 2 || player.ovr >= 85) ? 1 : 2;
+        if (curStatus === 2) return (player.ovr >= buyerRep) ? 2 : 3;
+        if (curStatus === 3) return 4;
+      } else if (repDiff >= 5) {
+        if (curStatus === 1 && player.ovr < buyerRep && player.ovr < 83) return 2;
+        if (curStatus === 2 && player.ovr < buyerRep - 3) return 3;
+      } else if (repDiff <= -4) {
+        if (curStatus === 2 && player.ovr >= buyerRep + 2) return 1;
+        if (curStatus === 3 && player.ovr >= buyerRep - 2) return 2;
+        if (curStatus === 4 && player.ovr >= buyerRep - 5) return 3;
+      }
+      return curStatus;
+    },
+
+
+        getExpectedWage(player, mode = 'RENEW', buyerClub = null, offeredStatus = null) {
       const curWage = player.wage || this.calcPeriodWage(player);
       const ovrWage = this.calcPeriodWage(player);
       const base = ovrWage > curWage
@@ -105,8 +209,34 @@ window.FGM = window.FGM || {};
           modeMult = 1.15;
         }
       }
-      return +Math.max(0.01, base * (player.wageDemandMult || 1.0) * perfMult * trophyMult * modeMult).toFixed(2);
+
+      // Son 12 ayına giren (contractYears <= 1) 82+ Kilit Oyuncu ilk 11 oynuyor ve iyi istatistikleri varsa ekstra maaş ister
+      let starLastYearMult = 1.0;
+      if (mode === 'RENEW' && (player.contractYears || 1) <= 1 && (Number(player.status) === 1) && player.ovr >= 82) {
+        const st = (FGM.Career && FGM.Career.state) || null;
+        const club = buyerClub || (st && player.clubId ? st.clubs[player.clubId] : null);
+        const inXI = !!(club && (club.lineup || []).includes(player.id));
+        const prevG = player.prevSeasonGoals || 0, prevA = player.prevSeasonAssists || 0, prevApps = player.prevSeasonApps || 0;
+        const goodStats = (prevApps >= 18 || (player.seasonApps || 0) >= 12 || (g + prevG) >= 10 || (a + prevA) >= 7 || cs >= 8);
+        if (inXI && goodStats) {
+          starLastYearMult = 1.28 + Math.min(0.14, ((g + prevG) * 0.006 + (a + prevA) * 0.008));
+        }
+      }
+
+      let roleWageMult = 1.0;
+      if (offeredStatus !== null && offeredStatus !== undefined && Number(offeredStatus) > 0) {
+        const expRole = this.getExpectedSquadRole(player, buyerClub, mode);
+        const effOffered = (Number(offeredStatus) === 5 || Number(offeredStatus) === 6) ? 3 : Number(offeredStatus);
+        const effExpected = (expRole === 5 || expRole === 6) ? 3 : expRole;
+        const roleDiff = effOffered - effExpected;
+        if (roleDiff > 0) {
+          roleWageMult = 1.0 + Math.min(0.45, roleDiff * 0.14);
+        }
+      }
+
+      return +Math.max(0.01, base * (player.wageDemandMult || 1.0) * perfMult * trophyMult * modeMult * starLastYearMult * roleWageMult).toFixed(2);
     },
+
 
     calcSigningBonus(player, mode = 'FREE') {
       const val = this.calcMarketValue(player);
@@ -143,7 +273,7 @@ window.FGM = window.FGM || {};
       return (club.reputation || 65) + bonus;
     },
 
-    calcContractAcceptanceChance(club, player, targetTotalYears, offeredWage, mode = 'RENEW', offeredBonus = null) {
+        calcContractAcceptanceChance(club, player, targetTotalYears, offeredWage, mode = 'RENEW', offeredBonus = null, offeredStatus = null) {
       const reasons = [];
       if (player.retiringEndOfSeason) {
         return { chance: 0, flatReject: true, reasons: [FGM.L('errRetiringPlayer')] };
@@ -153,18 +283,47 @@ window.FGM = window.FGM || {};
       const effRep = this.getEffectiveClubRep(club, st);
       const buyerRank = (st && FGM.EuroCups && FGM.EuroCups.getCountryRank && club.countryId)
         ? FGM.EuroCups.getCountryRank(club.countryId, st) : 10;
-      const expectedWage = this.getExpectedWage(player, mode, club);
+
+      const expectedRole = this.getExpectedSquadRole(player, club, mode);
+      const chosenRole = (offeredStatus !== null && offeredStatus !== undefined && Number(offeredStatus) > 0)
+        ? Number(offeredStatus)
+        : expectedRole;
+
+      const expectedWage = this.getExpectedWage(player, mode, club, chosenRole);
       const wageRatio = offeredWage / expectedWage;
 
       if (wageRatio < 0.45) {
-        return { chance: 0, flatReject: true, reasons: [FGM.L('errWageTooLow')] };
+        return { chance: 0, flatReject: true, reasons: [FGM.L('errWageTooLow')], expectedRole };
       }
 
       let chance = 64;
       if (mode === 'BOSMAN') chance -= 8;
 
+      // Kadro Rolü (Status) Etkisi
+      if (chosenRole === 7) {
+        return { chance: 0, flatReject: true, reasons: [FGM.L('rolePenaltyLow')], expectedRole };
+      }
+      const normChosen = (chosenRole === 5 || chosenRole === 6) ? (player.age <= 22 ? 2.5 : 3.5) : chosenRole;
+      const normExp = (expectedRole === 5 || expectedRole === 6) ? (player.age <= 22 ? 2.5 : 3.5) : expectedRole;
+      const roleGap = normChosen - normExp; // Negatif = daha iyi rol teklifi, Pozitif = daha düşük rol teklifi
+
+      if (roleGap < -0.2) {
+        // Beklentisinden yüksek rol seçildi (Örn: As Takım bekleyene Vazgeçilmez dendi) -> ikna artar
+        chance += Math.min(20, Math.abs(roleGap) * 11);
+      } else if (roleGap > 0.2) {
+        // Kilit oyuncu (1) statüsündeki 82+ yıldız oyuncu kendi takımında rolünün düşürülmesini kabul etmez
+        if (expectedRole === 1 && player.ovr >= 82 && chosenRole > 1) {
+          return { chance: 0, flatReject: true, reasons: [FGM.L('rolePenaltyLow')], expectedRole };
+        }
+        if (roleGap >= 2.5 && mode !== 'RENEW') {
+          return { chance: 0, flatReject: true, reasons: [FGM.L('rolePenaltyLow')], expectedRole };
+        }
+        chance -= roleGap * 20;
+        reasons.push(FGM.L('rolePenaltyLow'));
+      }
+
       if (wageRatio >= 1.0) {
-        chance += 8 + Math.min(28, (wageRatio - 1.0) * 65);
+        chance += 8 + Math.min(32, (wageRatio - 1.0) * 68);
       } else {
         const deficit = 1.0 - wageRatio;
         chance -= Math.pow(deficit * 10, 1.32) * 3.8;
@@ -220,8 +379,9 @@ window.FGM = window.FGM || {};
       );
       const counterWage = +Math.max(expectedWage * 1.08, offeredWage * 1.12).toFixed(2);
 
-      return { chance: Math.round(clamp(chance, 0, 100)), flatReject, reasons, counterYears, counterWage, counterBonus };
+      return { chance: Math.round(clamp(chance, 0, 100)), flatReject, reasons, counterYears, counterWage, counterBonus, expectedRole };
     },
+
 
     getClubPlayers(club, playersMap) { return (club.roster || []).map(id => playersMap[id]).filter(Boolean); },
     isPlayerAvailable(p) {
@@ -236,7 +396,7 @@ window.FGM = window.FGM || {};
 
       FORMATION_442.forEach((slotPos, idx) => {
         const cands = pool
-          .filter(p => !used.has(p.id) && p.pos === slotPos)
+          .filter(p => !used.has(p.id) && (p.pos === slotPos || this.parsePosParts(p.pos).primary === slotPos))
           .sort((a, b) => (this.isPlayerAvailable(b) ? 1 : 0) - (this.isPlayerAvailable(a) ? 1 : 0) || (this.getEffectiveOvr(b, slotPos) - this.getEffectiveOvr(a, slotPos)));
         if (cands.length) { xi[idx] = cands[0].id; used.add(cands[0].id); }
       });
@@ -341,12 +501,16 @@ window.FGM = window.FGM || {};
       return +total.toFixed(2);
     },
 
-    pickGoalScorer(club, playersMap) {
-      const xi = (club.lineup || []).map(id => playersMap[id]).filter(Boolean);
-      const pool = xi.filter(p => p.pos !== 'KL');
-      const source = pool.length ? pool : this.getClubPlayers(club, playersMap).filter(p => p.pos !== 'KL');
-      if (!source.length) return this.getClubPlayers(club, playersMap)[0] || null;
-      const weights = source.map(p => (p.pos === 'FV' ? 4.5 : (p.pos === 'OS' ? 2.2 : 0.9)) * (0.6 + p.ovr / 100));
+    pickGoalScorer(club, playersMap, excludeIds = null) {
+      const excluded = excludeIds instanceof Set ? excludeIds : new Set(Array.isArray(excludeIds) ? excludeIds : []);
+      const xi = (club.lineup || []).map(id => playersMap[id]).filter(p => p && !excluded.has(p.id));
+      const pool = xi.filter(p => p.pos !== 'KL' && this.parsePosParts(p.pos).primary !== 'KL');
+      const source = pool.length ? pool : this.getClubPlayers(club, playersMap).filter(p => p && !excluded.has(p.id) && p.pos !== 'KL' && this.parsePosParts(p.pos).primary !== 'KL');
+      if (!source.length) return this.getClubPlayers(club, playersMap).find(p => p && !excluded.has(p.id)) || null;
+      const weights = source.map(p => {
+        const prim = this.parsePosParts(p.pos).primary;
+        return (prim === 'FV' ? 4.5 : (prim === 'OS' ? 2.2 : 0.9)) * (0.6 + p.ovr / 100);
+      });
       let r = Math.random() * weights.reduce((a, b) => a + b, 0);
       for (let i = 0; i < source.length; i++) { r -= weights[i]; if (r <= 0) return source[i]; }
       return source[0];

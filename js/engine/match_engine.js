@@ -653,7 +653,8 @@ window.FGM = window.FGM || {};
       FGM.Audio.goal();
       const s = FGM.Career.state, min = this.currentMinute();
       const clubObj = scorer === 'PLAYER' ? this.userClub : this.oppClub;
-      const sc = FGM.Rating.pickGoalScorer(clubObj, s.players);
+      const excludedIds = scorer === 'PLAYER' ? this.bannedPlayerIds : this.aiBannedPlayerIds;
+      const sc = FGM.Rating.pickGoalScorer(clubObj, s.players, excludedIds);
       if (sc) { if (scorer === 'PLAYER') this.metrics.userScorers.push(sc.id); else this.metrics.oppScorers.push(sc.id); }
       const scName = sc ? sc.name : clubObj.short;
       const row = document.createElement('div'); row.innerHTML = `⚽ <strong>${min}'</strong> ${scName} (${clubObj.short})`;

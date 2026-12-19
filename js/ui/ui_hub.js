@@ -519,9 +519,14 @@ FGM.UI = FGM.UI || {};
 
       const ps = FGM.Rating.getClubPlayers(club, s.players).sort((a, b) => (b.wantsRaise ? 1 : 0) - (a.wantsRaise ? 1 : 0) || (a.contractYears || 1) - (b.contractYears || 1) || b.wage - a.wage);
       document.getElementById('financeWageTable').innerHTML = `
-        <table><thead><tr><th>${FGM.L('tblPlayer')}</th><th>${FGM.L('tblPos')}</th><th>OVR</th><th>${FGM.L('colContractLong')}</th><th>${FGM.L('tblWage')}</th><th>${FGM.L('tblVal')}</th><th>${FGM.L('tblAction')}</th></tr></thead><tbody>
+        <table><thead><tr><th>${FGM.L('tblPlayer')}</th><th>${FGM.L('tblPos')}</th><th>OVR</th><th>${FGM.L('colSquadRole')}</th><th>${FGM.L('colContractLong')}</th><th>${FGM.L('tblWage')}</th><th>${FGM.L('tblVal')}</th><th>${FGM.L('tblAction')}</th></tr></thead><tbody>
           ${ps.map(p => {
             const yrs = p.contractYears || 1, locked = FGM.Transfer.isNegotiationLocked(p, s), val = FGM.Rating.calcMarketValue(p);
+            const rSt = Number(p.status) || 0;
+            const roleLbl = FGM.Rating.getRoleLabel(rSt, true);
+            const roleCls = rSt === 1 ? 'tier-star' : (rSt === 2 ? 'tier-starter' : (rSt === 7 ? 'status-ban' : 'status-bosman'));
+            const roleHtml = `<span class="status-badge ${roleCls}">${roleLbl}</span>`;
+
             let conHtml = `<strong style="color:${yrs <= 1 ? '#fca5a5' : '#86efac'};">${yrs} ${FGM.L('yearsWord')}</strong>`;
             if (p.retiringEndOfSeason) conHtml = `<span class="status-badge status-inj">${FGM.L('retiringBadge')}</span>`;
             else if (p.preContractClubId) conHtml += ` <span class="status-badge status-bosman">📝 ${s.clubs[p.preContractClubId]?.short}</span>`;
@@ -536,7 +541,7 @@ FGM.UI = FGM.UI || {};
             else if (!p.retiringEndOfSeason && !p.loanFromClubId && !p.preContractClubId) {
               actHtml = locked ? `<span class="status-badge status-ban">🔒 ${p.negotiateLockUntilWeek - s.week}${FGM.L('wkShort')}</span>` : `<button class="${(yrs <= 1 || p.wantsRaise) ? 'primary' : ''} sm-btn" data-renew="${p.id}">${FGM.L('btnRenewContract')}</button>`;
             }
-            return `<tr class="${p.wantsRaise ? 'player-row' : ''}"><td><strong>${p.name}</strong> <small style="color:var(--muted);">(${p.age})</small></td><td>${p.pos}</td><td>${p.ovr}</td><td>${conHtml}</td><td style="color:#fca5a5;"><strong>${fmtWage(p.wage)}</strong></td><td style="color:var(--gold);"><strong>${fmtMoney(val)}</strong></td><td>${actHtml}</td></tr>`;
+            return `<tr class="${p.wantsRaise ? 'player-row' : ''}"><td><strong>${p.name}</strong> <small style="color:var(--muted);">(${p.age})</small></td><td>${p.pos}</td><td>${p.ovr}</td><td>${roleHtml}</td><td>${conHtml}</td><td style="color:#fca5a5;"><strong>${fmtWage(p.wage)}</strong></td><td style="color:var(--gold);"><strong>${fmtMoney(val)}</strong></td><td>${actHtml}</td></tr>`;
           }).join('')}
         </tbody></table>`;
       document.querySelectorAll('#financeWageTable button[data-renew]').forEach(btn => {

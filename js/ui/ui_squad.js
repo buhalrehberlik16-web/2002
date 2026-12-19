@@ -60,7 +60,7 @@ FGM.UI = FGM.UI || {};
       pitchEl.innerHTML = rows.map(r => `<div class="form-row">${r.indices.map(idx => {
         const slotPos = slots[idx], pid = xi[idx], p = s.players[pid];
         const eff = p ? FGM.Rating.getEffectiveOvr(p, slotPos) : 0;
-        const posPen = p ? FGM.Rating.getPositionPenalty(p.pos, slotPos) : 0;
+        const posPen = p ? FGM.Rating.getPositionPenalty(p, slotPos) : 0;
         const fitPen = p ? FGM.Rating.getFitnessPenalty(p) : 0;
         const totPen = posPen + fitPen;
         const fit = p ? Math.round(p.fitness !== undefined ? p.fitness : 100) : 100;

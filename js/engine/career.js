@@ -66,6 +66,9 @@ function compactStateForSave(st) {
       if (p.rep && p.rep !== 45) ex.rp = p.rep;
       if (p.worldRep && p.worldRep !== 40) ex.wrp = p.worldRep;
 	  if (p.extAwaySeasons) ex.exa = p.extAwaySeasons;
+	  if (p.status !== undefined && p.status !== 4) ex.st = p.status;
+      if (p.secPen) ex.spn = p.secPen;
+      if (p.unsettledRoleWeeks) ex.urw = p.unsettledRoleWeeks;
       const arr = [p.name, p.pos, p.age, p.ovr, p.wage, p.contractYears || 0];
       if (Object.keys(ex).length) arr.push(ex);
       cPlayers[pid] = arr;
@@ -110,6 +113,9 @@ function compactStateForSave(st) {
           fitness: ex.ft !== undefined ? ex.ft : 100,
           wantsRaise: !!ex.wr, raiseWeeks: ex.rw || 0,
 		  extAwaySeasons: ex.exa || 0,
+		  status: ex.st !== undefined ? ex.st : 4,
+          secPen: ex.spn || 0,
+          unsettledRoleWeeks: ex.urw || 0,
         };
       } else {
         p = rawP;
@@ -123,6 +129,9 @@ function compactStateForSave(st) {
         p.fitness = p.fitness !== undefined ? p.fitness : 100;
         p.wantsRaise = !!p.wantsRaise; p.raiseWeeks = p.raiseWeeks || 0;
 		p.pot = p.pot || p.peakOvr || p.ovr; p.initOvr = p.initOvr || p.ovr; p.baseMarketVal = p.baseMarketVal || 0; p.rep = p.rep || 45; p.worldRep = p.worldRep || 40;
+		if (p.status === undefined || p.status === null) p.status = 4;
+        if (p.secPen === undefined || p.secPen === null) p.secPen = 0;
+        p.unsettledRoleWeeks = p.unsettledRoleWeeks || 0;
       }
       unpackedPlayers[pid] = p;
     });
@@ -270,7 +279,7 @@ function compactStateForSave(st) {
       const freeList = [...baseList, ...extraList].filter(x => !clubNames || !clubNames.has(x[0].toLowerCase()));
       const freeIds = [];
 
-      freeList.forEach(([name, pos, age, ovr, pot, wage, val, loan, rep, wrep], idx) => {
+      freeList.forEach(([name, pos, age, ovr, pot, wage, val, loan, rep, wrep, status, secPen], idx) => {
         const id = `fa_${idx + 1}`;
         const p = {
           id, name, pos, age, ovr,
@@ -280,6 +289,8 @@ function compactStateForSave(st) {
           baseMarketVal: val > 0 ? +Math.max(0.05, val / 1000000).toFixed(2) : 0,
           rep: rep || 50,
           worldRep: wrep || 45,
+		  status: (status !== undefined && status !== null) ? Number(status) : 0,
+          secPen: (secPen !== undefined && secPen !== null) ? Number(secPen) : 0,
           clubId: null,
           loanFromClubId: null,
           loanWagePct: 100,
@@ -634,7 +645,8 @@ function compactStateForSave(st) {
           seasonYellows: 0, seasonReds: 0, leagueYellowAccum: 0,
           contractYears: 4, retiringEndOfSeason: false, negotiateLockUntilWeek: 0, wageDemandMult: 1.0,
           preContractClubId: null, isRegen: false, isAcademy: true, isWildcard: best.isWildcard,
-          regenTargetOvr: best.targetOvr, regenSeasonsLeft: 4, wage: best.wage
+          regenTargetOvr: best.targetOvr, regenSeasonsLeft: 4, wage: best.wage,
+		  status: 5, secPen: 0,
         };
         c.roster.push(best.id);
       });
@@ -655,7 +667,8 @@ function compactStateForSave(st) {
         seasonYellows: 0, seasonReds: 0, leagueYellowAccum: 0,
         contractYears: 4, retiringEndOfSeason: false, negotiateLockUntilWeek: 0, wageDemandMult: 1.0,
         preContractClubId: null, isRegen: false, isAcademy: true, isWildcard: cand.isWildcard,
-        regenTargetOvr: cand.targetOvr, regenSeasonsLeft: 4, wage: cand.wage
+        regenTargetOvr: cand.targetOvr, regenSeasonsLeft: 4, wage: cand.wage,
+		status: 5, secPen: 0,
       };
       s.players[p.id] = p; club.roster.push(p.id);
       FGM.Transfer.addNews(s, 'TRANSFER', FGM.L('newsAcadPromoted', { name: p.name, pos: p.pos, age: p.age, ovr: p.ovr, wc: cand.isWildcard ? ' 🌟 WILDCARD' : '', club: club.name }));
@@ -711,9 +724,9 @@ function compactStateForSave(st) {
           const c = deepClone(rawClub);
           c.leagueId = league.id; c.countryId = league.countryId; c.roster = []; c.lineup = [];
           const cReg = FGM.Registry.countries[league.countryId];
-          if (cReg && cReg.uefaRank > 5 && (c.reputation || 65) >= 74) {
-            c.reputation = clamp(c.reputation - (c.reputation >= 78 ? 4 : 2), 40, 97);
-          }
+          //if (cReg && cReg.uefaRank > 5 && (c.reputation || 65) >= 74) {
+            //c.reputation = clamp(c.reputation - (c.reputation >= 78 ? 4 : 2), 40, 97);
+          //}
           (rawClub.players || []).forEach((rp, idx) => {
             const isInitLoan = typeof rp.loan === 'string' && !!rp.loan;
             const pid = `${c.id}_p${idx + 1}`, maxInitYrs = rp.age >= 33 ? 2 : 4;
@@ -727,6 +740,9 @@ function compactStateForSave(st) {
               rep: rp.rep || 45,
               worldRep: rp.wrep || 40,
               clubId: c.id,
+			  status: (rp.status !== undefined && rp.status !== null) ? Number(rp.status) : 4,
+              secPen: (rp.secPen !== undefined && rp.secPen !== null) ? Number(rp.secPen) : 0,
+              unsettledRoleWeeks: 0,
               loanFromClubId: (typeof rp.loan === 'string' && rp.loan) ? rp.loan : null,
               loanWagePct: 100,
               injuredWeeks: 0, injuryType: '', injurySeverity: '', banMatches: 0,
@@ -807,6 +823,8 @@ function compactStateForSave(st) {
 
       Object.values(s.players).forEach(p => {
         p.prevSeasonApps = p.seasonApps || 0;
+		p.prevSeasonGoals = p.seasonGoals || 0;
+        p.prevSeasonAssists = p.seasonAssists || 0;
         p.seasonGoals = 0; p.seasonAssists = 0; p.seasonCleanSheets = 0; p.seasonApps = 0;
         p.seasonYellows = 0; p.seasonReds = 0; p.leagueYellowAccum = 0;
         p.compStats = {};
@@ -1081,7 +1099,8 @@ function compactStateForSave(st) {
       if (!c) return;
       s._assistGoalTick = ((s._assistGoalTick || 0) + 1) % 3;
       if (s._assistGoalTick !== 0) return;
-      const xi = (c.lineup || []).map(id => s.players[id]).filter(Boolean), pool = xi.length ? xi : FGM.Rating.getClubPlayers(c, s.players);
+      const excl = this._liveExcludedIds || new Set();
+	  const xi = (c.lineup || []).map(id => s.players[id]).filter(p => p && !excl.has(p.id)), pool = xi.length ? xi : FGM.Rating.getClubPlayers(c, s.players).filter(p => !excl.has(p.id));
       if (!pool.length) return;
       const r = Math.random() * 100, targetPos = r < 70 ? 'OS' : (r < 90 ? 'FV' : (r < 99.8 ? 'DEF' : 'KL'));
       let cands = pool.filter(p => p.pos === targetPos && p.id !== scorerId);
@@ -1441,6 +1460,36 @@ function compactStateForSave(st) {
         }
       });
     },
+	
+	checkSquadRoleHappiness() {
+      const s = this.state, uc = this.getUserClub();
+      if (!uc || s.week < 12) return;
+      const xiSet = new Set(uc.lineup || []);
+      uc.roster.forEach(pid => {
+        const p = s.players[pid];
+        if (!p || p.loanFromClubId || p.retiringEndOfSeason || p.preContractClubId || p.wantsTransfer) return;
+        const st = Number(p.status) || 4;
+        if (st !== 1 && st !== 2) { p.unsettledRoleWeeks = 0; return; }
+        if ((p.injuredWeeks || 0) > 0 || (p.banMatches || 0) > 0 || xiSet.has(pid)) return;
+
+        // Kilit (1) veya As Takım (2) sözü verilmiş ama maçların çoğunda yedek kalmışsa
+        const minApps = st === 1 ? Math.floor((s.week - 5) * 0.45) : Math.floor((s.week - 5) * 0.30);
+        if ((p.seasonApps || 0) < Math.max(3, minApps)) {
+          p.unsettledRoleWeeks = (p.unsettledRoleWeeks || 0) + 1;
+          if (p.unsettledRoleWeeks === 4) {
+            const roleLbl = FGM.Rating.getRoleLabel(st, false);
+            FGM.Transfer.addNews(s, 'INTEREST', FGM.L('roleUnsettledMsg', { name: p.name, role: roleLbl }), [p.id]);
+            FGM.Utils.showToast(FGM.L('roleUnsettledTitle'), `${p.name} (${roleLbl})`);
+          } else if (p.unsettledRoleWeeks >= 8) {
+            p.wantsTransfer = true;
+            p.listedFor = 'SELL';
+            FGM.Transfer.addNews(s, 'INTEREST', FGM.L('newsWantsTransfer', { player: p.name, club: uc.short }), [p.id]);
+          }
+        } else {
+          p.unsettledRoleWeeks = 0;
+        }
+      });
+    },
 
     advanceCalendarInjuries(slot) {
       const s = this.state, nextSlot = s.calendar[s.week];
@@ -1472,6 +1521,7 @@ function compactStateForSave(st) {
       const s = this.state, slot = this.getCurrentCalendarSlot();
       if (!slot) return;
       this._skipCardsForClubId = (metrics && metrics.isLiveMatch) ? s.userClubId : null;
+	  this._liveExcludedIds = new Set([...(metrics.bannedPlayerIds || []), ...(metrics.oppBannedPlayerIds || [])]);
 
       const uComp = userMatch ? (slot.type === 'CUP' ? 'CUP' : (userMatch.comp === 'CL' ? 'CL' : (userMatch.comp === 'UEFA' ? 'UEFA' : 'LEAGUE'))) : 'LEAGUE';
       if (userMatch && metrics.userScorers) {
@@ -1575,10 +1625,11 @@ function compactStateForSave(st) {
         });
       }
       this._skipCardsForClubId = null;
-
+	  this._liveExcludedIds = null;
       this.applyWeeklyFitnessRecovery(slot);
       this.advanceCalendarInjuries(slot);
       this.checkMidseasonWageRaises();
+	  this.checkSquadRoleHappiness();
       this.checkSplitTiersPhaseTransition();
       Object.values(s.clubs).forEach(c => {
         if (!c.isTempEuro && c.id !== s.userClubId) FGM.Rating.autoPickXI(c, s.players);
@@ -1990,7 +2041,11 @@ function compactStateForSave(st) {
               const drop = p.age >= 35 ? 2 : (p.age >= 33 ? 1 : (Math.random() < 0.5 ? 1 : 0));
               p.ovr = clamp(p.ovr - drop, 45, 95);
             }
-            p.wage = FGM.Rating.calcPeriodWage(p);
+            const calcW = FGM.Rating.calcPeriodWage(p);
+            const rawPeriodW = rp.wage > 0 ? +((rp.wage * 26) / 1000000).toFixed(2) : 0;
+            p.wage = rawPeriodW > 0
+              ? +FGM.Utils.clamp(rawPeriodW, calcW * 0.75, calcW * 1.25).toFixed(2)
+              : calcW;
             if (p.extAwaySeasons === 0) {
               p.contractYears = 0;
               s.freeAgents.push(p.id);
@@ -2065,7 +2120,8 @@ function compactStateForSave(st) {
             if (oldClub) { oldClub.roster = oldClub.roster.filter(id => id !== p.id); oldClub.lineup = (oldClub.lineup || []).filter(id => id !== p.id); }
             newClub.roster.push(p.id); p.clubId = newClub.id;
             p.contractYears = p.preContractYears || 3; p.wage = p.preContractWage || FGM.Rating.calcPeriodWage(p);
-            p.preContractClubId = null; p.preContractYears = 0; p.preContractWage = 0;
+            if (p.preContractStatus) { p.status = p.preContractStatus; p.preContractStatus = 0; p.unsettledRoleWeeks = 0; }
+			p.preContractClubId = null; p.preContractYears = 0; p.preContractWage = 0;
             if (newClub.id === s.userClubId && s.watchlist) s.watchlist = s.watchlist.filter(id => id !== p.id);
             report.bosmanMoves.push({ name: p.name, to: newClub.name });
           } else if (p.clubId !== s.userClubId) {
@@ -2104,7 +2160,7 @@ function compactStateForSave(st) {
         const needy = activeClubList.filter(c => c.roster.length < FGM.Transfer.MIN_SQUAD);
         const targetClub = needy.length ? needy[Math.floor(Math.random() * needy.length)] : activeClubList[Math.floor(Math.random() * activeClubList.length)];
         const targetOvr = Math.max(66, oldP.peakOvr || oldP.ovr), startOvr = clamp(targetOvr - 16, 54, 68), regenId = FGM.Utils.uid('reg');
-        const regen = { id: regenId, name: oldP.name, pos: oldP.pos, age: 17, ovr: startOvr, peakOvr: targetOvr, clubId: targetClub.id, loanFromClubId: null, injuredWeeks: 0, injuryType: '', injurySeverity: '', banMatches: 0, seasonGoals: 0, seasonAssists: 0, seasonCleanSheets: 0, seasonApps: 0, prevSeasonApps: 0, seasonYellows: 0, seasonReds: 0, leagueYellowAccum: 0, contractYears: 4, retiringEndOfSeason: false, negotiateLockUntilWeek: 0, wageDemandMult: 1.0, preContractClubId: null, isRegen: true, regenTargetOvr: targetOvr, regenSeasonsLeft: 5 };
+        const regen = { id: regenId, name: oldP.name, pos: oldP.pos, age: 17, ovr: startOvr, peakOvr: targetOvr, status: 5, secPen: 0, clubId: targetClub.id, loanFromClubId: null, injuredWeeks: 0, injuryType: '', injurySeverity: '', banMatches: 0, seasonGoals: 0, seasonAssists: 0, seasonCleanSheets: 0, seasonApps: 0, prevSeasonApps: 0, seasonYellows: 0, seasonReds: 0, leagueYellowAccum: 0, contractYears: 4, retiringEndOfSeason: false, negotiateLockUntilWeek: 0, wageDemandMult: 1.0, preContractClubId: null, isRegen: true, regenTargetOvr: targetOvr, regenSeasonsLeft: 5 };
         regen.wage = FGM.Rating.calcPeriodWage(regen); s.players[regenId] = regen; targetClub.roster.push(regenId);
         report.regensSpawned.push({ name: regen.name, pos: regen.pos, ovr: regen.ovr, targetOvr, clubName: targetClub.name, clubId: targetClub.id });
       });
@@ -2112,7 +2168,7 @@ function compactStateForSave(st) {
       activeClubList.forEach(c => {
         while (c.roster.length < FGM.Transfer.MIN_SQUAD) {
           const aid = FGM.Utils.uid('acad'), pos = ['KL', 'DEF', 'OS', 'FV'][c.roster.length % 4];
-          const ap = { id: aid, name: `${FGM.L('acadWord')} #${c.roster.length + 1}`, pos, age: 18, ovr: 58, peakOvr: 70, clubId: c.id, injuredWeeks: 0, injuryType: '', injurySeverity: '', banMatches: 0, seasonGoals: 0, seasonAssists: 0, seasonCleanSheets: 0, seasonApps: 0, seasonYellows: 0, seasonReds: 0, leagueYellowAccum: 0, contractYears: 3, retiringEndOfSeason: false, negotiateLockUntilWeek: 0, wageDemandMult: 1.0, preContractClubId: null, isRegen: false, regenTargetOvr: 0, regenSeasonsLeft: 0 };
+          const ap = { id: aid, name: `${FGM.L('acadWord')} #${c.roster.length + 1}`, pos, age: 18, ovr: 58, peakOvr: 70, status: 6, secPen: 0, clubId: c.id, injuredWeeks: 0, injuryType: '', injurySeverity: '', banMatches: 0, seasonGoals: 0, seasonAssists: 0, seasonCleanSheets: 0, seasonApps: 0, seasonYellows: 0, seasonReds: 0, leagueYellowAccum: 0, contractYears: 3, retiringEndOfSeason: false, negotiateLockUntilWeek: 0, wageDemandMult: 1.0, preContractClubId: null, isRegen: false, regenTargetOvr: 0, regenSeasonsLeft: 0 };
           ap.wage = FGM.Rating.calcPeriodWage(ap); s.players[aid] = ap; c.roster.push(aid);
         }
         FGM.Rating.autoPickXI(c, s.players);
