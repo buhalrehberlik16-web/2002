@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FGM Veritabanı Editörü v2.1</title>
+<script src="https://cloudflare.com"></script>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-alt: #334155;
+    --border: #475569;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  
+  header {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .brand { font-weight: 700; font-size: 16px; color: #38bdf8; display: flex; align-items: center; gap: 8px; }
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button {
+    background: var(--panel-alt); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; transition: 0.15s;
+  }
+  button:hover { background: #475569; }
+  button.primary { background: var(--accent); border-color: var(--accent); }
+  button.primary:hover { background: var(--accent-hover); }
+  button.success { background: var(--success); border-color: var(--success); color: #06281e; font-weight: 600; }
+  button.warning { background: var(--warning); border-color: var(--warning); color: #271700; font-weight: 600; }
+  button.danger { background: var(--danger); border-color: var(--danger); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .workspace { display: flex; flex: 1; overflow: hidden; }
+  
+  aside {
+    width: 290px; background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .side-section { padding: 10px; border-bottom: 1px solid var(--border); }
+  .side-title { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.5px; margin-bottom: 6px; font-weight: 700; }
+  input[type="text"], input[type="number"], select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    padding: 5px 8px; border-radius: 4px; font-size: 13px; width: 100%;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent); }
+  
+  .list-box { flex: 1; overflow-y: auto; padding: 6px; }
+  .list-item {
+    padding: 7px 10px; border-radius: 5px; cursor: pointer; font-size: 13px;
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;
+  }
+  .list-item:hover { background: var(--panel-alt); }
+  .list-item.active { background: var(--accent); color: #fff; font-weight: 600; }
+  .badge { font-size: 11px; padding: 1px 6px; border-radius: 10px; background: rgba(0,0,0,0.3); }
+  .badge.dirty { background: var(--warning); color: #000; font-weight: 700; }
+
+  main { flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 12px; gap: 10px; }
+  
+  .info-bar {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  }
+  .club-meta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .club-meta label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .club-meta input[type="number"] { width: 65px; font-weight: 700; text-align: center; }
+  .stats-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill { background: var(--bg); border: 1px solid var(--border); padding: 4px 10px; border-radius: 6px; font-size: 12px; }
+  .pill b { color: #38bdf8; }
+
+  .controls-bar {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .filter-group, .bulk-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .filter-group select, .filter-group input { width: auto; }
+  .bulk-group { border-left: 1px solid var(--border); padding-left: 10px; }
+  .bulk-group select, .bulk-group input { width: auto; }
+
+  .table-wrap { flex: 1; overflow: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  thead { position: sticky; top: 0; background: #0b1120; z-index: 5; }
+  th {
+    padding: 8px 6px; text-align: left; color: var(--muted); font-weight: 600;
+    border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; white-space: nowrap;
+  }
+  th:hover { color: var(--text); background: var(--panel-alt); }
+  td { padding: 4px 5px; border-bottom: 1px solid rgba(71, 85, 105, 0.4); white-space: nowrap; }
+  tr:hover { background: rgba(59, 130, 246, 0.08); }
+  tr.modified td { background: rgba(245, 158, 11, 0.08); }
+  tr.active-row td { background: rgba(59, 130, 246, 0.16); }
+
+  td input, td select {
+    padding: 3px 5px; font-size: 12.5px; border: 1px solid transparent; background: transparent; border-radius: 3px;
+  }
+  td input:hover, td select:hover { border-color: var(--border); background: var(--bg); }
+  td input:focus, td select:focus { border-color: var(--accent); background: var(--bg); }
+  td input.edited, td select.edited { border-color: var(--warning); background: rgba(245, 158, 11, 0.15); }
+  
+  .w-name { width: 160px; font-weight: 500; }
+  .w-pos { width: 76px; }
+  .w-num { width: 50px; text-align: right; }
+  .w-money { width: 86px; text-align: right; }
+  .w-loan { width: 76px; }
+  .w-stat { width: 50px; text-align: center; }
+
+  .game-wage { font-family: monospace; font-size: 12px; text-align: right; padding-right: 8px; }
+  .game-wage.auto { color: #94a3b8; }
+  .game-wage.manual { color: #34d399; font-weight: 600; }
+
+  .pagination-bar {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 12px; display: none; justify-content: space-between; align-items: center; font-size: 12.5px;
+  }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none;
+    align-items: center; justify-content: center; z-index: 50;
+  }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    width: 850px; max-width: 95vw; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .modal-body { padding: 12px 16px; overflow-y: auto; flex: 1; }
+  .empty-state { text-align: center; padding: 40px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">⚽ FGM Veritabanı Editörü</div>
+  <div class="toolbar">
+    <input type="file" id="folderInput" webkitdirectory directory multiple style="display:none">
+    <input type="file" id="filesInput" accept=".js" multiple style="display:none">
+    <button class="primary" onclick="document.getElementById('folderInput').click()">📁 Klasör Seç</button>
+    <button onclick="document.getElementById('filesInput').click()">📄 Çoklu Dosya Seç</button>
+    <button onclick="openGlobalSearch()" id="btnGlobalSearch" disabled>🔍 Hızlı Ara</button>
+	 <button onclick="undoLastAction()" id="btnUndo" disabled title="Son yapılan değişikliği geri alır (Ctrl+Z)">↩️ Geri Al (0)</button>
+    <button class="success" onclick="downloadCurrentFile()" id="btnSaveSingle" disabled>💾 Aktif Dosyayı İndir</button>
+    <button class="warning" onclick="downloadZip(true)" id="btnSaveZipDirty" disabled>📦 Değişenleri ZIP İndir</button>
+    <button onclick="downloadZip(false)" id="btnSaveZipAll" disabled>📦 Tümünü ZIP İndir</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside>
+    <div class="side-section">
+      <div class="side-title">Yüklenen Dosyalar (<span id="fileCount">0</span>)</div>
+      <select id="fileSelect" onchange="selectFile(this.value)"></select>
+    </div>
+    <div class="side-section" id="leagueSection">
+      <div class="side-title">Lig / Havuz Seçimi</div>
+      <select id="leagueSelect" onchange="selectLeague(this.value)"></select>
+    </div>
+    <div class="side-section" id="clubSearchSection">
+      <div class="side-title">Kulüpler (<span id="clubCount">0</span>)</div>
+      <input type="text" id="clubSearch" placeholder="Kulüp ara..." oninput="renderClubList()">
+    </div>
+    <div class="list-box" id="clubList">
+      <div class="empty-state" style="padding:20px;font-size:12px;">Başlamak için klasör veya .js dosyaları seçin.</div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="info-bar" id="clubHeader" style="display:none;">
+      <div class="club-meta">
+        <div>
+          <strong id="lblClubName" style="font-size:16px;">-</strong>
+          <span id="lblClubId" style="font-size:12px; color:var(--muted); margin-left:6px;"></span>
+        </div>
+         <label id="lblRepWrap" style="background:var(--bg); padding:4px 8px; border-radius:6px; border:1px solid var(--accent);">
+          🏆 Kulüp İtibarı:
+          <input type="number" id="inpClubRep" min="1" max="100" onchange="updateClubRep(this.value)" style="width:60px; color:#38bdf8;">
+        </label>
+        <label>Görünüm:
+          <select id="viewScope" onchange="onScopeChange()" style="width:auto; font-weight:600;">
+            <option value="club">Seçili Kulüp / Havuz</option>
+            <option value="league">Aktif Ligdeki Tüm Oyuncular</option>
+            <option value="all">🌐 Tüm Klasör / Tüm Ligler (Global)</option>
+          </select>
+        </label>
+      </div>
+      <div class="stats-pills" id="statsPills"></div>
+    </div>
+
+    <div class="controls-bar" id="controlsBar" style="display:none;">
+      <div class="filter-group">
+        <input type="text" id="fltName" placeholder="Oyuncu veya kulüp ara..." oninput="resetPageAndRender()" style="width:165px;">
+        <select id="fltPos" onchange="resetPageAndRender()">
+          <option value="ALL">Tüm Mevkiler</option>
+          <option value="KL">KL</option>
+          <option value="DEF">DEF (Tümü)</option>
+          <option value="OS">OS (Tümü)</option>
+          <option value="FV">FV (Tümü)</option>
+          <option value="HYBRID">Çift Mevkililer (/)</option>
+        </select>
+        <select id="fltLoan" onchange="resetPageAndRender()">
+          <option value="ALL">Kiralık: Tümü</option>
+          <option value="LOANED">Sadece Kiralıklar</option>
+          <option value="EXT">Sadece EXT Kiralıklar</option>
+          <option value="OWN">Sadece Bonservisli (0)</option>
+        </select>
+		 <select id="fltWageAlert" onchange="resetPageAndRender()" style="border-color: var(--warning);">
+          <option value="ALL">Maaş Dengesi: Tümü</option>
+          <option value="OVERPAID_15">⚠️ OVR'a Göre Yüksek (1.5x+)</option>
+          <option value="OVERPAID_20">🚨 OVR'a Göre Aşırı Maaş (2.0x+)</option>
+          <option value="OVERPAID_30">🔥 OVR'a Göre Uçuk Maaş (3.0x+)</option>
+          <option value="UNDERPAID">📉 OVR'a Göre Çok Düşük (0.5x altı)</option>
+        </select>
+        <button onclick="addNewPlayer()" id="btnAddPlayer" class="primary">+ Oyuncu Ekle</button>
+        <button onclick="renderPlayers()" id="btnResort" style="display:none; border-color:var(--warning); color:var(--warning);" title="Değişikliklerden sonra listeyi mevcut sıralamaya göre yeniden dizer">↻ Yeniden Sırala</button>
+      </div>
+
+      <div class="bulk-group" title="Filtrelenmiş tüm oyunculara toplu işlem uygular">
+        <span style="font-size:12px; color:var(--muted);">Toplu İşlem:</span>
+        <select id="bulkField">
+          <option value="ovr">OVR</option>
+          <option value="pot">POT</option>
+          <option value="wage">Ham Maaş</option>
+          <option value="val">Değer</option>
+          <option value="rep">İtibar</option>
+          <option value="wrep">D.İtibar</option>
+          <option value="age">Yaş</option>
+        </select>
+        <select id="bulkMode">
+          <option value="add">Ekle / Çıkar (+/-)</option>
+          <option value="pct">Yüzde (% +/-)</option>
+          <option value="set">Sabit Değer Yap (=)</option>
+        </select>
+        <input type="number" id="bulkVal" placeholder="Değer" style="width:68px;">
+        <button onclick="applyBulkEdit()">Uygula</button>
+      </div>
+    </div>
+
+    <div class="table-wrap" id="tableWrap">
+      <div class="empty-state">Sol üstten lig ve serbest oyuncu dosyalarınızın bulunduğu klasörü seçin.</div>
+    </div>
+
+    <div class="pagination-bar" id="paginationBar">
+      <span id="pageInfo">Sayfa 1 / 1</span>
+      <div style="display:flex; gap:6px;">
+        <button onclick="changePage(-1)" id="btnPrevPage">◀ Önceki</button>
+        <button onclick="changePage(1)" id="btnNextPage">Sonraki ▶</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Global Search Modal -->
+<div class="modal-backdrop" id="globalModal">
+  <div class="modal">
+    <div class="modal-head">
+      <strong>🔍 Tüm Yüklenen Dosyalarda Hızlı Arama</strong>
+      <button onclick="closeGlobalSearch()">✕ Kapat</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <input type="text" id="globalQuery" placeholder="Oyuncu adı, kulüp adı veya kiralık kodu (örn: EXT, ESP_RAC) yazın..." oninput="runGlobalSearch()">
+      </div>
+      <div id="globalResults" style="font-size:13px;">Aramak için en az 2 karakter yazın.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PAGE_SIZE = 150;
+
+const state = {
+  files: {},        // fileName -> { name, rawText, leagues: [], freeAgents: [], type: 'league'|'free', dirty: false }
+  currentFile: null,
+  currentLeagueIdx: 0,
+  currentClubIdx: 0,
+  sortCol: 'ovr',
+  sortAsc: false,
+  page: 1,
+  needsResort: false,
+  activeInput: null
+};
+
+const undoStack = [];
+
+function pushUndo(action) {
+  undoStack.push(action);
+  if (undoStack.length > 100) undoStack.shift(); // Son 100 işlemi hafızada tut
+  updateUndoButton();
+}
+
+function updateUndoButton() {
+  const btn = document.getElementById('btnUndo');
+  if (!btn) return;
+  btn.disabled = undoStack.length === 0;
+  btn.textContent = `↩️ Geri Al (${undoStack.length})`;
+}
+
+function undoLastAction() {
+  if (!undoStack.length) return;
+  const act = undoStack.pop();
+  updateUndoButton();
+
+  if (act.type === 'playerField') {
+    act.player[act.field] = act.oldVal;
+  } else if (act.type === 'clubRep') {
+    act.club.reputation = act.oldVal;
+    if (document.getElementById('inpClubRep')) {
+      document.getElementById('inpClubRep').value = act.oldVal;
+    }
+    renderClubList();
+  } else if (act.type === 'bulk') {
+    act.changes.forEach(c => {
+      c.player[c.field] = c.oldVal;
+    });
+  } else if (act.type === 'deletePlayer') {
+    act.array.splice(act.index, 0, act.player);
+  } else if (act.type === 'addPlayer') {
+    const idx = act.array.indexOf(act.player);
+    if (idx !== -1) act.array.splice(idx, 1);
+  }
+
+  renderPlayers();
+}
+
+// Ctrl+Z kısayolu (input içinde yazı yazılmıyorsa veya tablo dışındaysa çalışır)
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+    const tag = document.activeElement?.tagName;
+    if (tag !== 'INPUT' && tag !== 'SELECT') {
+      e.preventDefault();
+      undoLastAction();
+    }
+  }
+});
+
+
+// Tablo dışına tıklandığında (ve sıralama kirliyse) otomatik yeniden sıralama
+document.addEventListener('mousedown', (e) => {
+  if (!state.needsResort) return;
+  const table = document.querySelector('#tableWrap table');
+  const btnResort = document.getElementById('btnResort');
+  // Eğer tıklanan yer tablonun içi değilse ve "Yeniden Sırala" butonunun kendisi değilse
+  if (table && !table.contains(e.target) && e.target !== btnResort) {
+    renderPlayers();
+  }
+});
+
+// Oyundaki Dönemlik Maaş Hesaplama Motoru (career.js & rating.js birebir karşılığı)
+function calcPeriodWage(player) {
+  const ovrFactor = Math.pow(Math.max(1, player.ovr - 45) / 10, 2.35) * 0.015;
+  const ageMult = player.age >= 33 ? 0.85 : (player.age <= 20 ? 0.72 : 1.0);
+  return +Math.max(0.01, ovrFactor * ageMult).toFixed(2);
+}
+
+function getGameWageInfo(player) {
+  const isManual = (player.wage || 0) > 0;
+  const expectedMillions = calcPeriodWage(player); // OVR ve yaşa göre olması gereken dönemlik maaş (M€)
+  const periodMillions = isManual
+    ? +Math.max(0.01, (player.wage * 26) / 1000000).toFixed(2)
+    : expectedMillions;
+  const euroAmount = Math.round(periodMillions * 1000000);
+  const expectedEuro = Math.round(expectedMillions * 1000000);
+  const ratio = expectedMillions > 0 ? +(periodMillions / expectedMillions).toFixed(2) : 1.0;
+
+  return {
+    millions: periodMillions,
+    expectedMillions,
+    euro: euroAmount,
+    expectedEuro,
+    ratio,
+    formatted: euroAmount.toLocaleString('tr-TR') + ' €',
+    expectedFormatted: expectedEuro.toLocaleString('tr-TR') + ' €',
+    isManual
+  };
+}
+
+// Dosya Yükleme
+document.getElementById('folderInput').addEventListener('change', e => handleFiles(e.target.files));
+document.getElementById('filesInput').addEventListener('change', e => handleFiles(e.target.files));
+
+async function handleFiles(fileList) {
+  const jsFiles = Array.from(fileList).filter(f => f.name.endsWith('.js'));
+  if (!jsFiles.length) {
+    alert('Seçilen konumda .js uzantılı dosya bulunamadı.');
+    return;
+  }
+
+  jsFiles.sort((a, b) => a.name.localeCompare(b.name));
+  state.files = {};
+
+  for (const file of jsFiles) {
+    const text = await file.text();
+    const parsed = parseFGMFile(text);
+    if (parsed && (parsed.leagues.length > 0 || parsed.freeAgents.length > 0)) {
+      state.files[file.name] = {
+        name: file.name,
+        rawText: text,
+        leagues: parsed.leagues,
+        freeAgents: parsed.freeAgents,
+        type: parsed.freeAgents.length > 0 && parsed.leagues.length === 0 ? 'free' : 'league',
+        dirty: false
+      };
+    }
+  }
+
+  const loadedNames = Object.keys(state.files);
+  if (!loadedNames.length) {
+    alert('Seçilen .js dosyaları içinde FGM lig veya serbest oyuncu yapısı bulunamadı.');
+    return;
+  }
+
+  document.getElementById('fileCount').textContent = loadedNames.length;
+  document.getElementById('btnGlobalSearch').disabled = false;
+  document.getElementById('btnSaveSingle').disabled = false;
+  document.getElementById('btnSaveZipDirty').disabled = false;
+  document.getElementById('btnSaveZipAll').disabled = false;
+
+  renderFileSelect();
+  selectFile(loadedNames[0]);
+}
+
+function parseFGMFile(code) {
+  const leagues = [];
+  const freeAgents = [];
+  const mockFGM = {
+    Registry: {
+      registerCountry: () => {},
+      registerLeague: (leagueObj) => {
+        leagueObj.clubs.forEach(club => {
+          club._origRep = club.reputation;
+          club.players.forEach(p => { p._orig = { ...p }; });
+        });
+        leagues.push(leagueObj);
+      }
+    }
+  };
+
+  try {
+    const fn = new Function('window', code);
+    const winObj = { FGM: mockFGM };
+    fn(winObj);
+
+    if (Array.isArray(winObj.FGM.FREE_AGENTS_POOL)) {
+      winObj.FGM.FREE_AGENTS_POOL.forEach(arr => {
+        const p = {
+          name: arr[0],
+          pos: arr[1],
+          age: arr[2],
+          ovr: arr[3],
+          pot: arr[4] || arr[3],
+          wage: arr[5] || 0,
+          val: arr[6] || 0,
+          loan: arr[7] || 0,
+          rep: arr[8] || 45,
+          wrep: arr[9] || 40,
+          status: arr[10] || 0,
+          secPen: arr[11] || 0
+        };
+        p._orig = { ...p };
+        freeAgents.push(p);
+      });
+    }
+
+    return { leagues, freeAgents };
+  } catch (err) {
+    console.error('Dosya ayrıştırma hatası:', err);
+    return null;
+  }
+}
+
+function renderFileSelect() {
+  const sel = document.getElementById('fileSelect');
+  sel.innerHTML = '';
+  Object.values(state.files).forEach(f => {
+    const opt = document.createElement('option');
+    opt.value = f.name;
+    opt.textContent = (f.dirty ? '● ' : '') + f.name;
+    if (f.name === state.currentFile) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+function selectFile(fileName) {
+  state.currentFile = fileName;
+  state.currentLeagueIdx = 0;
+  state.currentClubIdx = 0;
+  state.page = 1;
+  renderFileSelect();
+
+  const file = state.files[fileName];
+  if (file.type === 'free') {
+    document.getElementById('leagueSection').style.display = 'none';
+    document.getElementById('clubSearchSection').style.display = 'none';
+    document.getElementById('clubList').innerHTML = `
+      <div class="list-item active">
+        <span>Serbest Oyuncu Havuzu</span>
+        <span class="badge">${file.freeAgents.length}</span>
+      </div>`;
+    
+    document.getElementById('clubHeader').style.display = 'flex';
+    document.getElementById('controlsBar').style.display = 'flex';
+    document.getElementById('lblClubName').textContent = 'Serbest Oyuncular (FREE_AGENTS_POOL)';
+    document.getElementById('lblClubId').textContent = `[${file.name}]`;
+    document.getElementById('lblRepWrap').style.display = 'none';
+
+    if (document.getElementById('viewScope').value === 'league') {
+      document.getElementById('viewScope').value = 'club';
+    }
+    renderPlayers();
+  } else {
+    document.getElementById('leagueSection').style.display = 'block';
+    document.getElementById('clubSearchSection').style.display = 'block';
+    document.getElementById('lblRepWrap').style.display = 'flex';
+    renderLeagueSelect();
+    selectLeague(0);
+  }
+}
+
+function renderLeagueSelect() {
+  const file = state.files[state.currentFile];
+  const sel = document.getElementById('leagueSelect');
+  sel.innerHTML = '';
+  file.leagues.forEach((lg, idx) => {
+    const opt = document.createElement('option');
+    opt.value = idx;
+    const trName = lg.name?.tr || lg.name?.en || lg.id;
+    opt.textContent = `${trName} (${lg.id})`;
+    sel.appendChild(opt);
+  });
+}
+
+function selectLeague(idx) {
+  state.currentLeagueIdx = Number(idx);
+  state.currentClubIdx = 0;
+  state.page = 1;
+  renderClubList();
+  selectClub(0);
+}
+
+function renderClubList() {
+  const file = state.files[state.currentFile];
+  if (file.type === 'free') return;
+  const league = file.leagues[state.currentLeagueIdx];
+  const query = document.getElementById('clubSearch').value.toLowerCase();
+  const box = document.getElementById('clubList');
+  box.innerHTML = '';
+
+  document.getElementById('clubCount').textContent = league.clubs.length;
+
+  league.clubs.forEach((club, idx) => {
+    if (query && !club.name.toLowerCase().includes(query) && !club.id.toLowerCase().includes(query)) return;
+    const div = document.createElement('div');
+    div.className = 'list-item' + (idx === state.currentClubIdx ? ' active' : '');
+    const repChanged = club.reputation !== club._origRep;
+    div.innerHTML = `
+      <span>${club.name}</span>
+      <span class="badge ${repChanged ? 'dirty' : ''}">İtibar: ${club.reputation}</span>
+    `;
+    div.onclick = () => selectClub(idx);
+    box.appendChild(div);
+  });
+}
+
+function selectClub(idx) {
+  state.currentClubIdx = idx;
+  state.page = 1;
+  renderClubList();
+
+  const file = state.files[state.currentFile];
+  const league = file.leagues[state.currentLeagueIdx];
+  const club = league.clubs[idx];
+
+  document.getElementById('clubHeader').style.display = 'flex';
+  document.getElementById('controlsBar').style.display = 'flex';
+  document.getElementById('lblClubName').textContent = club.name;
+  document.getElementById('lblClubId').textContent = `[${club.id}]`;
+  document.getElementById('inpClubRep').value = club.reputation;
+
+  renderPlayers();
+}
+
+function updateClubRep(val) {
+  const file = state.files[state.currentFile];
+  if (!file || file.type === 'free') return;
+  const club = file.leagues[state.currentLeagueIdx].clubs[state.currentClubIdx];
+  const newVal = Number(val);
+  if (club.reputation !== newVal) {
+    pushUndo({ type: 'clubRep', club, oldVal: club.reputation });
+    club.reputation = newVal;
+    markDirty(file);
+    renderClubList();
+  }
+}
+
+function onScopeChange() {
+  state.page = 1;
+  const scope = document.getElementById('viewScope').value;
+  document.getElementById('btnAddPlayer').disabled = (scope !== 'club');
+  renderPlayers();
+}
+
+function resetPageAndRender() {
+  state.page = 1;
+  renderPlayers();
+}
+
+function changePage(delta) {
+  state.page += delta;
+  renderPlayers();
+}
+
+// Oyuncu Listesi Toplama, Filtreleme ve Sıralama
+function getVisiblePlayers() {
+  const file = state.files[state.currentFile];
+  const scope = document.getElementById('viewScope').value;
+  const fName = document.getElementById('fltName').value.toLowerCase();
+  const fPos = document.getElementById('fltPos').value;
+  const fLoan = document.getElementById('fltLoan').value;
+  const fWageAlert = document.getElementById('fltWageAlert').value;
+
+  let list = [];
+
+  if (scope === 'all') {
+    Object.values(state.files).forEach(f => {
+      if (f.type === 'free') {
+        f.freeAgents.forEach((p, pIdx) => {
+          list.push({ player: p, clubName: 'Serbest Oyuncu', clubId: 'FREE', fileName: f.name, pIdx, isFree: true });
+        });
+      } else {
+        f.leagues.forEach(lg => {
+          const lgLabel = lg.name?.tr || lg.id;
+          lg.clubs.forEach(club => {
+            club.players.forEach((p, pIdx) => {
+              list.push({ player: p, clubName: club.name, leagueName: lgLabel, clubId: club.id, fileName: f.name, pIdx, isFree: false });
+            });
+          });
+        });
+      }
+    });
+  } else if (file.type === 'free') {
+    file.freeAgents.forEach((p, pIdx) => {
+      list.push({ player: p, clubName: 'Serbest Oyuncu', clubId: 'FREE', fileName: file.name, pIdx, isFree: true });
+    });
+  } else if (scope === 'club') {
+    const league = file.leagues[state.currentLeagueIdx];
+    const club = league.clubs[state.currentClubIdx];
+    list = club.players.map((p, pIdx) => ({ player: p, clubName: club.name, clubId: club.id, fileName: file.name, pIdx, isFree: false }));
+  } else if (scope === 'league') {
+    const league = file.leagues[state.currentLeagueIdx];
+    league.clubs.forEach(club => {
+      club.players.forEach((p, pIdx) => {
+        list.push({ player: p, clubName: club.name, clubId: club.id, fileName: file.name, pIdx, isFree: false });
+      });
+    });
+  }
+
+  // Filtreler
+  list = list.filter(({ player, clubName }) => {
+    if (fName && !player.name.toLowerCase().includes(fName) && !clubName.toLowerCase().includes(fName)) return false;
+    if (fPos !== 'ALL') {
+      if (fPos === 'HYBRID' && !player.pos.includes('/')) return false;
+      else if (fPos !== 'HYBRID' && !player.pos.split('/').includes(fPos)) return false;
+    }
+    if (fLoan === 'LOANED' && (!player.loan || player.loan === 0)) return false;
+    if (fLoan === 'EXT' && player.loan !== 'EXT') return false;
+    if (fLoan === 'OWN' && player.loan && player.loan !== 0) return false;
+	 if (fWageAlert !== 'ALL') {
+      const r = getGameWageInfo(player).ratio;
+      if (fWageAlert === 'OVERPAID_15' && r < 1.5) return false;
+      if (fWageAlert === 'OVERPAID_20' && r < 2.0) return false;
+      if (fWageAlert === 'OVERPAID_30' && r < 3.0) return false;
+      if (fWageAlert === 'UNDERPAID' && r > 0.5) return false;
+    }
+    return true;
+  });
+
+  // Sıralama
+  const col = state.sortCol;
+  const dir = state.sortAsc ? 1 : -1;
+  list.sort((a, b) => {
+    if (col === 'gameWage') {
+      return (getGameWageInfo(a.player).euro - getGameWageInfo(b.player).euro) * dir;
+    }
+	if (col === 'wageRatio') {
+      return (getGameWageInfo(a.player).ratio - getGameWageInfo(b.player).ratio) * dir;
+    }
+    let va = col === 'club' ? a.clubName : a.player[col];
+    let vb = col === 'club' ? b.clubName : b.player[col];
+    if (typeof va === 'string' || typeof vb === 'string') {
+      return String(va).localeCompare(String(vb)) * dir;
+    }
+    return ((va || 0) - (vb || 0)) * dir;
+  });
+
+  return list;
+}
+
+function sortBy(col) {
+  if (state.sortCol === col) state.sortAsc = !state.sortAsc;
+  else {
+    state.sortCol = col;
+    state.sortAsc = (col === 'name' || col === 'pos' || col === 'club');
+  }
+  state.page = 1;
+  renderPlayers();
+}
+
+function setResortPending(pending) {
+  state.needsResort = pending;
+  const btn = document.getElementById('btnResort');
+  if (btn) btn.style.display = pending ? 'inline-block' : 'none';
+}
+
+function renderPlayers() {
+  setResortPending(false);
+  const allRows = getVisiblePlayers();
+  const scope = document.getElementById('viewScope').value;
+
+  updateStatsPills(allRows.map(r => r.player));
+
+  const totalPages = Math.max(1, Math.ceil(allRows.length / PAGE_SIZE));
+  if (state.page > totalPages) state.page = totalPages;
+  const startIdx = (state.page - 1) * PAGE_SIZE;
+  const pageRows = allRows.slice(startIdx, startIdx + PAGE_SIZE);
+
+  const pBar = document.getElementById('paginationBar');
+  if (allRows.length > PAGE_SIZE) {
+    pBar.style.display = 'flex';
+    document.getElementById('pageInfo').textContent = `Toplam ${allRows.length.toLocaleString('tr-TR')} oyuncu • Sayfa ${state.page} / ${totalPages}`;
+    document.getElementById('btnPrevPage').disabled = state.page <= 1;
+    document.getElementById('btnNextPage').disabled = state.page >= totalPages;
+  } else {
+    pBar.style.display = 'none';
+  }
+
+  const arrow = col => state.sortCol === col ? (state.sortAsc ? ' ▲' : ' ▼') : '';
+  const showClubCol = (scope === 'league' || scope === 'all');
+
+  let html = `<table><thead><tr>
+    ${showClubCol ? `<th onclick="sortBy('club')">Kulüp${arrow('club')}</th>` : ''}
+    <th onclick="sortBy('name')">Oyuncu Adı${arrow('name')}</th>
+    <th onclick="sortBy('pos')">Mevki${arrow('pos')}</th>
+    <th onclick="sortBy('age')">Yaş${arrow('age')}</th>
+    <th onclick="sortBy('ovr')">OVR${arrow('ovr')}</th>
+    <th onclick="sortBy('pot')">POT${arrow('pot')}</th>
+    <th onclick="sortBy('wage')">Ham Maaş${arrow('wage')}</th>
+    <th onclick="sortBy('gameWage')">Oyundaki Maaş (6 Ay)${arrow('gameWage')}</th>
+    <th onclick="sortBy('wageRatio')" title="Oyundaki maaşın OVR/Yaşa göre beklenen maaşa oranı">Beklenen / Sapma${arrow('wageRatio')}</th>
+    <th onclick="sortBy('val')">Değer${arrow('val')}</th>
+    <th onclick="sortBy('loan')">Kiralık${arrow('loan')}</th>
+    <th onclick="sortBy('rep')">İtibar${arrow('rep')}</th>
+    <th onclick="sortBy('wrep')">D.İtibar${arrow('wrep')}</th>
+    <th onclick="sortBy('status')">Statü${arrow('status')}</th>
+    <th onclick="sortBy('secPen')">YanCez${arrow('secPen')}</th>
+    <th>Sil</th>
+  </tr></thead><tbody>`;
+
+  const positions = ['KL','DEF','OS','FV','DEF/OS','OS/DEF','OS/FV','FV/OS'];
+
+  pageRows.forEach(row => {
+    const { player: p, clubName, leagueName, clubId, fileName, pIdx, isFree } = row;
+    const isMod = isPlayerModified(p);
+    const gw = getGameWageInfo(p);
+
+    let ratioColor = '#94a3b8';
+    if (gw.ratio >= 2.0) ratioColor = '#ef4444';
+    else if (gw.ratio >= 1.5) ratioColor = '#f59e0b';
+    else if (gw.ratio <= 0.5) ratioColor = '#38bdf8';
+
+    html += `<tr class="${isMod ? 'modified' : ''}" onfocusin="highlightRow(this, true)" onfocusout="highlightRow(this, false)">`;
+    if (showClubCol) {
+      const titleTip = leagueName ? `title="${escapeHtml(leagueName)} (${fileName})"` : `title="${fileName}"`;
+      html += `<td ${titleTip} style="color:var(--muted);font-size:11.5px;max-width:130px;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(clubName)}</td>`;
+    }
+    html += `
+      <td><input class="w-name ${p.name !== p._orig?.name ? 'edited':''}" type="text" value="${escapeHtml(p.name)}" oninput="liveEditField(this,'${fileName}','${clubId}',${isFree},${pIdx},'name',this.value)"></td>
+      <td>
+        <select class="w-pos ${p.pos !== p._orig?.pos ? 'edited':''}" onchange="liveEditField(this,'${fileName}','${clubId}',${isFree},${pIdx},'pos',this.value)">
+          ${positions.map(pos => `<option value="${pos}" ${p.pos===pos?'selected':''}>${pos}</option>`).join('')}
+        </select>
+      </td>
+      <td><input class="w-num ${p.age !== p._orig?.age ? 'edited':''}" type="number" value="${p.age}" oninput="liveEditField(this,'${fileName}','${clubId}',${isFree},${pIdx},'age',+this.value)"></td>
+      <td><input class="w-num ${p.ovr !== p._orig?.ovr ? 'edited':''}" type="number" value="${p.ovr}" oninput="liveEditField(this,'${fileName}','${clubId}',${isFree},${pIdx},'ovr',+this.value)"></td>
+      <td><input class="w-num ${p.pot !== p._orig?.pot ? 'edited':''}" type="number" value="${p.pot}" oninput="liveEditField(this,'${fileName}','${clubId}',${isFree},${pIdx},'pot',+this.value)"></td>
+      <td><input class="w-money ${p.wage !== p._orig?.wage ? 'edited':''}" type="number" value="${p.wage}" oninput="liveEditField(this,'${fileName}','${clubId}',${isFree},${pIdx},'wage',+this.value)"></td>
+      <td class="game-wage ${gw.isManual ? 'manual' : 'auto'}">
+        ${gw.formatted} ${gw.isManual ? '' : '<span style="font-size:10px;opacity:0.7;">(Oto)</span>'}
+      </td>
+      <td class="wage-ratio" style="font-family:monospace; font-size:11.5px; color:${ratioColor}; font-weight:${gw.ratio >= 1.5 ? '700' : '400'};">
+        ${gw.expectedFormatted} (${gw.ratio}x)
+      </td>
+      <td><input class="w-money ${p.val !== p._orig?.val ? 'edited':''}" type="number" value="${p.val}" oninput="liveEditField(this,'${fileName}','${clubId}',${isFree},${pIdx},'val',+this.value)"></td>
+      <td><input class="w-loan ${String(p.loan) !== String(p._orig?.loan) ? 'edited':''}" type="text" value="${p.loan}" oninput="liveEditLoan(this,'${fileName}','${clubId}',${isFree},${pIdx},this.value)"></td>
+      <td><input class="w-num ${p.rep !== p._orig?.rep ? 'edited':''}" type="number" value="${p.rep}" oninput="liveEditField(this,'${fileName}','${clubId}',${isFree},${pIdx},'rep',+this.value)"></td>
+      <td><input class="w-num ${p.wrep !== p._orig?.wrep ? 'edited':''}" type="number" value="${p.wrep}" oninput="liveEditField(this,'${fileName}','${clubId}',${isFree},${pIdx},'wrep',+this.value)"></td>
+      <td><input class="w-stat ${p.status !== p._orig?.status ? 'edited':''}" type="number" value="${p.status}" oninput="liveEditField(this,'${fileName}','${clubId}',${isFree},${pIdx},'status',+this.value)"></td>
+      <td><input class="w-stat ${p.secPen !== p._orig?.secPen ? 'edited':''}" type="number" value="${p.secPen}" oninput="liveEditField(this,'${fileName}','${clubId}',${isFree},${pIdx},'secPen',+this.value)"></td>
+      <td><button class="danger" style="padding:2px 6px;font-size:11px;" onclick="deletePlayer('${fileName}','${clubId}',${isFree},${pIdx})">✕</button></td>
+    </tr>`;
+  });
+
+  html += `</tbody></table>`;
+  document.getElementById('tableWrap').innerHTML = html;
+}
+
+function highlightRow(tr, active) {
+  if (active) tr.classList.add('active-row');
+  else tr.classList.remove('active-row');
+}
+
+function updateStatsPills(players) {
+  const count = players.length;
+  if (!count) {
+    document.getElementById('statsPills').innerHTML = `<div class="pill">Oyuncu yok</div>`;
+    return;
+  }
+  const avgOvr = (players.reduce((s, p) => s + p.ovr, 0) / count).toFixed(1);
+  const avgAge = (players.reduce((s, p) => s + p.age, 0) / count).toFixed(1);
+  const totGameWage = players.reduce((s, p) => s + getGameWageInfo(p).euro, 0);
+  const totGameWageM = +(totGameWage / 1000000).toFixed(2);
+
+  const posCounts = { KL: 0, DEF: 0, OS: 0, FV: 0 };
+  players.forEach(p => {
+    const mainPos = p.pos.split('/')[0];
+    if (posCounts[mainPos] !== undefined) posCounts[mainPos]++;
+  });
+
+  // Seçili kulübün tüm kadro maaş yükü ve bütçe karşılaştırması
+  let budgetHtml = '';
+  const file = state.files[state.currentFile];
+  const scope = document.getElementById('viewScope').value;
+  if (file && file.type === 'league' && scope === 'club') {
+    const club = file.leagues[state.currentLeagueIdx].clubs[state.currentClubIdx];
+    const clubWageM = +(club.players.reduce((s, p) => s + getGameWageInfo(p).euro, 0) / 1000000).toFixed(2);
+    const clubBudgetM = Number(club.budget || 0);
+    const diffM = +(clubBudgetM - clubWageM).toFixed(2);
+    const isDanger = diffM < 0;
+
+    budgetHtml = `
+      <div class="pill" style="border-color:${isDanger ? 'var(--danger)' : 'var(--success)'}; background:${isDanger ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.12)'};">
+        Kulüp Bütçesi: <b>${clubBudgetM.toFixed(2)} M€</b> • 
+        6 Aylık Maaş Yükü: <b style="color:${isDanger ? '#ef4444' : '#34d399'}">${clubWageM.toFixed(2)} M€</b> 
+        (${isDanger ? '⚠️ AŞIM: ' + diffM + ' M€' : 'Kalan: +' + diffM + ' M€'})
+      </div>
+    `;
+  }
+
+  document.getElementById('statsPills').innerHTML = `
+    ${budgetHtml}
+    <div class="pill">Liste: <b>${count.toLocaleString('tr-TR')}</b> (${posCounts.KL} KL / ${posCounts.DEF} DEF / ${posCounts.OS} OS / ${posCounts.FV} FV)</div>
+    <div class="pill">Ort. OVR: <b>${avgOvr}</b> | Yaş: <b>${avgAge}</b></div>
+    <div class="pill">Liste Maaş Top.: <b>${totGameWageM.toFixed(2)} M€</b></div>
+  `;
+}
+
+// ============================================================================
+// ANLIK YERİNDE GÜNCELLEME (SATIRI KAYDIRMADAN CANLI HESAPLAMA)
+// ============================================================================
+function getTargetPlayerArray(fileName, clubId, isFree) {
+  const fileObj = state.files[fileName];
+  if (isFree) return fileObj.freeAgents;
+  for (const lg of fileObj.leagues) {
+    const club = lg.clubs.find(c => c.id === clubId);
+    if (club) return club.players;
+  }
+  return null;
+}
+
+function updateRowVisualsInPlace(inputEl, player) {
+  const tr = inputEl.closest('tr');
+  if (!tr) return;
+
+  if (isPlayerModified(player)) tr.classList.add('modified');
+  else tr.classList.remove('modified');
+
+  const gw = getGameWageInfo(player);
+
+  const gwCell = tr.querySelector('.game-wage');
+  if (gwCell) {
+    gwCell.className = 'game-wage ' + (gw.isManual ? 'manual' : 'auto');
+    gwCell.innerHTML = `${gw.formatted} ${gw.isManual ? '' : '<span style="font-size:10px;opacity:0.7;">(Oto)</span>'}`;
+  }
+
+  const ratioCell = tr.querySelector('.wage-ratio');
+  if (ratioCell) {
+    let ratioColor = '#94a3b8';
+    if (gw.ratio >= 2.0) ratioColor = '#ef4444';
+    else if (gw.ratio >= 1.5) ratioColor = '#f59e0b';
+    else if (gw.ratio <= 0.5) ratioColor = '#38bdf8';
+    ratioCell.style.color = ratioColor;
+    ratioCell.style.fontWeight = gw.ratio >= 1.5 ? '700' : '400';
+    ratioCell.textContent = `${gw.expectedFormatted} (${gw.ratio}x)`;
+  }
+
+  updateStatsPills(getVisiblePlayers().map(r => r.player));
+}
+
+function liveEditField(el, fileName, clubId, isFree, pIdx, field, value) {
+  const arr = getTargetPlayerArray(fileName, clubId, isFree);
+  if (!arr) return;
+  const player = arr[pIdx];
+
+  if (typeof value === 'number' && isNaN(value)) value = 0;
+  const oldVal = player[field];
+  if (oldVal === value) return;
+
+  // Ok tuşlarıyla ardışık basımlarda aynı alan için ilk değeri koru
+  const lastUndo = undoStack[undoStack.length - 1];
+  if (lastUndo && lastUndo.type === 'playerField' && lastUndo.player === player && lastUndo.field === field) {
+    // Mevcut undo kaydının oldVal değerini bozma, son haline geri dönebilsin
+  } else {
+    pushUndo({ type: 'playerField', player, field, oldVal });
+  }
+
+  player[field] = value;
+
+  if (String(player[field]) !== String(player._orig?.[field])) el.classList.add('edited');
+  else el.classList.remove('edited');
+
+  if (
+    state.sortCol === field ||
+    (['gameWage', 'wageRatio'].includes(state.sortCol) && ['wage', 'ovr', 'age'].includes(field))
+  ) {
+    setResortPending(true);
+  }
+
+  markDirty(state.files[fileName]);
+  updateRowVisualsInPlace(el, player);
+}
+
+function liveEditLoan(el, fileName, clubId, isFree, pIdx, val) {
+  const arr = getTargetPlayerArray(fileName, clubId, isFree);
+  if (!arr) return;
+  const player = arr[pIdx];
+  const trimmed = val.trim();
+  const newVal = (trimmed === '0' || trimmed === '') ? 0 : trimmed;
+  const oldVal = player.loan;
+
+  if (oldVal !== newVal) {
+    const lastUndo = undoStack[undoStack.length - 1];
+    if (!(lastUndo && lastUndo.type === 'playerField' && lastUndo.player === player && lastUndo.field === 'loan')) {
+      pushUndo({ type: 'playerField', player, field: 'loan', oldVal });
+    }
+    player.loan = newVal;
+  }
+
+  if (String(player.loan) !== String(player._orig?.loan)) el.classList.add('edited');
+  else el.classList.remove('edited');
+
+  if (state.sortCol === 'loan') setResortPending(true);
+
+  markDirty(state.files[fileName]);
+  updateRowVisualsInPlace(el, player);
+}
+
+function addNewPlayer() {
+  const file = state.files[state.currentFile];
+  if (file.type === 'free') {
+    const newP = {
+      name: 'Yeni Serbest Oyuncu', pos: 'OS', age: 25, ovr: 70, pot: 75,
+      wage: 0, val: 0, loan: 0, rep: 65, wrep: 50, status: 0, secPen: 0
+    };
+    newP._orig = {};
+    file.freeAgents.unshift(newP);
+    pushUndo({ type: 'addPlayer', array: file.freeAgents, player: newP });
+  } else {
+    const club = file.leagues[state.currentLeagueIdx].clubs[state.currentClubIdx];
+    const rep = club.reputation || 50;
+    const newP = {
+      name: 'Yeni Oyuncu', pos: 'OS', age: 20, ovr: rep, pot: Math.min(99, rep + 10),
+      wage: 0, val: 50000, loan: 0, rep: rep, wrep: Math.max(35, rep - 10), status: 3, secPen: 0
+    };
+    newP._orig = {};
+    club.players.push(newP);
+    pushUndo({ type: 'addPlayer', array: club.players, player: newP });
+  }
+  markDirty(file);
+  renderPlayers();
+}
+
+function deletePlayer(fileName, clubId, isFree, pIdx) {
+  const arr = getTargetPlayerArray(fileName, clubId, isFree);
+  if (!arr) return;
+  const removed = arr[pIdx];
+  if (!confirm(`${removed.name} isimli oyuncuyu silmek istediğinize emin misiniz?`)) return;
+  pushUndo({ type: 'deletePlayer', array: arr, index: pIdx, player: removed });
+  arr.splice(pIdx, 1);
+  markDirty(state.files[fileName]);
+  renderPlayers();
+}
+
+function applyBulkEdit() {
+  const field = document.getElementById('bulkField').value;
+  const mode = document.getElementById('bulkMode').value;
+  const rawVal = parseFloat(document.getElementById('bulkVal').value);
+  if (isNaN(rawVal)) {
+    alert('Geçerli bir sayı girin.');
+    return;
+  }
+
+  const visible = getVisiblePlayers();
+  if (!visible.length) return;
+
+  if (visible.length > 200 && !confirm(`Filtrelenmiş ${visible.length} oyuncunun tamamında değişiklik yapılacak. Onaylıyor musunuz?`)) {
+    return;
+  }
+
+  const bulkChanges = [];
+
+  visible.forEach(({ player, fileName }) => {
+    const oldVal = player[field] || 0;
+    let cur = oldVal;
+    if (mode === 'add') cur = Math.round(cur + rawVal);
+    else if (mode === 'pct') cur = Math.round(cur * (1 + rawVal / 100));
+    else if (mode === 'set') cur = Math.round(rawVal);
+
+    if (['ovr','pot','rep','wrep'].includes(field)) cur = Math.max(1, Math.min(99, cur));
+    if (['age'].includes(field)) cur = Math.max(15, Math.min(50, cur));
+    if (['wage','val'].includes(field)) cur = Math.max(0, cur);
+
+    if (cur !== oldVal) {
+      bulkChanges.push({ player, field, oldVal });
+      player[field] = cur;
+      markDirty(state.files[fileName]);
+    }
+  });
+
+  if (bulkChanges.length > 0) {
+    pushUndo({ type: 'bulk', changes: bulkChanges });
+  }
+
+  renderPlayers();
+}
+
+// Hızlı Arama Modalı
+function openGlobalSearch() {
+  document.getElementById('globalModal').style.display = 'flex';
+  document.getElementById('globalQuery').focus();
+}
+function closeGlobalSearch() {
+  document.getElementById('globalModal').style.display = 'none';
+}
+function runGlobalSearch() {
+  const q = document.getElementById('globalQuery').value.trim().toLowerCase();
+  const box = document.getElementById('globalResults');
+  if (q.length < 2) {
+    box.innerHTML = 'En az 2 karakter girin.';
+    return;
+  }
+
+  let matches = [];
+  Object.values(state.files).forEach(file => {
+    if (file.type === 'free') {
+      file.freeAgents.forEach(p => {
+        if (p.name.toLowerCase().includes(q) || String(p.loan).toLowerCase().includes(q)) {
+          matches.push({ fileName: file.name, isFree: true, clubName: 'Serbest Oyuncu', player: p });
+        }
+      });
+    } else {
+      file.leagues.forEach((lg, lIdx) => {
+        lg.clubs.forEach((club, cIdx) => {
+          club.players.forEach(p => {
+            if (
+              p.name.toLowerCase().includes(q) ||
+              club.name.toLowerCase().includes(q) ||
+              String(p.loan).toLowerCase().includes(q)
+            ) {
+              matches.push({ fileName: file.name, isFree: false, lIdx, cIdx, clubName: club.name, player: p });
+            }
+          });
+        });
+      });
+    }
+  });
+
+  if (!matches.length) {
+    box.innerHTML = 'Sonuç bulunamadı.';
+    return;
+  }
+
+  let html = `<table><thead><tr><th>Dosya</th><th>Kulüp</th><th>Oyuncu</th><th>Mevki</th><th>OVR</th><th>Oyun Maaş</th><th>Git</th></tr></thead><tbody>`;
+  matches.slice(0, 100).forEach(m => {
+    const gw = getGameWageInfo(m.player);
+    html += `<tr>
+      <td>${m.fileName}</td>
+      <td>${m.clubName}</td>
+      <td><strong>${escapeHtml(m.player.name)}</strong></td>
+      <td>${m.player.pos}</td>
+      <td>${m.player.ovr}</td>
+      <td>${gw.formatted}</td>
+      <td><button class="primary" style="padding:2px 8px;" onclick="jumpTo('${m.fileName}',${m.isFree},${m.lIdx||0},${m.cIdx||0},'${escapeHtml(m.player.name)}')">Aç</button></td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+  if (matches.length > 100) html += `<div style="margin-top:8px;color:var(--muted);">İlk 100 sonuç gösteriliyor (Toplam: ${matches.length}).</div>`;
+  box.innerHTML = html;
+}
+
+function jumpTo(fileName, isFree, lIdx, cIdx, playerName) {
+  closeGlobalSearch();
+  selectFile(fileName);
+  document.getElementById('viewScope').value = 'club';
+  document.getElementById('fltName').value = playerName;
+  if (!isFree) {
+    document.getElementById('leagueSelect').value = lIdx;
+    selectLeague(lIdx);
+    selectClub(cIdx);
+  } else {
+    renderPlayers();
+  }
+}
+
+// ============================================================================
+// ORİJİNAL FORMATI BİREBİR KORUYARAK DIŞA AKTARMA (SERIALIZER)
+// ============================================================================
+function escapeJsString(str) {
+  return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function formatPlayerLine(p) {
+  const loanStr = (typeof p.loan === 'string' && p.loan !== '0') ? `'${escapeJsString(p.loan)}'` : (Number(p.loan) || 0);
+  return `P('${escapeJsString(p.name)}','${escapeJsString(p.pos)}',${p.age},${p.ovr},${p.pot},${p.wage},${p.val},${loanStr},${p.rep},${p.wrep},${p.status},${p.secPen})`;
+}
+
+function formatFreeAgentLine(p) {
+  const loanStr = (typeof p.loan === 'string' && p.loan !== '0') ? `'${escapeJsString(p.loan)}'` : (Number(p.loan) || 0);
+  return `['${escapeJsString(p.name)}', '${escapeJsString(p.pos)}', ${p.age}, ${p.ovr}, ${p.pot}, ${p.wage}, ${p.val}, ${loanStr}, ${p.rep}, ${p.wrep}, ${p.status}, ${p.secPen}]`;
+}
+
+function findMatchingBracket(code, openIdx) {
+  let depth = 0;
+  for (let i = openIdx; i < code.length; i++) {
+    const ch = code[i];
+    if (ch === "'" || ch === '"') {
+      const quote = ch;
+      i++;
+      while (i < code.length && code[i] !== quote) {
+        if (code[i] === '\\') i++;
+        i++;
+      }
+    } else if (ch === '[') {
+      depth++;
+    } else if (ch === ']') {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function serializeFGMFile(fileObj) {
+  let code = fileObj.rawText;
+
+  if (fileObj.type === 'free') {
+    const poolRegex = /FGM\.FREE_AGENTS_POOL\s*=\s*\[/;
+    const match = poolRegex.exec(code);
+    if (!match) return code;
+
+    const startIdx = match.index;
+    const arrayOpenIdx = startIdx + match[0].length - 1;
+    const arrayCloseIdx = findMatchingBracket(code, arrayOpenIdx);
+    if (arrayCloseIdx === -1) return code;
+
+    const lineStart = code.lastIndexOf('\n', startIdx) + 1;
+    const indent = code.slice(lineStart, startIdx).match(/^\s*/)[0];
+    const itemIndent = indent + '  ';
+
+    const serializedItems = fileObj.freeAgents.map(p => `${itemIndent}${formatFreeAgentLine(p)}`).join(',\r\n');
+    const newBlock = `[\r\n${serializedItems}\r\n${indent}]`;
+
+    return code.slice(0, arrayOpenIdx) + newBlock + code.slice(arrayCloseIdx + 1);
+  }
+
+  fileObj.leagues.forEach(league => {
+    league.clubs.forEach(club => {
+      const escapedId = club.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const clubStartRegex = new RegExp(`id\\s*:\\s*['"]${escapedId}['"]`);
+      const match = clubStartRegex.exec(code);
+      if (!match) return;
+
+      const startIdx = match.index;
+      const playersKeyRegex = /players\s*:\s*\[/;
+      const pMatch = playersKeyRegex.exec(code.slice(startIdx));
+      if (!pMatch) return;
+
+      const playersHeaderStart = startIdx + pMatch.index;
+      const arrayOpenIdx = playersHeaderStart + pMatch[0].length - 1;
+
+      const clubHeaderChunk = code.slice(startIdx, playersHeaderStart);
+      const updatedHeaderChunk = clubHeaderChunk.replace(
+        /(reputation\s*:\s*)\d+/,
+        `$1${club.reputation}`
+      );
+
+      const arrayCloseIdx = findMatchingBracket(code, arrayOpenIdx);
+      if (arrayCloseIdx === -1) return;
+
+      const lineStart = code.lastIndexOf('\n', playersHeaderStart) + 1;
+      const indent = code.slice(lineStart, playersHeaderStart).match(/^\s*/)[0];
+      const playerIndent = indent + '  ';
+
+      const serializedPlayers = club.players.map(formatPlayerLine).join(',');
+      const newPlayersBlock = `[\r\n${playerIndent}${serializedPlayers}\r\n${indent}]`;
+
+      code =
+        code.slice(0, startIdx) +
+        updatedHeaderChunk +
+        code.slice(playersHeaderStart, arrayOpenIdx) +
+        newPlayersBlock +
+        code.slice(arrayCloseIdx + 1);
+    });
+  });
+
+  return code;
+}
+
+function downloadCurrentFile() {
+  const fileObj = state.files[state.currentFile];
+  if (!fileObj) return;
+  const output = serializeFGMFile(fileObj);
+  const blob = new Blob([output], { type: 'application/javascript;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = fileObj.name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+async function downloadZip(onlyDirty) {
+  const zip = new JSZip();
+  const list = Object.values(state.files).filter(f => !onlyDirty || f.dirty);
+  if (!list.length) {
+    alert(onlyDirty ? 'Henüz değişiklik yapılmış bir dosya yok.' : 'İndirilecek dosya yok.');
+    return;
+  }
+
+  list.forEach(fileObj => {
+    const content = serializeFGMFile(fileObj);
+    zip.file(fileObj.name, content);
+  });
+
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = onlyDirty ? 'FGM_Degisen_Dosyalar.zip' : 'FGM_Tum_Dosyalar.zip';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function markDirty(fileObj) {
+  if (!fileObj) return;
+  fileObj.dirty = true;
+  renderFileSelect();
+}
+
+function isPlayerModified(p) {
+  if (!p._orig) return true;
+  const keys = ['name','pos','age','ovr','pot','wage','val','loan','rep','wrep','status','secPen'];
+  return keys.some(k => String(p[k]) !== String(p._orig[k]));
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
