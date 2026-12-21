@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FGM MaskEditor v2 — Tam Avrupa Ligi & Telif Maskeleme Stüdyosu</title>
+<script src="https://cloudflare.com"></script>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-alt: #162033;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-hover: #0284c7;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  
+  header {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { font-size: 1.15rem; font-weight: 700; color: var(--accent); letter-spacing: 0.4px; }
+  .brand span { font-size: 0.78rem; background: #0f172a; padding: 3px 8px; border-radius: 6px; color: var(--muted); border: 1px solid var(--border); }
+
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button, .file-btn {
+    background: var(--panel-alt); color: var(--text); border: 1px solid var(--border);
+    padding: 7px 13px; border-radius: 6px; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+  }
+  button:hover, .file-btn:hover { border-color: var(--accent); background: #24334d; }
+  button.primary { background: var(--accent); color: #09111e; border-color: var(--accent); }
+  button.primary:hover { background: var(--accent-hover); color: #fff; }
+  button.success { background: var(--green); color: #052e16; border-color: var(--green); }
+  button.success:hover { filter: brightness(1.1); }
+  button.warn { background: rgba(245, 158, 11, 0.15); color: var(--amber); border-color: var(--amber); }
+  input[type="file"] { display: none; }
+
+  .options-bar {
+    background: var(--panel-alt); border-bottom: 1px solid var(--border);
+    padding: 8px 20px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; font-size: 0.82rem;
+  }
+  .opt-group { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+  .opt-group input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+  .opt-group label { cursor: pointer; color: var(--text); }
+
+  .tabs {
+    display: flex; background: var(--panel); border-bottom: 1px solid var(--border); padding: 0 20px; gap: 4px;
+  }
+  .tab {
+    padding: 10px 16px; font-size: 0.86rem; font-weight: 600; color: var(--muted);
+    border-bottom: 2px solid transparent; cursor: pointer;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .badge { background: #0f172a; padding: 2px 7px; border-radius: 10px; font-size: 0.75rem; margin-left: 5px; }
+
+  .filter-bar {
+    padding: 10px 20px; background: var(--bg); border-bottom: 1px solid var(--border);
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  }
+  .filter-bar input, .filter-bar select {
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    padding: 6px 10px; border-radius: 6px; font-size: 0.84rem;
+  }
+  .filter-bar input { min-width: 240px; }
+
+  .table-wrap { flex: 1; overflow: auto; padding: 0 20px 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.83rem; margin-top: 8px; }
+  th {
+    position: sticky; top: 0; background: var(--panel); color: var(--muted);
+    text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); font-weight: 600; z-index: 2;
+  }
+  td { padding: 6px 10px; border-bottom: 1px solid #1e293b; vertical-align: middle; }
+  tr:hover td { background: rgba(56, 189, 248, 0.05); }
+  
+  td input[type="text"] {
+    width: 100%; background: #0b1220; border: 1px solid var(--border); color: var(--text);
+    padding: 5px 8px; border-radius: 4px; font-size: 0.82rem;
+  }
+  td input[type="text"]:focus { outline: none; border-color: var(--accent); }
+  td input.short-inp { width: 68px; text-transform: uppercase; font-weight: 700; text-align: center; }
+  .kit-preview { display: inline-flex; gap: 4px; align-items: center; }
+  .swatch { width: 16px; height: 16px; border-radius: 3px; border: 1px solid #fff3; display: inline-block; }
+
+  footer {
+    background: var(--panel); border-top: 1px solid var(--border); padding: 7px 20px;
+    font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>🛡️ FGM MaskEditor v2</h1>
+    <span id="fileCounter">0 dosya yüklü</span>
+  </div>
+  <div class="toolbar">
+    <label class="file-btn">📂 Data Klasörü Seç <input type="file" id="folderInput" webkitdirectory directory multiple></label>
+    <label class="file-btn">📄 Dosya(lar) Seç <input type="file" id="filesInput" multiple accept=".js"></label>
+    <label class="file-btn">📥 Sözlük Yükle (.json) <input type="file" id="dictInput" accept=".json"></label>
+    <button class="primary" id="btnRunMask">⚡ Tümünü Maskele</button>
+    <button class="warn" id="btnToggleMode">👁️ Görünüm: Maskeli</button>
+    <button id="btnExportDict">💾 Sözlük İndir (.json)</button>
+    <button class="success" id="btnExportZip">📦 Tümünü .ZIP İndir</button>
+  </div>
+</header>
+
+<div class="options-bar">
+  <div class="opt-group"><input type="checkbox" id="optClubs" checked><label for="optClubs">Kulüp Adı &amp; Kısaltma (short)</label></div>
+  <div class="opt-group"><input type="checkbox" id="optStadiums" checked><label for="optStadiums">Stadyum Adları</label></div>
+  <div class="opt-group"><input type="checkbox" id="optPlayers" checked><label for="optPlayers">Oyuncu İsimleri (Ülke &amp; Lakap Bazlı)</label></div>
+  <div class="opt-group"><input type="checkbox" id="optNicknames" checked><label for="optNicknames">Yıldız Oyunculara Mevki Lakabı Ekle (OVR 80+)</label></div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="clubs">Kulüpler &amp; Stadyumlar <span class="badge" id="clubCount">0</span></div>
+  <div class="tab" data-tab="players">Oyuncular &amp; Serbest Havuz <span class="badge" id="playerCount">0</span></div>
+</div>
+
+<div class="filter-bar">
+  <input type="text" id="searchInput" placeholder="Ara (Orijinal ad, maskeli ad, stadyum, ülke)...">
+  <select id="fileFilter"><option value="ALL">Tüm Dosyalar</option></select>
+  <select id="posFilter" class="hidden">
+    <option value="ALL">Tüm Mevkiler</option>
+    <option value="GK">GK / KL (Kaleci)</option>
+    <option value="DEF">DEF (Defans)</option>
+    <option value="MID">MID / OS (Orta Saha)</option>
+    <option value="FWD">FWD / FV (Forvet)</option>
+  </select>
+  <button id="btnDownloadSingle" style="margin-left:auto;">⬇️ Seçili Dosyayı .JS İndir</button>
+</div>
+
+<div class="table-wrap" id="clubsView">
+  <table>
+    <thead>
+      <tr>
+        <th style="width:140px;">Dosya / Ülke</th>
+        <th>Orijinal Kulüp</th>
+        <th>Maskeli Kulüp Adı</th>
+        <th style="width:85px;">Kısaltma</th>
+        <th>Orijinal Stadyum</th>
+        <th>Maskeli Stadyum</th>
+        <th style="width:90px;">Formalar</th>
+        <th style="width:65px;">Yenile</th>
+      </tr>
+    </thead>
+    <tbody id="clubsBody"></tbody>
+  </table>
+</div>
+
+<div class="table-wrap hidden" id="playersView">
+  <table>
+    <thead>
+      <tr>
+        <th style="width:150px;">Dosya / Kulüp</th>
+        <th style="width:60px;">Ülke</th>
+        <th style="width:65px;">Mevki</th>
+        <th style="width:55px;">OVR</th>
+        <th>Orijinal İsim</th>
+        <th>Maskeli İsim / Lakap</th>
+        <th style="width:65px;">Yenile</th>
+      </tr>
+    </thead>
+    <tbody id="playersBody"></tbody>
+  </table>
+</div>
+
+<footer>
+  <span id="statusText">Hazır. Oyunun data klasörünü veya league_*.js / free_agents*.js dosyalarını seçin.</span>
+  <span>P(...), C(...), FREE_AGENTS_POOL ve tüm satır yapıları %100 korunur.</span>
+</footer>
+
+<script>
+// === TÜM AVRUPA ÜLKELERİ İSİM & KULÜP HAVUZLARI ===
+const COUNTRY_DATA = {
+  TUR: {
+    first: ["Ahmet","Mehmet","Mustafa","Emre","Burak","Serkan","Volkan","Hakan","Okan","Kerem","Arda","Mert","Can","Kaan","Tolga","Onur","Umut","Selçuk","Tuncay","Nihat","Alpay","Rüştü","Bülent","Ergün","Ümit","Gökhan","Semih","Sinan","Barış","İrfan","Ferdi","Yusuf","Orkun","Çağlar","Merih","Salih","Dorukhan","Taylan","Berkan","Halil"],
+    last: ["Yılmaz","Kaya","Demir","Çelik","Şahin","Yıldız","Yıldırım","Öztürk","Aydın","Özdemir","Arslan","Doğan","Kılıç","Aslan","Çetin","Kara","Koç","Kurt","Özkan","Şimşek","Polat","Korkmaz","Çakır","Erdoğan","Güneş","Bozkurt","Bulut","Keskin","Avcı","Turan","Sarı","Aksoy","Tekin","Karaca","Duman","Bayraktar","Yavuz","Ateş","Toprak","Güler"],
+    prefixes: ["Anadolu","Boğaziçi","Marmara","Ege","Karadeniz","Toros","Trakya","Başkent","Çukurova","Kuzey","Güney","Doğu","Batı","Yıldız","Güneş","Zafer","Cumhuriyet","Hürriyet","Hisar","Kale","Liman","Vadi","Çınar","Kartal","Şahin","Aslan","Fırtına","Poyraz","Atılım","Birlik"],
+    suffixes: ["SK","Gençlik","Birliği","Gücü","İdman Ocağı","Spor Kulübü","FK","Belediye SK","Yıldızları","Şehir SK"],
+    stadiumSuf: ["Şehir Stadyumu","Merkez Arena","Belediye Parkı","Spor Kompleksi","Atatürk Parkı"]
+  },
+  ENG: {
+    first: ["Jack","Harry","George","Oliver","Charlie","Jacob","Alfie","Freddie","Theo","Arthur","Liam","Noah","William","James","Leo","Oscar","Archie","Henry","Thomas","Lucas","Callum","Declan","Mason","Jude","Marcus","Jordan","Kyle","John","Luke","Ben","Aaron","Phil","Trent","Reece","Harvey","Cole","Kieran","Conor","Jamie","Ethan"],
+    last: ["Smith","Jones","Williams","Taylor","Brown","Davies","Evans","Wilson","Thomas","Roberts","Johnson","Lewis","Walker","Robinson","Wood","Thompson","White","Watson","Jackson","Wright","Green","Harris","Cooper","King","Lee","Martin","Clarke","James","Morgan","Hughes","Edwards","Hill","Moore","Clark","Harrison","Scott","Young","Morris","Hall","Ward"],
+    prefixes: ["Albion","Crown","Royal","Victoria","Thames","Mercia","Wessex","Northumbria","Lancaster","Yorkshire","Midland","Harbour","Oakwood","Westminster","Kensington","Salford","Mersey","Tyne","Severn","Cotswold","Pennine","Highland","Meadow","Bridge","Castle","Abbey","Priory","heath","Park","vale"],
+    suffixes: ["United","City","Town","Athletic","Rovers","Wanderers","County","Borough","Rangers","FC"],
+    stadiumSuf: ["Park","Road","Ground","Lane","Arena","Stadium"]
+  },
+  SCO: {
+    first: ["Callum","Hamish","Fraser","Ross","Stuart","Craig","Scott","Gordon","Kieran","Andy","Grant","Lewis","Ryan","Liam","Blair","Gregor","Cameron","Ewan","Alistair","Iain"],
+    last: ["MacLeod","Campbell","Stewart","Robertson","Thomson","Anderson","MacDonald","Scott","Reid","Murray","Clark","Ross","Morrison","MacKenzie","Fraser","Grant","Wallace","Ferguson","Graham","Kerr"],
+    prefixes: ["Caledonia","Highland","Lothian","Clyde","Forth","Grampian","Thistle","Tartan","Glencoe","Strathclyde","Fife","Argyle","Dalriada","North","Lowland","Border"],
+    suffixes: ["Thistle","Athletic","United","Rovers","Hearts","Wanderers","FC","Albion"],
+    stadiumSuf: ["Park","Ground","Arena","Stadium"]
+  },
+  ITA: {
+    first: ["Marco","Luca","Matteo","Alessandro","Lorenzo","Leonardo","Andrea","Gabriele","Riccardo","Tommaso","Davide","Giuseppe","Antonio","Federico","Francesco","Simone","Nicolò","Giacomo","Filippo","Edoardo","Gianluca","Fabio","Roberto","Paolo","Giorgio","Stefano","Daniele","Claudio","Christian","Manuel"],
+    last: ["Rossi","Russo","Ferrari","Esposito","Bianchi","Romano","Colombo","Ricci","Marino","Greco","Bruno","Gallo","Conti","De Luca","Mancini","Costa","Giordano","Rizzo","Lombardi","Moretti","Barbieri","Fontana","Santoro","Mariani","Rinaldi","Caruso","Ferrara","Galli","Martini","Leone"],
+    prefixes: ["Lombardia","Piemonte","Toscana","Veneto","Campania","Sicilia","Emilia","Liguria","Umbria","Lazio","Adriatico","Tirreno","Appennino","Valpadana","Brianza","Salento","Etruria","Sannio","Ausonia","Partenope","Felsina","Orobica","Scaligera","Labronica"],
+    suffixes: ["Calcio","Bianco","Rosso","Blu","Città","Sportiva","Unione","Virtus","Pro","Audace"],
+    stadiumSuf: ["Stadio Comunale","Arena Centrale","Parco Sportivo","Stadio Olimpico"]
+  },
+  ESP: {
+    first: ["Alejandro","Daniel","Pablo","Álvaro","Adrián","David","Diego","Javier","Mario","Sergio","Marcos","Manuel","Carlos","Jorge","Hugo","Lucas","Martín","Iker","Raúl","Fernando","Rubén","Óscar","Iván","Víctor","Miguel","Pedro","Jesús","Ángel","Luis","Alberto"],
+    last: ["García","Rodríguez","González","Fernández","López","Martínez","Sánchez","Pérez","Gómez","Martín","Jiménez","Ruiz","Hernández","Díaz","Moreno","Muñoz","Álvarez","Romero","Alonso","Gutiérrez","Navarro","Torres","Domínguez","Vázquez","Ramos","Gil","Ramírez","Serrano","Blanco","Molina"],
+    prefixes: ["Castilla","Catalunya","Andalucía","Aragón","Asturias","Cantabria","Galicia","Navarra","Levante","Mancha","Iberia","Hispalis","Ebro","Duero","Guadalquivir","Tajo","Cantábrico","Mediterráneo","Sierra","Costa","Norte","Sur"],
+    suffixes: ["CF","Deportivo","Atlético","Unión","Ciudad","Balompié","Sporting","Racing","SD","UD"],
+    stadiumSuf: ["Estadio Municipal","Nuevo Campo","Estadio Central","Polideportivo"]
+  },
+  POR: {
+    first: ["João","Diogo","Tiago","Pedro","Gonçalo","Rafael","Rúben","Bernardo","Bruno","André","Miguel","Nuno","Ricardo","Carlos","Filipe","Hugo","Vítor","Daniel","Luís","Francisco","Renato","Mateus","Tomás","Rodrigo","Afonso"],
+    last: ["Silva","Santos","Ferreira","Pereira","Oliveira","Costa","Rodrigues","Martins","Jesus","Sousa","Fernandes","Gonçalves","Gomes","Lopes","Marques","Alves","Almeida","Ribeiro","Pinto","Carvalho","Teixeira","Moreira","Correia","Mendes","Nunes"],
+    prefixes: ["Lusitânia","Douro","Tejo","Minho","Algarve","Alentejo","Beira","Ribatejo","Atlântico","Estrela","União","Académica","Desportivo","Juventude","Estoril","Cávado"],
+    suffixes: ["FC","SC","CD","UD","Vitória","Atlético","União","Desportivo","Clube"],
+    stadiumSuf: ["Estádio Municipal","Parque Desportivo","Estádio da Cidade","Complexo Desportivo"]
+  },
+  FRA: {
+    first: ["Lucas","Hugo","Léo","Gabriel","Raphaël","Arthur","Louis","Jules","Adam","Maël","Paul","Nathan","Ethan","Antoine","Maxime","Alexandre","Théo","Clément","Nicolas","Julien","Romain","Thomas","Benoît","Olivier","Laurent","Mathieu","Kylian","Aurélien","Adrien","Fabien"],
+    last: ["Martin","Bernard","Thomas","Petit","Robert","Richard","Durand","Dubois","Moreau","Laurent","Simon","Michel","Lefebvre","Leroy","Roux","David","Bertrand","Morel","Fournier","Girard","Bonnet","Dupont","Lambert","Fontaine","Rousseau","Vincent","Muller","Lefèvre","Faure","André"],
+    prefixes: ["Seine","Rhône","Loire","Provence","Bretagne","Normandie","Aquitaine","Alsace","Lorraine","Picardie","Champagne","Bourgogne","Côte d'Azur","Artois","Flandre","Gascogne","Languedoc","Savoie","Auvergne","Corsica"],
+    suffixes: ["Olympique","Stade","Racing","Union","Étoile","Ville","FC","AS","US","SC"],
+    stadiumSuf: ["Stade Municipal","Parc des Sports","Stade Central","Arène"]
+  },
+  GER: {
+    first: ["Lukas","Leon","Maximilian","Felix","Paul","Jonas","Tim","Julian","Niklas","Jan","Philipp","Florian","Tobias","Sebastian","Benjamin","Alexander","David","Marcel","Kevin","Stefan","Thomas","Michael","Christian","Andreas","Markus","Matthias","Patrick","Dennis","Marco","Kai"],
+    last: ["Müller","Schmidt","Schneider","Fischer","Weber","Meyer","Wagner","Becker","Schulz","Hoffmann","Schäfer","Koch","Bauer","Richter","Klein","Wolf","Schröder","Neumann","Schwarz","Zimmermann","Braun","Krüger","Hofmann","Hartmann","Lange","Schmitt","Werner","Schmitz","Krause","Meier"],
+    prefixes: ["Rhein","Ruhr","Bavaria","Westfalen","Sachsen","Franken","Schwaben","Nordmark","Hansa","Preußen","Brandenburg","Hessen","Baden","Thüringen","Altmark","Elbe","Weser","Main","Isar","Neckar"],
+    suffixes: ["SV","SC","Eintracht","VfL","VfB","Fortuna","Alemannia","Kickers","SpVgg","FC"],
+    stadiumSuf: ["Stadion","Arena","Sportpark","Kampfbahn"]
+  },
+  AUT: {
+    first: ["Lukas","Tobias","Maximilian","Jakob","David","Felix","Jonas","Paul","Simon","Alexander","Florian","Christoph","Stefan","Michael","Thomas","Andreas","Martin","Markus","Patrick","Marcel"],
+    last: ["Gruber","Huber","Bauer","Wagner","Müller","Pichler","Steiner","Moser","Mayer","Hofer","Leitner","Berger","Fuchs","Eder","Fischer","Schmid","Winkler","Weber","Schwarz","Maier"],
+    prefixes: ["Donau","Alpen","Tirol","Steiermark","Kärnten","Salzburg","Wachau","Vorarlberg","Waldviertel","Innviertel","Mur","Enns"],
+    suffixes: ["SK","SV","FC","Austria","Sturm","Rapid","Wacker","Admira"],
+    stadiumSuf: ["Stadion","Arena","Sportplatz"]
+  },
+  SUI: {
+    first: ["Noah","Liam","Luca","Leon","Matteo","Lukas","Julian","David","Simon","Fabian","Nico","Marco","Manuel","Kevin","Yann","Granit","Xherdan","Remo","Breel","Denis"],
+    last: ["Müller","Meier","Schmid","Keller","Weber","Huber","Schneider","Meyer","Steiner","Fischer","Gerber","Brunner","Baumann","Frei","Zimmermann","Moser","Widmer","Wyss","Graf","Roth"],
+    prefixes: ["Helvetia","Alpen","Léman","Jura","Aare","Limmat","Rhône","Ticino","Romandie","Mittelland","Graubünden","Wallis"],
+    suffixes: ["FC","BSC","Grasshoppers","Servette","United","Sport"],
+    stadiumSuf: ["Stadion","Stade","Park","Arena"]
+  },
+  NED: {
+    first: ["Daan","Sem","Lucas","Levi","Finn","Jesse","Milan","Luuk","Bram","Thijs","Ruben","Stijn","Sven","Lars","Jeroen","Bas","Wouter","Niels","Tim","Kevin","Arjen","Wesley","Robin","Dirk","Frenkie"],
+    last: ["De Jong","Jansen","De Vries","Van den Berg","Van Dijk","Bakker","Janssen","Visser","Smit","Meijer","De Boer","Mulder","De Groot","Bos","Vos","Peters","Hendriks","Van Leeuwen","Dekker","Brouwer"],
+    prefixes: ["Hollandia","Amstel","Maas","Rijn","Brabant","Friesland","Gelderland","Zeeland","Twente","Limburg","Noord","Zuid","Oranje","Kennemerland"],
+    suffixes: ["FC","SC","VV","SV","United","Athletic","Boys","Sport"],
+    stadiumSuf: ["Stadion","Park","Arena","Sportpark"]
+  },
+  BEL: {
+    first: ["Arthur","Noah","Louis","Liam","Lucas","Adam","Jules","Victor","Mathis","Gabriel","Kevin","Eden","Romelu","Thibaut","Dries","Axel","Jan","Toby","Yannick","Youri"],
+    last: ["Peeters","Janssens","Maes","Jacobs","Mertens","Willems","Claes","Goossens","Wouters","De Smet","Dubois","Lambert","Dupont","Laurent","Simon","Francois","Martens","Leclercq","Smets","Hendrickx"],
+    prefixes: ["Vlaanderen","Wallonie","Brabant","Schelde","Meuse","Ardennes","Kempen","Hainaut","Limburg","Flandria","Belgica","Royale"],
+    suffixes: ["KV","KRC","RSC","Club","Royal","Union","Sporting","FC"],
+    stadiumSuf: ["Stadion","Stade","Park","Arena"]
+  },
+  RUS: {
+    first: ["Aleksandr","Maksim","Artyom","Mikhail","Daniil","Ivan","Dmitri","Kirill","Andrei","Yegor","Ilya","Aleksei","Matvei","Timofei","Roman","Vladimir","Sergei","Nikolai","Pavel","Konstantin"],
+    last: ["Smirnov","Ivanov","Kuznetsov","Sokolov","Popov","Lebedev","Kozlov","Novikov","Morozov","Petrov","Volkov","Solovyov","Vasilyev","Zaytsev","Pavlov","Semyonov","Golubev","Vinogradov","Bogdanov","Vorobyov"],
+    prefixes: ["Volga","Neva","Ural","Sibir","Kavkaz","Don","Kuban","Moskva","Baltika","Sever","Yug","Vostok","Zapad","Zvezda","Energiya","Metallurg"],
+    suffixes: ["FK","Torpedo","Dinamo","Spartak","Lokomotiv","Zenit","Krylia","Saturn"],
+    stadiumSuf: ["Stadion","Arena","Tsentralny"]
+  },
+  UKR: {
+    first: ["Oleksandr","Dmytro","Maksym","Andriy","Serhiy","Volodymyr","Yevhen","Taras","Bohdan","Artem","Mykola","Viktor","Ruslan","Roman","Vitaliy","Oleh","Ihor","Yaroslav","Denys","Vladyslav"],
+    last: ["Melnyk","Shevchenko","Boyko","Kovalenko","Bondarenko","Tkachenko","Kovalchuk","Kravchenko","Oliynyk","Shevchuk","Polishchuk","Bondar","Tkachuk","Moroz","Marchenko","Lysenko","Rudenko","Savchenko","Petrenko","Klymenko"],
+    prefixes: ["Dnipro","Karpaty","Tavriya","Podillya","Volyn","Polissya","Donbas","Slobozhanshchyna","Galicia","Bukovyna","Azov","Chornomorets"],
+    suffixes: ["FK","Dynamo","Metalurh","Shakhtar","Arsenal","Vorskla","Zorya"],
+    stadiumSuf: ["Stadion","Arena","Metalurh"]
+  },
+  POL: {
+    first: ["Jakub","Kacper","Filip","Szymon","Jan","Mikołaj","Wojciech","Adam","Piotr","Krzysztof","Tomasz","Paweł","Michał","Marcin","Mateusz","Dawid","Kamil","Łukasz","Robert","Grzegorz"],
+    last: ["Nowak","Kowalski","Wiśniewski","Wójcik","Kowalczyk","Kamiński","Lewandowski","Zieliński","Szymański","Woźniak","Dąbrowski","Kozłowski","Jankowski","Mazur","Kwiatkowski","Krawczyk","Piotrowski","Grabowski","Nowakowski","Pawłowski"],
+    prefixes: ["Wisła","Odra","Warta","Mazowsze","Śląsk","Pomorze","Wielkopolska","Małopolska","Podlasie","Kujawy","Polonia","Górnik","Zagłębie","Pogoń"],
+    suffixes: ["KS","GKS","RKS","Legia","Lech","Ruch","Korona","Piast"],
+    stadiumSuf: ["Stadion Miejski","Arena","Stadion"]
+  },
+  CZE: {
+    first: ["Jakub","Jan","Tomáš","Lukáš","Ondřej","Vojtěch","Matěj","Filip","Adam","David","Petr","Martin","Michal","Pavel","Jaroslav","Jiří","Marek","Radek","Zdeněk","Vladimír"],
+    last: ["Novák","Svoboda","Novotný","Dvořák","Černý","Procházka","Kučera","Veselý","Horák","Němec","Marek","Pokorný","Pospíšil","Hájek","Král","Jelínek","Růžička","Beneš","Fiala","Sedláček"],
+    prefixes: ["Bohemia","Moravia","Vltava","Labe","Slezsko","Haná","Šumava","Krkonoše","Vysočina","Čechy"],
+    suffixes: ["SK","FK","AC","FC","Slavia","Sparta","Baník","Viktoria","Sigma"],
+    stadiumSuf: ["Stadion","Aréna","Městský stadion"]
+  },
+  CRO: {
+    first: ["Luka","Marko","Ivan","Josip","Antonio","Filip","Karlo","Petar","Matej","Nikola","Ante","Mario","Stjepan","Tomislav","Ivica","Vedran","Dejan","Domagoj","Marcelo","Andrej"],
+    last: ["Horvat","Kovačević","Babić","Marić","Jurić","Novak","Kovačić","Vuković","Knežević","Marković","Petrović","Matić","Tomić","Pavlović","Božić","Blažević","Grgić","Pavić","Radić","Perić"],
+    prefixes: ["Dalmacija","Slavonija","Istra","Kvarner","Zagorje","Jadran","Sava","Drava","Primorje","Krajina"],
+    suffixes: ["NK","HNK","GNK","Hajduk","Dinamo","Rijeka","Osijek"],
+    stadiumSuf: ["Stadion","Arena","Gradski stadion"]
+  },
+  GRE: {
+    first: ["Georgios","Ioannis","Konstantinos","Dimitrios","Nikolaos","Panagiotis","Vasileios","Christos","Athanasios","Michail","Evangelos","Spyros","Antonis","Alexandros","Sotiris","Kostas","Stavros","Petros","Andreas","Lefteris"],
+    last: ["Papadopoulos","Vlahos","Angelopoulos","Nikolaidis","Georgiou","Petridis","Athanasiou","Dimitriou","Konstantinidis","Papageorgiou","Makris","Oikonomou","Pappas","Karagiannis","Theodorou","Christodoulou","Giannopoulos","Alexiou","Manolis","Samaras"],
+    prefixes: ["Attiki","Makedonia","Peloponnisos","Thessalia","Kriti","Ipiros","Thraki","Aigaio","Ionio","Hellas","Olympia","Apollon"],
+    suffixes: ["FC","PAE","AO","GS","AE","AS","Ethnikos","Panionios"],
+    stadiumSuf: ["Stadio","Arena","Dimotiko Stadio"]
+  },
+  SWE: {
+    first: ["Lucas","Liam","William","Elias","Noah","Hugo","Oliver","Oscar","Adam","Matteo","Alexander","Filip","Erik","Gustav","Johan","Anders","Fredrik","Henrik","Zlatan","Emil"],
+    last: ["Andersson","Johansson","Karlsson","Nilsson","Eriksson","Larsson","Olsson","Persson","Svensson","Gustafsson","Pettersson","Jonsson","Jansson","Hansson","Bengtsson","Jönsson","Lindberg","Jakobsson","Magnusson","Olofsson"],
+    prefixes: ["Svealand","Götaland","Norrland","Skåne","Dalarna","Värmland","Uppland","Småland","Halland","Bohuslän","Öster","Väster"],
+    suffixes: ["IF","IFK","BK","AIK","FF","SK","IK","GIF"],
+    stadiumSuf: ["Stadion","Arena","Idrottspark","IP"]
+  },
+  NOR: {
+    first: ["Jakob","Emil","Noah","Oliver","Filip","William","Lucas","Liam","Henrik","Oskar","Magnus","Kristian","Sander","Martin","Andreas","Thomas","Marius","Stian","Erling","Jonas"],
+    last: ["Hansen","Johansen","Olsen","Larsen","Andersen","Pedersen","Nilsen","Kristiansen","Jensen","Karlsen","Johnsen","Pettersen","Eriksen","Berg","Haugen","Hagen","Johannessen","Andreassen","Jacobsen","Dahl"],
+    prefixes: ["Nordland","Vestland","Østland","Sørland","Trøndelag","Telemark","Rogaland","Agder","Fjord","Viking","Norge"],
+    suffixes: ["FK","SK","IL","BK","IF","Start","Odd","Lyn"],
+    stadiumSuf: ["Stadion","Arena","Park"]
+  },
+  DEN: {
+    first: ["William","Noah","Oscar","Lucas","Carl","Oliver","August","Alfred","Malthe","Emil","Mikkel","Kasper","Christian","Thomas","Anders","Søren","Mads","Rasmus","Jeppe","Simon"],
+    last: ["Jensen","Nielsen","Hansen","Pedersen","Andersen","Christensen","Larsen","Sørensen","Rasmussen","Jørgensen","Petersen","Madsen","Kristensen","Olsen","Thomsen","Christiansen","Poulsen","Johansen","Møller","Mortensen"],
+    prefixes: ["Jylland","Sjælland","Fyn","Nørre","Sønder","Øst","Vest","Nord","Dania","Kattegat","Øresund"],
+    suffixes: ["BK","IF","FC","FF","GF","Boldklub"],
+    stadiumSuf: ["Stadion","Park","Arena"]
+  },
+  DEFAULT: {
+    first: ["Alex","Viktor","Marco","Lukas","Daniel","Stefan","David","Martin","Tomas","Robert","Christian","Andreas","Nikola","Filip","Adrian","Gabriel","Roman","Ivan","Milan","Denis"],
+    last: ["Silva","Novak","Kovacs","Horvat","Petrov","Popescu","Ionescu","Nagy","Toth","Szabo","Varga","Molnar","Keller","Weber","Fischer","Berger","Steiner","Bauer","Wolf","Richter"],
+    prefixes: ["Metro","Nord","Sud","Ost","West","Central","Union","United","Royal","Olympic","Athletic","Sporting"],
+    suffixes: ["FC","SC","United","City","Athletic","Sporting"],
+    stadiumSuf: ["Stadium","Arena","Park","Ground"]
+  }
+};
+
+// === MEVKİ BAZLI KURGUSAL LAKAP HAVUZU ===
+const NICKNAMES = {
+  GK: ["El Muro", "The Cat", "Pantera", "Iron Glove", "The Wall", "Safe Hands", "Guardian", "Octopus"],
+  DEF: ["The Rock", "Ironclad", "Bulldozer", "The Tower", "Gladiator", "Stopper", "Kaiser", "Titan"],
+  MID: ["Maestro", "El Mago", "Architect", "Engine", "Professor", "Metronome", "Phantom", "Visionary"],
+  FWD: ["El Matador", "Cobra", "Tornado", "Sniper", "Rocket", "The Fox", "Viper", "Phenom"]
+};
+
+// === BÜYÜK KULÜP & STADYUM ÖZEL HARİTASI ===
+const SPECIFIC_CLUB_MAP = {
+  "fenerbahçe": { name: "Kadıköy SK", short: "KDK", stadium: "Kadıköy Stadyumu" },
+  "galatasaray": { name: "Beyoğlu Aslanları", short: "BYG", stadium: "Mecidiyeköy Arena" },
+  "beşiktaş": { name: "Boğaziçi Kartalları", short: "BGZ", stadium: "Boğaziçi Stadyumu" },
+  "trabzonspor": { name: "Karadeniz Fırtınası", short: "KRD", stadium: "Karadeniz Arena" },
+  "juventus": { name: "Torino Bianco", short: "TRB", stadium: "Torino Arena" },
+  "inter milan": { name: "Lombardia Nerazzurri", short: "LMB", stadium: "Milano Stadyumu" },
+  "inter": { name: "Lombardia Nerazzurri", short: "LMB", stadium: "Milano Stadyumu" },
+  "ac milan": { name: "Milano Rossoneri", short: "MLR", stadium: "Milano Stadyumu" },
+  "milan": { name: "Milano Rossoneri", short: "MLR", stadium: "Milano Stadyumu" },
+  "as roma": { name: "Capitoline Lupi", short: "CPL", stadium: "Roma Olimpiyat Parkı" },
+  "ss lazio": { name: "Aquile Roma", short: "AQR", stadium: "Roma Olimpiyat Parkı" },
+  "real madrid": { name: "Castilla Blancos", short: "CST", stadium: "Madrid Merkez Stadyumu" },
+  "fc barcelona": { name: "Catalunya Blaugrana", short: "CTL", stadium: "Barselona Arena" },
+  "atlético madrid": { name: "Manzanares Rojiblancos", short: "MNZ", stadium: "Manzanares Stadyumu" },
+  "valencia cf": { name: "Turia Murciélagos", short: "TUR", stadium: "Valencia Arena" },
+  "manchester united": { name: "Salford Red Devils", short: "SLF", stadium: "Salford Stadyumu" },
+  "manchester city": { name: "Eastlands Sky Blues", short: "ESL", stadium: "Eastlands Arena" },
+  "arsenal": { name: "Islington Gunners", short: "ISL", stadium: "Kuzey Londra Parkı" },
+  "liverpool": { name: "Merseyside Reds", short: "MRS", stadium: "Merseyside Stadyumu" },
+  "chelsea": { name: "Fulham Blues", short: "FLH", stadium: "Batı Londra Stadyumu" },
+  "bayern munich": { name: "Bavaria Rot", short: "BVR", stadium: "Münih Olimpiyat Parkı" },
+  "borussia dortmund": { name: "Westfalen Schwarzgelb", short: "WST", stadium: "Dortmund Arena" },
+  "schalke 04": { name: "Gelsenkirchen Königsblau", short: "GLS", stadium: "Ruhr Arena" },
+  "paris saint-germain": { name: "Seine Rouge-Bleu", short: "SRB", stadium: "Paris Merkez Stadyumu" },
+  "olympique lyonnais": { name: "Rhône Gones", short: "RHN", stadium: "Lyon Arena" },
+  "olympique de marseille": { name: "Phocée Blanc-Bleu", short: "PHC", stadium: "Marsilya Liman Arena" },
+  "as monaco": { name: "Riviera Rouge-Blanc", short: "RVR", stadium: "Riviera Stadyumu" },
+  "ajax": { name: "Amstel Rood-Wit", short: "AMS", stadium: "Amsterdam Kuzey Arena" },
+  "psv eindhoven": { name: "Brabant Rood-Wit", short: "BRB", stadium: "Eindhoven Arena" },
+  "feyenoord": { name: "Maas Stadionclub", short: "MAS", stadium: "Rotterdam Liman Stadyumu" },
+  "sl benfica": { name: "Águias Lisboa", short: "AGL", stadium: "Lizbon Işık Stadyumu" },
+  "fc porto": { name: "Dragões Invicta", short: "DRG", stadium: "Porto Kuzey Stadyumu" },
+  "sporting cp": { name: "Leões Alvalade", short: "LEO", stadium: "Lizbon Yeşil Park" },
+  "celtic": { name: "Glasgow Shamrocks", short: "GLW", stadium: "Glasgow Doğu Arena" },
+  "rangers": { name: "Clyde Light Blues", short: "CLY", stadium: "Glasgow Güney Parkı" },
+  "rosenborg bk": { name: "Trondheim BK", short: "TRN", stadium: "Trondheim Park" },
+  "spartak moscow": { name: "Moskva Krasno-Belye", short: "MKB", stadium: "Moskova Merkez Arena" },
+  "cska moscow": { name: "Armiya Moskva", short: "ARM", stadium: "Moskova Kuzey Arena" },
+  "lokomotiv moscow": { name: "Cherkizovo Zheleznodorozhniki", short: "CHK", stadium: "Cherkizovo Stadyumu" },
+  "dynamo kyiv": { name: "Kyiv Bilo-Syni", short: "KBS", stadium: "Kiev Merkez Stadyumu" },
+  "shakhtar donetsk": { name: "Donbas Hirnyky", short: "DNB", stadium: "Donetsk Arena" }
+};
+// --- PARÇA 2 BURAYA EKLENECEK ---
+// === UYGULAMA DURUMU (STATE) ===
+let loadedFiles = [];
+let customDict = { clubs: {}, stadiums: {}, players: {} };
+let showMasked = true;
+let activeTab = 'clubs';
+let usedNames = new Set();
+let usedClubNames = new Set();
+let usedShortCodes = new Set();
+
+const SAFE_FALLBACK_FIRST = ["Alex","Viktor","Marco","Lukas","Daniel","Stefan","David","Martin","Tomas","Robert","Christian","Andreas","Nikola","Filip","Adrian","Gabriel","Roman","Ivan","Milan","Denis","Emil","Oscar","Leo","Hugo","Simon","Julian","Fabian","Oliver","Sebastian","Mario"];
+const SAFE_FALLBACK_LAST = ["Silva","Novak","Kovacs","Horvat","Petrov","Popescu","Ionescu","Nagy","Toth","Szabo","Varga","Molnar","Keller","Weber","Fischer","Berger","Steiner","Bauer","Wolf","Richter","Costa","Santos","Rossi","Conti","Moretti","Lombardi","Mancini","Garcia","Lopez","Martinez"];
+
+const SAFE_NICKNAMES = {
+  GK: ["El Muro", "The Cat", "Pantera", "Iron Glove", "The Wall", "Safe Hands", "Guardian", "Octopus"],
+  DEF: ["The Rock", "Ironclad", "Bulldozer", "The Tower", "Gladiator", "Stopper", "Kaiser", "Titan"],
+  MID: ["Maestro", "El Mago", "Architect", "Engine", "Professor", "Metronome", "Phantom", "Visionary"],
+  FWD: ["El Matador", "Cobra", "Tornado", "Sniper", "Rocket", "The Fox", "Viper", "Phenom"]
+};
+
+const COUNTRY_ALIASES = {
+  TUR: 'TUR', TURKEY: 'TUR',
+  ENG: 'ENG', ENGLAND: 'ENG',
+  SCO: 'SCO', SCOTLAND: 'SCO',
+  ITA: 'ITA', ITALY: 'ITA',
+  ESP: 'ESP', SPAIN: 'ESP',
+  POR: 'POR', PORTUGAL: 'POR',
+  FRA: 'FRA', FRANCE: 'FRA',
+  GER: 'GER', GERMANY: 'GER',
+  AUT: 'AUT', AUSTRIA: 'AUT',
+  SUI: 'SUI', SWITZERLAND: 'SUI',
+  NED: 'NED', NETHERLANDS: 'NED', HOLLAND: 'NED',
+  BEL: 'BEL', BELGIUM: 'BEL',
+  RUS: 'RUS', RUSSIA: 'RUS',
+  UKR: 'UKR', UKRAINE: 'UKR',
+  POL: 'POL', POLAND: 'POL',
+  CZE: 'CZE', CZECH: 'CZE', CZECHIA: 'CZE',
+  CRO: 'CRO', CROATIA: 'CRO',
+  GRE: 'GRE', GREECE: 'GRE',
+  SWE: 'SWE', SWEDEN: 'SWE',
+  NOR: 'NOR', NORWAY: 'NOR',
+  DEN: 'DEN', DENMARK: 'DEN'
+};
+
+function normalizeCountryCode(rawCode) {
+  if (!rawCode) return 'DEFAULT';
+  const up = String(rawCode).trim().toUpperCase();
+  const mapped = COUNTRY_ALIASES[up] || up;
+  return (typeof COUNTRY_DATA !== 'undefined' && COUNTRY_DATA[mapped]) ? mapped : 'DEFAULT';
+}
+
+function detectNation(fileName, rawText) {
+  const cidMatch = rawText.match(/countryId\s*:\s*["']([A-Za-z]{2,15})["']/);
+  if (cidMatch) {
+    const norm = normalizeCountryCode(cidMatch[1]);
+    if (norm !== 'DEFAULT') return norm;
+  }
+
+  const idMatch = rawText.match(/\bid\s*:\s*["']([A-Za-z]{2,15})_/);
+  if (idMatch) {
+    const norm = normalizeCountryCode(idMatch[1]);
+    if (norm !== 'DEFAULT') return norm;
+  }
+
+  const lower = fileName.toLowerCase();
+  for (const [key, code] of Object.entries(COUNTRY_ALIASES)) {
+    const k = key.toLowerCase();
+    if (lower.includes(`_${k}_`) || lower.includes(`_${k}.`) || lower.startsWith(k)) {
+      return code;
+    }
+  }
+  return 'DEFAULT';
+}
+
+function detectClubNation(clubId, fallbackNat) {
+  if (clubId) {
+    const prefix = String(clubId).split('_')[0];
+    const norm = normalizeCountryCode(prefix);
+    if (norm !== 'DEFAULT') return norm;
+  }
+  return normalizeCountryCode(fallbackNat);
+}
+
+function hashStr(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h >>> 0);
+}
+
+function normalizeAscii(str) {
+  return String(str || '')
+    .replace(/İ/g, 'I').replace(/ı/g, 'I').replace(/Ş/g, 'S').replace(/ş/g, 'S')
+    .replace(/Ğ/g, 'G').replace(/ğ/g, 'G').replace(/Ü/g, 'U').replace(/ü/g, 'U')
+    .replace(/Ö/g, 'O').replace(/ö/g, 'O').replace(/Ç/g, 'C').replace(/ç/g, 'C')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .toUpperCase();
+}
+
+function generateUniqueShortCode(maskedClubName, salt = 0) {
+  const words = maskedClubName
+    .split(/\s+/)
+    .map(w => normalizeAscii(w))
+    .filter(w => w.length > 0 && !['FC','SK','FK','BK','AC','AS','SC','CF','CD','SD','SV','BV','IF','IK','AIK','NK','HNK','KS','GKS','US','SS','UD','AD','RC','VFL','VFB','TSV','SPVGG','KV','KRC','RSC'].includes(w));
+
+  let base = 'CLB';
+  if (words.length >= 2) {
+    base = (words[0].slice(0, 2) + words[1].slice(0, 1)).padEnd(3, 'X');
+  } else if (words.length === 1) {
+    base = words[0].slice(0, 3).padEnd(3, 'X');
+  }
+
+  let candidate = base.slice(0, 3);
+  let attempt = salt;
+  while (usedShortCodes.has(candidate) && attempt < 99) {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    candidate = base.slice(0, 2) + alphabet[(hashStr(maskedClubName + attempt)) % alphabet.length];
+    attempt++;
+  }
+  usedShortCodes.add(candidate);
+  return candidate;
+}
+
+function getCountryPool(nationCode) {
+  const safeNat = normalizeCountryCode(nationCode);
+  const cData = (typeof COUNTRY_DATA !== 'undefined' && COUNTRY_DATA[safeNat]) ? COUNTRY_DATA[safeNat] : {};
+  const defData = (typeof COUNTRY_DATA !== 'undefined' && COUNTRY_DATA.DEFAULT) ? COUNTRY_DATA.DEFAULT : {};
+
+  return {
+    first: (Array.isArray(cData.first) && cData.first.length) ? cData.first : ((Array.isArray(defData.first) && defData.first.length) ? defData.first : SAFE_FALLBACK_FIRST),
+    last: (Array.isArray(cData.last) && cData.last.length) ? cData.last : ((Array.isArray(defData.last) && defData.last.length) ? defData.last : SAFE_FALLBACK_LAST),
+    prefixes: (Array.isArray(cData.prefixes) && cData.prefixes.length) ? cData.prefixes : ((Array.isArray(defData.prefixes) && defData.prefixes.length) ? defData.prefixes : ["Metro","Nord","Sud","Ost","West","Central","Union","United"]),
+    suffixes: (Array.isArray(cData.suffixes) && cData.suffixes.length) ? cData.suffixes : ((Array.isArray(defData.suffixes) && defData.suffixes.length) ? defData.suffixes : ["FC","SC","United","City","Athletic"]),
+    stadiumSuf: (Array.isArray(cData.stadiumSuf) && cData.stadiumSuf.length) ? cData.stadiumSuf : ((Array.isArray(defData.stadiumSuf) && defData.stadiumSuf.length) ? defData.stadiumSuf : ["Stadium","Arena","Park"])
+  };
+}
+
+// === SIFIR-UNDEFINED KULÜP, KISALTMA & STADYUM MASKELEME ===
+function maskClubAndStadium(club, nationCode, salt = 0) {
+  const safeNat = normalizeCountryCode(nationCode);
+  const pool = getCountryPool(safeNat);
+  const origLower = club.origName.toLowerCase().trim();
+
+  let newName = customDict.clubs[club.origName]?.name;
+  let newShort = customDict.clubs[club.origName]?.short;
+  let newStadium = customDict.stadiums[club.origStadium];
+
+  if (!newName) {
+    if (typeof SPECIFIC_CLUB_MAP !== 'undefined' && SPECIFIC_CLUB_MAP[origLower] && salt === 0) {
+      newName = SPECIFIC_CLUB_MAP[origLower].name;
+      newShort = SPECIFIC_CLUB_MAP[origLower].short;
+      if (!newStadium) newStadium = SPECIFIC_CLUB_MAP[origLower].stadium;
+    } else {
+      let cleaned = club.origName
+        .replace(/\b(FC|SK|FK|AC|AS|CF|CD|SC|SV|BK|IF|IK|NK|HNK|KS|GKS|RKS|US|SS|UD|AD|RC|KV|KRC|RSC|VfL|VfB|TSV|SG|SpVgg|SVW|1\.|04|05|07|08|09|93|95|96|72|38|1846|1860|1908|2000|Real|Sporting|Athletic|Atletico|Atlético|Dynamo|Dinamo|Spartak|CSKA|Lokomotiv|Shakhtar|Juventus|Inter|Milan|Arsenal|Chelsea|Liverpool|Everton|Tottenham|Rangers|Celtic|Ajax|PSV|Feyenoord|Benfica|Porto|Rosenborg|Fenerbahçe|Galatasaray|Beşiktaş|Trabzonspor|Belediyespor|Bld\.|İdman Yurdu|Gençlik|Birliği|Gücü|United|City|Town|Rovers|Wanderers|Calcio|Olympique|Stade|Racing|Borussia|Eintracht|Fortuna|Alemannia|Kickers|Victoria|Concordia|Vestel|Kardemir|Türk Telekom|Yimpaş)\b/gi, '')
+        .replace(/[^a-zA-ZÇĞİÖŞÜçğıöşüÀ-ÿ\s-]/g, '')
+        .trim();
+
+      let attempt = salt;
+      while (attempt < salt + 40) {
+        const h = hashStr(`${club.origName}_${safeNat}_${attempt}`);
+        const pref = pool.prefixes[h % pool.prefixes.length];
+        const suf = pool.suffixes[(h >> 5) % pool.suffixes.length];
+
+        if (cleaned.length >= 4 && attempt === salt && cleaned.toLowerCase() !== origLower) {
+          const rootWord = cleaned.split(/\s+/)[0];
+          newName = `${rootWord} ${suf}`;
+        } else {
+          const pref2 = pool.prefixes[(h >> 3) % pool.prefixes.length];
+          newName = (attempt % 2 === 0) ? `${pref} ${suf}` : `${pref} ${pref2} ${suf}`;
+        }
+        newName = newName.replace(/\s+/g, ' ').trim();
+
+        if (newName.toLowerCase() !== origLower && !usedClubNames.has(newName.toLowerCase())) {
+          usedClubNames.add(newName.toLowerCase());
+          break;
+        }
+        attempt++;
+      }
+      newShort = generateUniqueShortCode(newName, salt);
+    }
+  }
+
+  if (!newStadium && club.origStadium) {
+    const h2 = hashStr(`${club.origStadium}_${safeNat}_${salt}`);
+    const stSuf = pool.stadiumSuf[h2 % pool.stadiumSuf.length];
+    const cityPart = newName.split(' ')[0];
+    newStadium = `${cityPart} ${stSuf}`;
+  }
+
+  club.maskedName = newName;
+  club.maskedShort = newShort || generateUniqueShortCode(newName, salt);
+  club.maskedStadium = newStadium || club.origStadium;
+}
+
+// === SIFIR-UNDEFINED OYUNCU İSMİ & MEVKİ LAKABI ÜRETİCİ ===
+function normalizePos(pos) {
+  const p = String(pos || '').toUpperCase().trim();
+  const primary = p.split('/')[0];
+  if (primary === 'GK' || primary === 'KL') return 'GK';
+  if (primary.startsWith('D') || primary === 'CB' || primary === 'LB' || primary === 'RB') return 'DEF';
+  if (primary === 'FV' || primary === 'FWD' || primary === 'F' || primary === 'ST' || primary === 'CF' || primary === 'LW' || primary === 'RW') return 'FWD';
+  return 'MID';
+}
+
+function maskPlayerName(player, nationCode, salt = 0) {
+  if (customDict.players[player.origName]) {
+    player.maskedName = customDict.players[player.origName];
+    return;
+  }
+  const safeNat = normalizeCountryCode(player.nat || nationCode);
+  const pool = getCountryPool(safeNat);
+  const posGroup = normalizePos(player.pos);
+  const addNick = document.getElementById('optNicknames').checked;
+
+  const nickSource = (typeof NICKNAMES !== 'undefined' && Array.isArray(NICKNAMES[posGroup]) && NICKNAMES[posGroup].length)
+    ? NICKNAMES[posGroup]
+    : SAFE_NICKNAMES[posGroup];
+
+  let attempt = salt;
+  let candidate = '';
+  while (attempt < salt + 35) {
+    const h = hashStr(`${player.origName}_${safeNat}_${attempt}`);
+    const fn = pool.first[h % pool.first.length];
+    const ln = pool.last[(h >> 5) % pool.last.length];
+    candidate = `${fn} ${ln}`;
+
+    if (addNick && Number(player.ovr) >= 80 && attempt === salt && nickSource.length > 0) {
+      const nick = nickSource[(h >> 9) % nickSource.length];
+      if (nick) {
+        candidate = `${fn} "${nick}" ${ln}`;
+      }
+    }
+
+    const origParts = player.origName.toLowerCase().split(/[\s.]+/);
+    const candParts = candidate.toLowerCase().split(/[\s"]+/);
+    const overlap = origParts.some(p => p.length > 2 && candParts.includes(p));
+    if (!overlap && !usedNames.has(candidate)) {
+      usedNames.add(candidate);
+      break;
+    }
+    attempt++;
+  }
+  player.maskedName = candidate;
+}
+
+// === JS DOSYA AYRIŞTIRICI ===
+function parseGameJsFile(fileName, rawText) {
+  const isFreeAgentPool = /FREE_AGENTS_POOL/i.test(rawText) || /free_agent/i.test(fileName);
+  const isMixedEuroPool = /euro_pool/i.test(fileName);
+  const defaultNat = detectNation(fileName, rawText);
+  const lines = rawText.split(/\r?\n/);
+  const clubs = [];
+  const players = [];
+
+  let currentClub = null;
+  let pendingClub = null;
+
+  lines.forEach((line, idx) => {
+    const trimmed = line.trim();
+
+    const cFuncMatch = trimmed.match(/^C\(\s*(['"])(.*?)\1\s*,\s*(['"])(.*?)\3\s*,\s*(['"])(.*?)\5\s*,\s*(['"])(.*?)\7/);
+    if (cFuncMatch) {
+      const cId = cFuncMatch[2];
+      const clubNat = isMixedEuroPool ? detectClubNation(cId, defaultNat) : defaultNat;
+      const k1M = trimmed.match(/['"]#[0-9A-Fa-f]{6}['"]/g);
+      currentClub = {
+        fileName, lineIdx: idx,
+        origName: cFuncMatch[6], maskedName: cFuncMatch[6],
+        origShort: cFuncMatch[4], maskedShort: cFuncMatch[4],
+        origStadium: cFuncMatch[8], maskedStadium: cFuncMatch[8],
+        origKit1: k1M && k1M[0] ? k1M[0].replace(/['"]/g, '') : '',
+        origKit2: k1M && k1M[2] ? k1M[2].replace(/['"]/g, '') : '',
+        nation: clubNat,
+        isCompactC: true
+      };
+      clubs.push(currentClub);
+      return;
+    }
+
+    if (currentClub && currentClub.isCompactC && /^['"][^'"]+\/\d+\/\d+/.test(trimmed)) {
+      const strMatch = trimmed.match(/^(['"])(.*?)\1/);
+      if (strMatch) {
+        const entries = strMatch[2].split(',');
+        entries.forEach((ent, eIdx) => {
+          const parts = ent.split('/');
+          if (parts.length >= 3) {
+            players.push({
+              fileName, lineIdx: idx, compactIdx: eIdx,
+              clubName: currentClub.origName,
+              origName: parts[0], maskedName: parts[0],
+              pos: 'MID', ovr: parts[2], nat: currentClub.nation,
+              format: 'compactStr'
+            });
+          }
+        });
+      }
+      return;
+    }
+
+    if (/\bshort\s*:\s*['"]/.test(trimmed) && /\bname\s*:\s*['"]/.test(trimmed)) {
+      const idM = trimmed.match(/\bid\s*:\s*(['"])(.*?)\1/);
+      const nameM = trimmed.match(/\bname\s*:\s*(['"])((?:\\.|(?!\1).)*)\1/);
+      const shortM = trimmed.match(/\bshort\s*:\s*(['"])((?:\\.|(?!\1).)*)\1/);
+      const stadM = trimmed.match(/\bstadium\s*:\s*(['"])((?:\\.|(?!\1).)*)\1/);
+      const kit1M = trimmed.match(/\bkit1\s*:\s*\[\s*(['"])(#[0-9A-Fa-f]{6})\1/);
+      const kit2M = trimmed.match(/\bkit2\s*:\s*\[\s*(['"])(#[0-9A-Fa-f]{6})\1/);
+
+      if (nameM) {
+        const clubNat = (isMixedEuroPool && idM) ? detectClubNation(idM[2], defaultNat) : defaultNat;
+        currentClub = {
+          fileName, lineIdx: idx,
+          stadiumLineIdx: stadM ? idx : -1,
+          origName: nameM[2].replace(/\\'/g, "'"),
+          maskedName: nameM[2].replace(/\\'/g, "'"),
+          origShort: shortM ? shortM[2] : '',
+          maskedShort: shortM ? shortM[2] : '',
+          origStadium: stadM ? stadM[2].replace(/\\'/g, "'") : '',
+          maskedStadium: stadM ? stadM[2].replace(/\\'/g, "'") : '',
+          origKit1: kit1M ? kit1M[2] : '',
+          origKit2: kit2M ? kit2M[2] : '',
+          nation: clubNat
+        };
+        clubs.push(currentClub);
+        pendingClub = stadM ? null : currentClub;
+        return;
+      }
+    }
+
+    if (pendingClub) {
+      const stadM = trimmed.match(/\bstadium\s*:\s*(['"])((?:\\.|(?!\1).)*)\1/);
+      if (stadM && !pendingClub.origStadium) {
+        pendingClub.origStadium = stadM[2].replace(/\\'/g, "'");
+        pendingClub.maskedStadium = pendingClub.origStadium;
+        pendingClub.stadiumLineIdx = idx;
+      }
+      const kit1M = trimmed.match(/\bkit1\s*:\s*\[\s*(['"])(#[0-9A-Fa-f]{6})\1/);
+      const kit2M = trimmed.match(/\bkit2\s*:\s*\[\s*(['"])(#[0-9A-Fa-f]{6})\1/);
+      if (kit1M) pendingClub.origKit1 = kit1M[2];
+      if (kit2M) pendingClub.origKit2 = kit2M[2];
+      if (/players\s*:/.test(trimmed)) pendingClub = null;
+    }
+
+    if (/\bP\(\s*['"]/.test(trimmed)) {
+      const pRegex = /\bP\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*,\s*(['"])(.*?)\3\s*,\s*(\d+)\s*,\s*(\d+)/g;
+      let m;
+      while ((m = pRegex.exec(trimmed)) !== null) {
+        const rawOrig = m[2].replace(/\\'/g, "'");
+        players.push({
+          fileName, lineIdx: idx,
+          clubName: isFreeAgentPool ? 'SERBEST HAVUZ' : (currentClub ? currentClub.origName : 'Bilinmiyor'),
+          origName: rawOrig,
+          maskedName: rawOrig,
+          pos: m[4],
+          ovr: m[6],
+          nat: currentClub ? currentClub.nation : defaultNat,
+          format: 'pFunc'
+        });
+      }
+      return;
+    }
+
+    const arrM = trimmed.match(/^\[\s*(['"])((?:\\.|(?!\1).)*)\1\s*,\s*(['"])(GK|KL|DEF|D|MID|OS|M|FWD|FV|F|ST|CB|LB|RB|CM|AM|DM|LW|RW|OS\/FV|FV\/OS|DEF\/OS|OS\/DEF)\3\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    if (arrM) {
+      const rawOrig = arrM[2].replace(/\\'/g, "'");
+      players.push({
+        fileName, lineIdx: idx,
+        clubName: isFreeAgentPool ? 'SERBEST HAVUZ' : (currentClub ? currentClub.origName : 'Bilinmiyor'),
+        origName: rawOrig,
+        maskedName: rawOrig,
+        pos: arrM[4],
+        ovr: arrM[6],
+        nat: currentClub ? currentClub.nation : defaultNat,
+        format: 'arr'
+      });
+    }
+  });
+
+  return { fileName, rawText, lines, clubs, players, isFreeAgentPool, defaultNat };
+}
+
+// === DOSYA YÜKLEME İŞLEYİCİLERİ ===
+async function handleFiles(fileList) {
+  const jsFiles = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith('.js'));
+  if (!jsFiles.length) return;
+
+  loadedFiles = [];
+  for (const file of jsFiles) {
+    const text = await file.text();
+    const parsed = parseGameJsFile(file.name, text);
+    if (parsed.clubs.length > 0 || parsed.players.length > 0) {
+      loadedFiles.push(parsed);
+    }
+  }
+
+  loadedFiles.sort((a, b) => a.fileName.localeCompare(b.fileName));
+  updateFileFilter();
+  runMaskingAll();
+  setStatus(`${loadedFiles.length} dosya okundu (${loadedFiles.reduce((s,f)=>s+f.clubs.length,0)} kulüp, ${loadedFiles.reduce((s,f)=>s+f.players.length,0)} oyuncu).`);
+}
+
+document.getElementById('folderInput').addEventListener('change', e => handleFiles(e.target.files));
+document.getElementById('filesInput').addEventListener('change', e => handleFiles(e.target.files));
+
+// === TÜMÜNÜ MASKELEME ===
+function runMaskingAll() {
+  usedNames.clear();
+  usedClubNames.clear();
+  usedShortCodes.clear();
+
+  const doClubs = document.getElementById('optClubs').checked;
+  const doStadiums = document.getElementById('optStadiums').checked;
+  const doPlayers = document.getElementById('optPlayers').checked;
+
+  loadedFiles.forEach(file => {
+    file.clubs.forEach(c => {
+      maskClubAndStadium(c, c.nation, 0);
+      if (!doClubs) { c.maskedName = c.origName; c.maskedShort = c.origShort; }
+      if (!doStadiums) { c.maskedStadium = c.origStadium; }
+    });
+    file.players.forEach(p => {
+      if (doPlayers) maskPlayerName(p, p.nat, 0);
+      else p.maskedName = p.origName;
+    });
+  });
+
+  renderTables();
+}
+
+document.getElementById('btnRunMask').addEventListener('click', () => {
+  runMaskingAll();
+  setStatus('Tüm kulüpler, stadyumlar ve oyuncular orijinal formaları korunarak yeniden maskelendi.');
+});
+
+// === TABLO RENDER & CANLI DÜZENLEME ===
+function updateFileFilter() {
+  const sel = document.getElementById('fileFilter');
+  sel.innerHTML = '<option value="ALL">Tüm Dosyalar (' + loadedFiles.length + ')</option>';
+  loadedFiles.forEach(f => {
+    const opt = document.createElement('option');
+    opt.value = f.fileName;
+    opt.textContent = `${f.fileName} [${f.defaultNat}]`;
+    sel.appendChild(opt);
+  });
+  document.getElementById('fileCounter').textContent = `${loadedFiles.length} dosya yüklü`;
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function renderTables() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  const fFilter = document.getElementById('fileFilter').value;
+  const pFilter = document.getElementById('posFilter').value;
+
+  const allClubs = loadedFiles.flatMap(f => f.clubs);
+  const allPlayers = loadedFiles.flatMap(f => f.players);
+
+  document.getElementById('clubCount').textContent = allClubs.length;
+  document.getElementById('playerCount').textContent = allPlayers.length;
+
+  const cBody = document.getElementById('clubsBody');
+  cBody.innerHTML = '';
+  allClubs
+    .filter(c => (fFilter === 'ALL' || c.fileName === fFilter))
+    .filter(c => !q || c.origName.toLowerCase().includes(q) || c.maskedName.toLowerCase().includes(q) || c.origStadium.toLowerCase().includes(q) || c.maskedStadium.toLowerCase().includes(q) || c.nation.toLowerCase().includes(q))
+    .slice(0, 600)
+    .forEach(c => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="color:var(--muted);font-size:0.76rem;">${escapeHtml(c.fileName)}<br><strong style="color:var(--accent)">${c.nation}</strong></td>
+        <td><strong>${escapeHtml(c.origName)}</strong> <span style="color:var(--muted)">(${escapeHtml(c.origShort)})</span></td>
+        <td><input type="text" value="${escapeHtml(showMasked ? c.maskedName : c.origName)}" data-type="clubName"></td>
+        <td><input type="text" class="short-inp" maxlength="5" value="${escapeHtml(showMasked ? c.maskedShort : c.origShort)}" data-type="clubShort"></td>
+        <td style="color:var(--muted)">${escapeHtml(c.origStadium || '-')}</td>
+        <td><input type="text" value="${escapeHtml(showMasked ? c.maskedStadium : c.origStadium)}" data-type="stadium"></td>
+        <td>
+          <div class="kit-preview">
+            ${c.origKit1 ? `<span class="swatch" style="background:${c.origKit1}" title="Orijinal Kit 1: ${c.origKit1}"></span>` : ''}
+            ${c.origKit2 ? `<span class="swatch" style="background:${c.origKit2}" title="Orijinal Kit 2: ${c.origKit2}"></span>` : ''}
+          </div>
+        </td>
+        <td><button class="reroll-btn" title="Alternatif üret">🎲</button></td>
+      `;
+      tr.querySelector('[data-type="clubName"]').addEventListener('input', e => {
+        c.maskedName = e.target.value;
+        customDict.clubs[c.origName] = { name: c.maskedName, short: c.maskedShort };
+      });
+      tr.querySelector('[data-type="clubShort"]').addEventListener('input', e => {
+        c.maskedShort = e.target.value.toUpperCase();
+        customDict.clubs[c.origName] = { name: c.maskedName, short: c.maskedShort };
+      });
+      tr.querySelector('[data-type="stadium"]').addEventListener('input', e => {
+        c.maskedStadium = e.target.value;
+        customDict.stadiums[c.origStadium] = c.maskedStadium;
+      });
+      tr.querySelector('.reroll-btn').addEventListener('click', () => {
+        delete customDict.clubs[c.origName];
+        delete customDict.stadiums[c.origStadium];
+        maskClubAndStadium(c, c.nation, Math.floor(Math.random() * 99) + 1);
+        renderTables();
+      });
+      cBody.appendChild(tr);
+    });
+
+  const pBody = document.getElementById('playersBody');
+  pBody.innerHTML = '';
+  allPlayers
+    .filter(p => (fFilter === 'ALL' || p.fileName === fFilter))
+    .filter(p => (pFilter === 'ALL' || normalizePos(p.pos) === pFilter))
+    .filter(p => !q || p.origName.toLowerCase().includes(q) || p.maskedName.toLowerCase().includes(q) || p.clubName.toLowerCase().includes(q) || p.nat.toLowerCase().includes(q))
+    .slice(0, 600)
+    .forEach(p => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="color:var(--muted);font-size:0.76rem;">${escapeHtml(p.fileName)}<br><span style="color:var(--accent)">${escapeHtml(p.clubName)}</span></td>
+        <td>${escapeHtml(p.nat)}</td>
+        <td><strong>${escapeHtml(p.pos)}</strong></td>
+        <td>${escapeHtml(p.ovr)}</td>
+        <td>${escapeHtml(p.origName)}</td>
+        <td><input type="text" value="${escapeHtml(showMasked ? p.maskedName : p.origName)}"></td>
+        <td><button class="reroll-btn" title="Yeni kurgusal isim üret">🎲</button></td>
+      `;
+      tr.querySelector('input').addEventListener('input', e => {
+        p.maskedName = e.target.value;
+        customDict.players[p.origName] = p.maskedName;
+      });
+      tr.querySelector('.reroll-btn').addEventListener('click', () => {
+        delete customDict.players[p.origName];
+        maskPlayerName(p, p.nat, Math.floor(Math.random() * 99) + 1);
+        renderTables();
+      });
+      pBody.appendChild(tr);
+    });
+}
+
+// === SEKME & FİLTRE OLAYLARI ===
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    activeTab = tab.dataset.tab;
+    document.getElementById('clubsView').classList.toggle('hidden', activeTab !== 'clubs');
+    document.getElementById('playersView').classList.toggle('hidden', activeTab !== 'players');
+    document.getElementById('posFilter').classList.toggle('hidden', activeTab !== 'players');
+  });
+});
+
+document.getElementById('searchInput').addEventListener('input', renderTables);
+document.getElementById('fileFilter').addEventListener('change', renderTables);
+document.getElementById('posFilter').addEventListener('change', renderTables);
+
+document.getElementById('btnToggleMode').addEventListener('click', e => {
+  showMasked = !showMasked;
+  e.target.textContent = showMasked ? '👁️ Görünüm: Maskeli' : '👁️ Görünüm: Orijinal';
+  renderTables();
+});
+
+// === ÖZEL SÖZLÜK (.JSON) İÇE / DIŞA AKTARMA ===
+document.getElementById('btnExportDict').addEventListener('click', () => {
+  loadedFiles.forEach(f => {
+    f.clubs.forEach(c => {
+      customDict.clubs[c.origName] = { name: c.maskedName, short: c.maskedShort };
+      if (c.origStadium) customDict.stadiums[c.origStadium] = c.maskedStadium;
+    });
+    f.players.forEach(p => {
+      customDict.players[p.origName] = p.maskedName;
+    });
+  });
+  const blob = new Blob([JSON.stringify(customDict, null, 2)], { type: 'application/json' });
+  triggerDownload(blob, 'FGM_Maske_Sozlugu.json');
+  setStatus('FGM_Maske_Sozlugu.json indirildi.');
+});
+
+document.getElementById('dictInput').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    customDict = {
+      clubs: parsed.clubs || {},
+      stadiums: parsed.stadiums || {},
+      players: parsed.players || {}
+    };
+    if (loadedFiles.length) runMaskingAll();
+    setStatus('Özel sözlük yüklendi ve aktif dosyalara uygulandı.');
+  } catch (err) {
+    alert('Geçersiz JSON sözlük dosyası!');
+  }
+});
+
+// === ORİJİNAL .JS FORMATINI %100 KORUYARAK YENİDEN OLUŞTURMA (FORMALAR DEĞİŞTİRİLMEZ) ===
+function escapeRegExp(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function escapeForSingleQuoteJs(s) {
+  return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function buildMaskedJsContent(fileObj) {
+  const lines = [...fileObj.lines];
+  const doClubs = document.getElementById('optClubs').checked;
+  const doStadiums = document.getElementById('optStadiums').checked;
+  const doPlayers = document.getElementById('optPlayers').checked;
+
+  fileObj.clubs.forEach(c => {
+    if (c.isCompactC) {
+      let line = lines[c.lineIdx];
+      const origEsc = escapeRegExp(c.origName);
+      const stadEsc = escapeRegExp(c.origStadium);
+      if (doClubs) {
+        line = line.replace(
+          new RegExp(`(C\\(\\s*['"][^'"]+['"]\\s*,\\s*['"])${escapeRegExp(c.origShort)}(['"]\\s*,\\s*['"])${origEsc}(['"])`),
+          `$1${c.maskedShort}$2${escapeForSingleQuoteJs(c.maskedName)}$3`
+        );
+      }
+      if (doStadiums && c.origStadium) {
+        line = line.replace(new RegExp(`(['"])${stadEsc}(['"])`), `$1${escapeForSingleQuoteJs(c.maskedStadium)}$2`);
+      }
+      lines[c.lineIdx] = line;
+      return;
+    }
+
+    let line = lines[c.lineIdx];
+    const origNameInFile = escapeRegExp(c.origName.replace(/'/g, "\\'"));
+    const origNameRaw = escapeRegExp(c.origName);
+
+    if (doClubs) {
+      line = line.replace(
+        new RegExp(`(\\bname\\s*:\\s*)(['"])(?:${origNameInFile}|${origNameRaw})\\2`),
+        `$1'${escapeForSingleQuoteJs(c.maskedName)}'`
+      );
+      if (c.origShort) {
+        line = line.replace(
+          new RegExp(`(\\bshort\\s*:\\s*)(['"])${escapeRegExp(c.origShort)}\\2`),
+          `$1'${c.maskedShort}'`
+        );
+      }
+    }
+    lines[c.lineIdx] = line;
+
+    if (doStadiums && c.origStadium && c.stadiumLineIdx >= 0) {
+      let sLine = lines[c.stadiumLineIdx];
+      const stadInFile = escapeRegExp(c.origStadium.replace(/'/g, "\\'"));
+      const stadRaw = escapeRegExp(c.origStadium);
+      sLine = sLine.replace(
+        new RegExp(`(\\bstadium\\s*:\\s*)(['"])(?:${stadInFile}|${stadRaw})\\2`),
+        `$1'${escapeForSingleQuoteJs(c.maskedStadium)}'`
+      );
+      lines[c.stadiumLineIdx] = sLine;
+    }
+  });
+
+  if (doPlayers) {
+    const playersByLine = new Map();
+    fileObj.players.forEach(p => {
+      if (!playersByLine.has(p.lineIdx)) playersByLine.set(p.lineIdx, []);
+      playersByLine.get(p.lineIdx).push(p);
+    });
+
+    playersByLine.forEach((pList, lIdx) => {
+      let line = lines[lIdx];
+
+      if (pList[0].format === 'pFunc') {
+        let pCursor = 0;
+        line = line.replace(/\bP\(\s*(['"])((?:\\.|(?!\1).)*)\1/g, (full) => {
+          const targetP = pList[pCursor++];
+          if (!targetP) return full;
+          return `P('${escapeForSingleQuoteJs(targetP.maskedName)}'`;
+        });
+      } else if (pList[0].format === 'arr') {
+        const targetP = pList[0];
+        line = line.replace(/^(\s*\[\s*)(['"])((?:\\.|(?!\2).)*)\2/, `$1'${escapeForSingleQuoteJs(targetP.maskedName)}'`);
+      } else if (pList[0].format === 'compactStr') {
+        const strMatch = line.match(/^(\s*)(['"])(.*?)\2(.*)$/);
+        if (strMatch) {
+          const entries = strMatch[3].split(',');
+          pList.forEach(tp => {
+            if (entries[tp.compactIdx]) {
+              const parts = entries[tp.compactIdx].split('/');
+              parts[0] = tp.maskedName.replace(/[\/,]/g, ' ');
+              entries[tp.compactIdx] = parts.join('/');
+            }
+          });
+          line = `${strMatch[1]}'${entries.join(',')}'${strMatch[4]}`;
+        }
+      }
+
+      lines[lIdx] = line;
+    });
+  }
+
+  return lines.join('\n');
+}
+
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('btnDownloadSingle').addEventListener('click', () => {
+  const fFilter = document.getElementById('fileFilter').value;
+  const target = fFilter === 'ALL' ? loadedFiles[0] : loadedFiles.find(f => f.fileName === fFilter);
+  if (!target) return alert('Önce dosya yükleyin!');
+  const content = buildMaskedJsContent(target);
+  triggerDownload(new Blob([content], { type: 'application/javascript;charset=utf-8' }), target.fileName);
+  setStatus(`${target.fileName} birebir orijinal formatta indirildi.`);
+});
+
+document.getElementById('btnExportZip').addEventListener('click', async () => {
+  if (!loadedFiles.length) return alert('Önce data klasörünü veya .js dosyalarını yükleyin!');
+  if (typeof JSZip === 'undefined') {
+    return alert('JSZip kütüphanesi yüklenemedi. İnternet bağlantınızı kontrol edin.');
+  }
+  const zip = new JSZip();
+  loadedFiles.forEach(f => {
+    zip.file(f.fileName, buildMaskedJsContent(f));
+  });
+  const blob = await zip.generateAsync({ type: 'blob' });
+  triggerDownload(blob, 'FGM_Maskelenmis_Data.zip');
+  setStatus(`${loadedFiles.length} dosya FGM_Maskelenmis_Data.zip arşivine paketlendi.`);
+});
+
+function setStatus(msg) {
+  document.getElementById('statusText').textContent = msg;
+}
+</script>
+</body>
+</html>
+
