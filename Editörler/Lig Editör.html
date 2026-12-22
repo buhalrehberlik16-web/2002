@@ -133,6 +133,12 @@
   .modal-head { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
   .modal-body { padding: 12px 16px; overflow-y: auto; flex: 1; }
   .empty-state { text-align: center; padding: 40px; color: var(--muted); }
+  td input.name-issue {
+    border: 1.5px solid #e879f9 !important;
+    background: rgba(217, 70, 239, 0.18) !important;
+    box-shadow: 0 0 8px rgba(232, 121, 249, 0.45);
+    color: #fdf4ff;
+  }
 </style>
 </head>
 <body>
@@ -217,6 +223,21 @@
           <option value="OVERPAID_30">🔥 OVR'a Göre Uçuk Maaş (3.0x+)</option>
           <option value="UNDERPAID">📉 OVR'a Göre Çok Düşük (0.5x altı)</option>
         </select>
+		<select id="fltOvrRange" onchange="resetPageAndRender()" style="border-color: #38bdf8;">
+          <option value="ALL">OVR Aralığı: Tümü</option>
+          <option value="85+">85+ (Dünya Yıldızı)</option>
+          <option value="80-84">80 - 85 Arası (80-84)</option>
+          <option value="75-79">75 - 80 Arası (75-79)</option>
+          <option value="70-74">70 - 75 Arası (70-74)</option>
+          <option value="65-69">65 - 70 Arası (65-69)</option>
+          <option value="60-64">60 - 65 Arası (60-64)</option>
+          <option value="UNDER60">60 Altı (Oto = 0)</option>
+        </select>
+		<select id="fltNameIssue" onchange="resetPageAndRender()" style="border-color: #e879f9;">
+          <option value="ALL">🇹🇷 İsim Kontrolü: Tümü</option>
+          <option value="ISSUES">✨ Sadece Hatalı / Ters İsimler</option>
+        </select>
+        <button onclick="fixTurkishNameIssues()" style="background:#a21caf; border-color:#e879f9; color:#fff;" title="Filtrelenen veya tüm hatalı Türkçe karakter / soyadı-adı tersliklerini otomatik düzeltir">🇹🇷 İsimleri Düzelt</button>
         <button onclick="addNewPlayer()" id="btnAddPlayer" class="primary">+ Oyuncu Ekle</button>
         <button onclick="renderPlayers()" id="btnResort" style="display:none; border-color:var(--warning); color:var(--warning);" title="Değişikliklerden sonra listeyi mevcut sıralamaya göre yeniden dizer">↻ Yeniden Sırala</button>
       </div>
@@ -239,6 +260,7 @@
         </select>
         <input type="number" id="bulkVal" placeholder="Değer" style="width:68px;">
         <button onclick="applyBulkEdit()">Uygula</button>
+		<button onclick="applySmartWageDistribution()" class="success" title="Filtrelenen oyunculara OVR, Mevki ve Kulüp Bütçesine göre mantıklı maaş dağıtır">⚖️ Akıllı Maaş Dağıt</button>
       </div>
     </div>
 
@@ -353,10 +375,63 @@ document.addEventListener('mousedown', (e) => {
 });
 
 // Oyundaki Dönemlik Maaş Hesaplama Motoru (career.js & rating.js birebir karşılığı)
-function calcPeriodWage(player) {
-  const ovrFactor = Math.pow(Math.max(1, player.ovr - 45) / 10, 2.35) * 0.015;
-  const ageMult = player.age >= 33 ? 0.85 : (player.age <= 20 ? 0.72 : 1.0);
-  return +Math.max(0.01, ovrFactor * ageMult).toFixed(2);
+function calcPeriodWage(player, club = null) {
+  const ovr = Number(player.ovr) || 50;
+
+  // 1. OVR Bazlı 6 Aylık Dönem Maaşı (M€ cinsinden)
+  let base = 0.01;
+  if (ovr >= 85) {
+    base = 1.10 + Math.pow(ovr - 85, 1.35) * 0.115;
+  } else if (ovr >= 80) {
+    base = 0.52 + (ovr - 80) * 0.11;
+  } else if (ovr >= 75) {
+    base = 0.23 + (ovr - 75) * 0.052;
+  } else if (ovr >= 70) {
+    base = 0.10 + (ovr - 70) * 0.024;
+  } else if (ovr >= 65) {
+    base = 0.04 + (ovr - 65) * 0.012;
+  } else if (ovr >= 60) {
+    base = 0.015 + (ovr - 60) * 0.005;
+  } else {
+    base = Math.max(0.01, (ovr / 60) * 0.015);
+  }
+
+  // 2. Mevki Çarpanı (Forvet en yüksek, Kaleci en düşük)
+  const primPos = String(player.pos || 'OS').toUpperCase().split('/')[0].trim();
+  let posMult = 1.0;
+  if (primPos === 'FV') posMult = 1.22;
+  else if (primPos === 'OS') posMult = 1.05;
+  else if (primPos === 'DEF') posMult = 0.90;
+  else if (primPos === 'KL') posMult = 0.80;
+
+  // 3. Kulüp Bütçesi ve İtibarı Çarpanı
+  let targetClub = club;
+  if (!targetClub && state && state.files) {
+    for (const f of Object.values(state.files)) {
+      if (f.type !== 'league') continue;
+      for (const lg of f.leagues) {
+        const found = lg.clubs.find(c => c.players && c.players.includes(player));
+        if (found) { targetClub = found; break; }
+      }
+      if (targetClub) break;
+    }
+  }
+
+  let budgetMult = 0.85; // Serbest oyuncular için varsayılan
+  if (targetClub) {
+    const bud = Math.min(Math.max(Number(targetClub.budget) || 3, 0.5), 40);
+    const rep = Math.min(Math.max(Number(targetClub.reputation) || 60, 40), 95);
+    budgetMult = 0.65 + (bud / 40) * 0.45 + ((rep - 40) / 55) * 0.25;
+  }
+
+  // 4. Yaş Çarpanı
+  const age = Number(player.age) || 25;
+  let ageMult = 1.0;
+  if (age <= 20) ageMult = 0.75;
+  else if (age <= 22) ageMult = 0.90;
+  else if (age >= 33) ageMult = 0.85;
+
+  return +Math.max(0.01, base * posMult * budgetMult * ageMult).toFixed(2);
 }
 
 function getGameWageInfo(player) {
@@ -430,8 +505,10 @@ function parseFGMFile(code) {
   const leagues = [];
   const freeAgents = [];
   const mockFGM = {
+    registerLang: () => {},
     Registry: {
       registerCountry: () => {},
+      registerEuroPool: () => {},
       registerLeague: (leagueObj) => {
         leagueObj.clubs.forEach(club => {
           club._origRep = club.reputation;
@@ -624,6 +701,8 @@ function getVisiblePlayers() {
   const fPos = document.getElementById('fltPos').value;
   const fLoan = document.getElementById('fltLoan').value;
   const fWageAlert = document.getElementById('fltWageAlert').value;
+  const fOvrRange = document.getElementById('fltOvrRange').value;
+  const fNameIssue = document.getElementById('fltNameIssue')?.value || 'ALL';
 
   let list = [];
 
@@ -662,7 +741,7 @@ function getVisiblePlayers() {
   }
 
   // Filtreler
-  list = list.filter(({ player, clubName }) => {
+  list = list.filter(({ player, clubName, fileName }) => {
     if (fName && !player.name.toLowerCase().includes(fName) && !clubName.toLowerCase().includes(fName)) return false;
     if (fPos !== 'ALL') {
       if (fPos === 'HYBRID' && !player.pos.includes('/')) return false;
@@ -678,6 +757,17 @@ function getVisiblePlayers() {
       if (fWageAlert === 'OVERPAID_30' && r < 3.0) return false;
       if (fWageAlert === 'UNDERPAID' && r > 0.5) return false;
     }
+	if (fOvrRange !== 'ALL') {
+      const o = player.ovr || 0;
+      if (fOvrRange === '85+' && o < 85) return false;
+      if (fOvrRange === '80-84' && (o < 80 || o > 84)) return false;
+      if (fOvrRange === '75-79' && (o < 75 || o > 79)) return false;
+      if (fOvrRange === '70-74' && (o < 70 || o > 74)) return false;
+      if (fOvrRange === '65-69' && (o < 65 || o > 69)) return false;
+      if (fOvrRange === '60-64' && (o < 60 || o > 64)) return false;
+      if (fOvrRange === 'UNDER60' && o >= 60) return false;
+    }
+	if (fNameIssue === 'ISSUES' && !analyzeTurkishName(player, fileName).hasIssue) return false;
     return true;
   });
 
@@ -780,7 +870,12 @@ function renderPlayers() {
       html += `<td ${titleTip} style="color:var(--muted);font-size:11.5px;max-width:130px;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(clubName)}</td>`;
     }
     html += `
-      <td><input class="w-name ${p.name !== p._orig?.name ? 'edited':''}" type="text" value="${escapeHtml(p.name)}" oninput="liveEditField(this,'${fileName}','${clubId}',${isFree},${pIdx},'name',this.value)"></td>
+      <td>${(() => {
+  const trCheck = analyzeTurkishName(p, fileName);
+  const issueCls = trCheck.hasIssue ? 'name-issue' : '';
+  const issueTip = trCheck.hasIssue ? `title="Önerilen: ${escapeHtml(trCheck.suggested)} (${trCheck.reason})"` : '';
+  return `<input class="w-name ${p.name !== p._orig?.name ? 'edited':''} ${issueCls}" ${issueTip} type="text" value="${escapeHtml(p.name)}" oninput="liveEditField(this,'${fileName}','${clubId}',${isFree},${pIdx},'name',this.value)">`;
+})()}</td>
       <td>
         <select class="w-pos ${p.pos !== p._orig?.pos ? 'edited':''}" onchange="liveEditField(this,'${fileName}','${clubId}',${isFree},${pIdx},'pos',this.value)">
           ${positions.map(pos => `<option value="${pos}" ${p.pos===pos?'selected':''}>${pos}</option>`).join('')}
@@ -875,6 +970,13 @@ function getTargetPlayerArray(fileName, clubId, isFree) {
 
 function updateRowVisualsInPlace(inputEl, player) {
   const tr = inputEl.closest('tr');
+  const nameInp = tr.querySelector('input.w-name');
+	if (nameInp) {
+	  const fn = document.getElementById('fileSelect')?.value || '';
+	  const chk = analyzeTurkishName(player, fn);
+	  nameInp.classList.toggle('name-issue', chk.hasIssue);
+	  nameInp.title = chk.hasIssue ? `Önerilen: ${chk.suggested} (${chk.reason})` : '';
+	}
   if (!tr) return;
 
   if (isPlayerModified(player)) tr.classList.add('modified');
@@ -1232,6 +1334,85 @@ function downloadCurrentFile() {
   a.click();
   URL.revokeObjectURL(a.href);
 }
+// ============================================================================
+// HARİCİ KÜTÜPHANE GEREKTİRMEYEN DAHİLİ ZIP OLUŞTURUCU (JSZip Alternatifi)
+// ============================================================================
+class JSZip {
+  constructor() {
+    this.files = [];
+  }
+  file(name, content) {
+    this.files.push({ name, data: new TextEncoder().encode(content) });
+  }
+  async generateAsync() {
+    const crcTable = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      crcTable[i] = c;
+    }
+    const crc32 = (buf) => {
+      let crc = 0xffffffff;
+      for (let i = 0; i < buf.length; i++) crc = crcTable[(crc ^ buf[i]) & 0xff] ^ (crc >>> 8);
+      return (crc ^ 0xffffffff) >>> 0;
+    };
+
+    const parts = [];
+    const centralDir = [];
+    let offset = 0;
+    const enc = new TextEncoder();
+
+    for (const f of this.files) {
+      const nameBytes = enc.encode(f.name);
+      const crc = crc32(f.data);
+      const size = f.data.length;
+
+      // Local file header (30 byte + dosya adı)
+      const localHeader = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(localHeader.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true); // UTF-8 bayrağı
+      lv.setUint16(8, 0, true);      // Store (sıkıştırmasız, anında ve kayıpsız)
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, size, true);
+      lv.setUint32(22, size, true);
+      lv.setUint16(26, nameBytes.length, true);
+      localHeader.set(nameBytes, 30);
+
+      // Central directory header (46 byte + dosya adı)
+      const cdHeader = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(cdHeader.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, size, true);
+      cv.setUint32(24, size, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint32(42, offset, true);
+      cdHeader.set(nameBytes, 46);
+
+      parts.push(localHeader, f.data);
+      centralDir.push(cdHeader);
+      offset += localHeader.length + size;
+    }
+
+    const cdSize = centralDir.reduce((sum, b) => sum + b.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, this.files.length, true);
+    ev.setUint16(10, this.files.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+
+    return new Blob([...parts, ...centralDir, eocd], { type: 'application/zip' });
+  }
+}
+
 
 async function downloadZip(onlyDirty) {
   const zip = new JSZip();
@@ -1269,6 +1450,369 @@ function isPlayerModified(p) {
 function escapeHtml(str) {
   return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
+function findClubById(clubId) {
+  for (const f of Object.values(state.files)) {
+    if (f.type !== 'league') continue;
+    for (const lg of f.leagues) {
+      const found = lg.clubs.find(c => c.id === clubId);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function calculateBalancedWage(player, club) {
+  const ovr = Number(player.ovr) || 50;
+  if (ovr < 60) return 0; // 60 altı oyuncular oyunun oto değerine (0) bırakılır
+
+  // 1. OVR Temel Eğrisi
+  let base = 0;
+  if (ovr >= 85) {
+    base = 42000 + Math.pow(ovr - 85, 1.35) * 4500;
+  } else if (ovr >= 80) {
+    base = 20000 + (ovr - 80) * 4200;
+  } else if (ovr >= 75) {
+    base = 9000 + (ovr - 75) * 2000;
+  } else if (ovr >= 70) {
+    base = 4000 + (ovr - 70) * 900;
+  } else if (ovr >= 65) {
+    base = 1600 + (ovr - 65) * 450;
+  } else {
+    base = 500 + (ovr - 60) * 200;
+  }
+
+  // 2. Mevki Çarpanı (FV > OS > DEF > KL)
+  const pos = (player.pos || '').toUpperCase();
+  let posMult = 1.0;
+  if (pos.startsWith('FV')) posMult = 1.22;
+  else if (pos.startsWith('OS')) posMult = 1.05;
+  else if (pos.startsWith('DEF')) posMult = 0.90;
+  else if (pos === 'KL') posMult = 0.80;
+
+  // 3. Kulüp Bütçesi ve İtibarı Çarpanı
+  let budgetMult = 0.85;
+  if (club) {
+    const bud = Math.min(Math.max(Number(club.budget) || 3, 0.5), 40);
+    const rep = Math.min(Math.max(Number(club.reputation) || 60, 40), 95);
+    budgetMult = 0.65 + (bud / 40) * 0.45 + ((rep - 40) / 55) * 0.25;
+  }
+
+  // 4. Yaş Çarpanı
+  const age = Number(player.age) || 25;
+  let ageMult = 1.0;
+  if (age <= 20) ageMult = 0.75;
+  else if (age <= 22) ageMult = 0.90;
+  else if (age >= 33) ageMult = 0.85;
+
+  const finalWage = base * posMult * budgetMult * ageMult;
+  return Math.round(finalWage / 100) * 100;
+}
+
+function applySmartWageDistribution() {
+  const visible = getVisiblePlayers();
+  if (!visible.length) {
+    alert('Listede uygulanacak oyuncu bulunamadı.');
+    return;
+  }
+
+  if (!confirm(`Şu an filtrelenmiş ${visible.length} oyuncunun maaşı OVR, Mevki (FV>OS>DEF>KL) ve Kulüp Bütçesine göre yeniden hesaplanacak (60 altı 0 yapılacak). Onaylıyor musunuz?`)) {
+    return;
+  }
+
+  const changes = [];
+  const touchedFiles = new Set();
+
+  visible.forEach(item => {
+    const p = item.player;
+    const club = item.isFree ? null : findClubById(item.clubId);
+    const newWage = calculateBalancedWage(p, club);
+
+    if (p.wage !== newWage) {
+      changes.push({ player: p, field: 'wage', oldVal: p.wage });
+      p.wage = newWage;
+      touchedFiles.add(item.fileName);
+    }
+  });
+
+  if (changes.length > 0) {
+    pushUndo({ type: 'bulk', changes });
+    touchedFiles.forEach(fn => {
+      if (state.files[fn]) markDirty(state.files[fn]);
+    });
+    renderPlayers();
+  }
+}
+// ============================================================================
+// TÜRKÇE İSİM / KARAKTER / SOYADI-ADI TERSLİK DENETLEYİCİ VE DÜZELTİCİ
+// ============================================================================
+const TR_WORD_MAP = {
+  // Yaygın Adlar
+  'cagatay': 'Çağatay', 'sukru': 'Şükrü', 'gokhan': 'Gökhan', 'ismail': 'İsmail',
+  'ugur': 'Uğur', 'omer': 'Ömer', 'cetin': 'Çetin', 'bulent': 'Bülent',
+  'rustu': 'Rüştü', 'cuneyt': 'Cüneyt', 'oguz': 'Oğuz', 'oguzhan': 'Oğuzhan',
+  'ozgur': 'Özgür', 'ozcan': 'Özcan', 'ozkan': 'Özkan', 'ozlem': 'Özlem',
+  'umit': 'Ümit', 'unal': 'Ünal', 'unsal': 'Ünsal', 'tuncay': 'Tuncay',
+  'sahin': 'Şahin', 'senol': 'Şenol', 'seref': 'Şeref', 'sevket': 'Şevket',
+  'sukran': 'Şükran', 'huseyin': 'Hüseyin', 'ibrahim': 'İbrahim', 'ilhan': 'İlhan',
+  'ilker': 'İlker', 'ilyas': 'İlyas', 'irfan': 'İrfan', 'isa': 'İsa',
+  'izzet': 'İzzet', 'ismail': 'İsmail', 'cengiz': 'Cengiz', 'cihan': 'Cihan',
+  'coskun': 'Coşkun', 'cumhur': 'Cumhur', 'davut': 'Davut', 'dogukan': 'Doğukan',
+  'dogan': 'Doğan', 'ekrem': 'Ekrem', 'emin': 'Emin', 'emre': 'Emre',
+  'engin': 'Engin', 'ercan': 'Ercan', 'erdal': 'Erdal', 'erdogan': 'Erdoğan',
+  'ergun': 'Ergün', 'erhan': 'Erhan', 'erkan': 'Erkan', 'erman': 'Erman',
+  'erol': 'Erol', 'ersin': 'Ersin', 'ertugrul': 'Ertuğrul', 'eyup': 'Eyüp',
+  'faruk': 'Faruk', 'fatih': 'Fatih', 'ferdi': 'Ferdi', 'ferhat': 'Ferhat',
+  'fevzi': 'Fevzi', 'fikret': 'Fikret', 'fuat': 'Fuat', 'furkan': 'Furkan',
+  'goksel': 'Göksel', 'gokmen': 'Gökmen', 'gokdeniz': 'Gökdeniz', 'gungor': 'Güngör',
+  'gurkan': 'Gürkan', 'guven': 'Güven', 'hakan': 'Hakan', 'halil': 'Halil',
+  'haluk': 'Haluk', 'hamza': 'Hamza', 'harun': 'Harun', 'hasan': 'Hasan',
+  'hayrettin': 'Hayrettin', 'hikmet': 'Hikmet', 'hilmi': 'Hilmi', 'hulusi': 'Hulusi',
+  'kadir': 'Kadir', 'kadri': 'Kadri', 'kamil': 'Kâmil', 'kemal': 'Kemal',
+  'kenan': 'Kenan', 'kerem': 'Kerem', 'koray': 'Koray', 'kubra': 'Kübra',
+  'kursat': 'Kürşat', 'levent': 'Levent', 'lokman': 'Lokman', 'lutfi': 'Lütfü',
+  'mahmut': 'Mahmut', 'mehmet': 'Mehmet', 'melih': 'Melih', 'memduh': 'Memduh',
+  'mert': 'Mert', 'mesut': 'Mesut', 'metin': 'Metin', 'mevlut': 'Mevlüt',
+  'mikail': 'Mikail', 'mithat': 'Mithat', 'muammer': 'Muammer', 'muhammet': 'Muhammet',
+  'muharrem': 'Muharrem', 'murat': 'Murat', 'musa': 'Musa', 'mustafa': 'Mustafa',
+  'muzaffer': 'Muzaffer', 'mumin': 'Mümin', 'munir': 'Münir', 'muslum': 'Müslüm',
+  'naci': 'Naci', 'nadir': 'Nadir', 'naim': 'Naim', 'namik': 'Namık',
+  'necati': 'Necati', 'necdet': 'Necdet', 'necip': 'Necip', 'nedim': 'Nedim',
+  'nihat': 'Nihat', 'niyazi': 'Niyazi', 'nuh': 'Nuh', 'nurettin': 'Nurettin',
+  'nuri': 'Nuri', 'nusret': 'Nusret', 'okan': 'Okan', 'oktay': 'Oktay',
+  'olcay': 'Olcay', 'onur': 'Onur', 'orhan': 'Orhan', 'osman': 'Osman',
+  'ozan': 'Ozan', 'ramazan': 'Ramazan', 'rasim': 'Rasim', 'recep': 'Recep',
+  'refik': 'Refik', 'remzi': 'Remzi', 'resit': 'Reşit', 'ridvan': 'Rıdvan',
+  'rifat': 'Rıfat', 'riza': 'Rıza', 'sabri': 'Sabri', 'sadik': 'Sadık',
+  'saffet': 'Saffet', 'sait': 'Sait', 'salih': 'Salih', 'samet': 'Samet',
+  'sami': 'Sami', 'savas': 'Savaş', 'sebahattin': 'Sebahattin', 'secuk': 'Selçuk',
+  'selcuk': 'Selçuk', 'selim': 'Selim', 'semih': 'Semih', 'serdar': 'Serdar',
+  'serhat': 'Serhat', 'serkan': 'Serkan', 'sertac': 'Sertaç', 'sezgin': 'Sezgin',
+  'sinan': 'Sinan', 'soner': 'Soner', 'suat': 'Suat', 'suleyman': 'Süleyman',
+  'saban': 'Şaban', 'safak': 'Şafak', 'sahap': 'Şahap', 'samsettin': 'Şemsettin',
+  'tahir': 'Tahir', 'tahsin': 'Tahsin', 'talat': 'Talat', 'taner': 'Taner',
+  'tarik': 'Tarık', 'tayfun': 'Tayfun', 'tayfur': 'Tayfur', 'tekin': 'Tekin',
+  'temel': 'Temel', 'tevfik': 'Tevfik', 'tolga': 'Tolga', 'tufan': 'Tufan',
+  'tugay': 'Tugay', 'tunc': 'Tunç', 'turgay': 'Turgay', 'turgut': 'Turgut',
+  'ufuk': 'Ufuk', 'ulus': 'Uluç', 'utku': 'Utku', 'vedat': 'Vedat',
+  'vehbi': 'Vehbi', 'veli': 'Veli', 'veysel': 'Veysel', 'volkan': 'Volkan',
+  'yakup': 'Yakup', 'yalcin': 'Yalçın', 'yasin': 'Yasin', 'yasar': 'Yaşar',
+  'yavuz': 'Yavuz', 'yekta': 'Yekta', 'yildiray': 'Yıldıray', 'yildirim': 'Yıldırım',
+  'yilmaz': 'Yılmaz', 'yunus': 'Yunus', 'yusuf': 'Yusuf', 'zafer': 'Zafer',
+  'zeki': 'Zeki', 'ziya': 'Ziya', 'zubeyir': 'Zübeyir',
+
+  // Yaygın Soyadlar
+  'yilmaz': 'Yılmaz', 'kaya': 'Kaya', 'demir': 'Demir', 'celik': 'Çelik',
+  'sahin': 'Şahin', 'yildiz': 'Yıldız', 'yildirim': 'Yıldırım', 'ozturk': 'Öztürk',
+  'aydin': 'Aydın', 'ozdemir': 'Özdemir', 'arslan': 'Arslan', 'dogan': 'Doğan',
+  'kilic': 'Kılıç', 'aslan': 'Aslan', 'cetin': 'Çetin', 'kara': 'Kara',
+  'koc': 'Koç', 'kurt': 'Kurt', 'ozkan': 'Özkan', 'simsek': 'Şimşek',
+  'polat': 'Polat', 'ozcan': 'Özcan', 'korkmaz': 'Korkmaz', 'cakir': 'Çakır',
+  'erdogan': 'Erdoğan', 'yavuz': 'Yavuz', 'can': 'Can', 'acar': 'Acar',
+  'sen': 'Şen', 'aksoy': 'Aksoy', 'guler': 'Güler', 'yalcin': 'Yalçın',
+  'gunes': 'Güneş', 'bozkurt': 'Bozkurt', 'bulut': 'Bulut', 'keskin': 'Keskin',
+  'unal': 'Ünal', 'turan': 'Turan', 'gul': 'Gül', 'avci': 'Avcı',
+  'isik': 'Işık', 'kaplan': 'Kaplan', 'coskun': 'Coşkun', 'sari': 'Sarı',
+  'tekin': 'Tekin', 'tas': 'Taş', 'yuksel': 'Yüksel', 'ates': 'Ateş',
+  'akbas': 'Akbaş', 'aktas': 'Aktaş', 'karatas': 'Karataş', 'karadag': 'Karadağ',
+  'dag': 'Dağ', 'gunduz': 'Gündüz', 'gundogdu': 'Gündoğdu', 'gunay': 'Günay',
+  'gunaydin': 'Günaydın', 'altintas': 'Altıntaş', 'altindag': 'Altındağ',
+  'bayraktar': 'Bayraktar', 'bektas': 'Bektaş', 'ceylan': 'Ceylan', 'colak': 'Çolak',
+  'dinc': 'Dinç', 'dincer': 'Dinçer', 'duman': 'Duman', 'durmus': 'Durmuş',
+  'ekinci': 'Ekinci', 'elmas': 'Elmas', 'erdem': 'Erdem', 'eren': 'Eren',
+  'ergin': 'Ergin', 'ersoy': 'Ersoy', 'erturk': 'Ertürk', 'genc': 'Genç',
+  'gencer': 'Gencer', 'gokce': 'Gökçe', 'goksu': 'Göksu', 'gokturk': 'Göktürk',
+  'guclu': 'Güçlü', 'gurbuz': 'Gürbüz', 'guzel': 'Güzel', 'ince': 'İnce',
+  'kahraman': 'Kahraman', 'karaca': 'Karaca', 'karahan': 'Karahan', 'karakaya': 'Karakaya',
+  'karakus': 'Karakuş', 'kavak': 'Kavak', 'kaynak': 'Kaynak', 'keles': 'Keleş',
+  'kivrak': 'Kıvrak', 'koca': 'Koca', 'kocak': 'Koçak', 'kose': 'Köse',
+  'kucuk': 'Küçük', 'mert': 'Mert', 'mutlu': 'Mutlu', 'ocak': 'Ocak',
+  'ozel': 'Özel', 'ozer': 'Özer', 'ozkul': 'Özkul', 'ozmen': 'Özmen',
+  'oztas': 'Öztaş', 'parlak': 'Parlak', 'peker': 'Peker', 'saglam': 'Sağlam',
+  'sagir': 'Sağır', 'sanli': 'Şanlı', 'sarac': 'Saraç', 'saygin': 'Saygın',
+  'seker': 'Şeker', 'senel': 'Şenel', 'senturk': 'Şentürk', 'sezgin': 'Sezgin',
+  'solak': 'Solak', 'soylu': 'Soylu', 'sener': 'Şener', 'tanriverdi': 'Tanrıverdi',
+  'taskin': 'Taşkın', 'temel': 'Temel', 'topal': 'Topal', 'toprak': 'Toprak',
+  'tosun': 'Tosun', 'tuncer': 'Tunçer', 'turk': 'Türk', 'turkmen': 'Türkmən',
+  'turkoglu': 'Türkoğlu', 'ucar': 'Uçar', 'ulusoy': 'Ulusoy', 'uysal': 'Uysal',
+  'uzun': 'Uzun', 'varol': 'Varol', 'vural': 'Vural', 'yaman': 'Yaman',
+  'yanik': 'Yanık', 'yapici': 'Yapıcı', 'yardimci': 'Yardımcı', 'yazici': 'Yazıcı',
+  'yegen': 'Yeğen', 'yetkin': 'Yetkin', 'yigit': 'Yiğit', 'yildizli': 'Yıldızlı',
+  'yilmazer': 'Yılmazer', 'yoruk': 'Yörük', 'yucel': 'Yücel', 'yuksel': 'Yüksel',
+  'zengin': 'Zengin'
+};
+
+const TR_GIVEN_NAMES = new Set([
+  'ahmet','mehmet','mustafa','ali','hasan','hüseyin','huseyin','ibrahim','ismail','İsmail',
+  'osman','yusuf','murat','ömer','omer','ramazan','halil','süleyman','suleyman','abdullah',
+  'mahmut','recep','salih','fatih','kadir','emre','hakan','adem','kemal','yaşar','yasar',
+  'bekir','musa','metin','bayram','serkan','gökhan','gokhan','burak','uğur','ugur',
+  'yakup','celal','cemal','erdal','erkan','erol','ferhat','fuat','harun','hayrettin',
+  'ilhan','İlhan','irfan','İrfan','izzet','İzzet','kenan','kerem','levent','mesut',
+  'mikail','muammer','muharrem','necati','nihat','nuri','okan','oktay','onur','orhan',
+  'ozan','rıdvan','ridvan','sabri','selçuk','selcuk','selim','semih','serdar','serhat',
+  'sinan','soner','suat','şaban','saban','şahin','sahin','şenol','senol','şeref','seref',
+  'şükrü','sukru','tahir','taner','tarık','tarik','tayfun','tolga','tuncay','turgay',
+  'turgut','ufuk','ümit','umit','vedat','veli','veysel','volkan','yalçın','yalcin',
+  'yasin','yavuz','yılmaz','yilmaz','yunus','zafer','zeki','ziya','çağatay','cagatay',
+  'bülent','bulent','rüştü','rustu','cüneyt','cuneyt','oğuz','oguz','oğuzhan','oguzhan',
+  'özgür','ozgur','özcan','ozcan','özkan','ozkan','ünal','unal','ünsal','unsal',
+  'ergün','ergun','ertuğrul','ertugrul','eyüp','eyup','göksel','goksel','güngör','gungor',
+  'gürkan','gurkan','güven','guven','kürşat','kursat','mevlüt','mevlut','müslüm','muslum',
+  'namık','namik','rıza','riza','sadık','sadik','savaş','savas','ertan','alper','arda',
+  'berkant','caner','cem','deniz','doruk','efekan','emir','ender','enes','enver',
+  'ercan','erdem','eren','ergin','ersin','evren','fahri','faruk','ferdi','fevzi',
+  'fikret','giray','görkem','gorkem','haluk','hamdi','hamza','hikmet','hilmi','ilker',
+  'İlker','ilyas','İlyas','isa','İsa','kaan','kamil','kazım','kazim','koray',
+  'kutay','mert','mithat','muhammet','mustafa','münir','munir','necdet','necip','nedim',
+  'niyazi','ogün','ogun','olcay','önder','onder','özdemir','ozdemir','polat','rasim',
+  'refik','remzi','reşit','resit','rıfat','rifat','saffet','samet','sami','sefa',
+  'sercan','sertan','sezer','sezgin','şafak','safak','şevket','sevket','tahsin','talat',
+  'tekin','temel','tevfik','timur','tufan','tugay','tunç','tunc','ulvi','utku',
+  'vehbi','yekta','yıldıray','yildiray','yıldırım','yildirim','yiğit','yigit','yücel','yucel'
+]);
+
+const TR_SURNAMES = new Set([
+  'yılmaz','yilmaz','kaya','demir','çelik','celik','şahin','sahin','yıldız','yildiz',
+  'yıldırım','yildirim','öztürk','ozturk','aydın','aydin','özdemir','ozdemir','arslan',
+  'doğan','dogan','kılıç','kilic','aslan','çetin','cetin','kara','koç','koc','kurt',
+  'özkan','ozkan','şimşek','simsek','polat','özcan','ozcan','korkmaz','çakır','cakir',
+  'erdoğan','erdogan','yavuz','can','acar','şen','sen','aksoy','güler','guler',
+  'yalçın','yalcin','güneş','gunes','bozkurt','bulut','keskin','ünal','unal','turan',
+  'gül','gul','avcı','avci','ışık','isik','kaplan','coşkun','coskun','sarı','sari',
+  'tekin','taş','tas','yüksel','yuksel','ateş','ates','akbaş','akbas','aktaş','aktas',
+  'karataş','karatas','karadağ','karadag','dağ','dag','gündüz','gunduz','gündoğdu','gundogdu',
+  'altıntaş','altintas','bayraktar','bektaş','bektas','ceylan','çolak','colak','dinç','dinc',
+  'duman','durmuş','durmus','ekinci','elmas','erdem','eren','ergin','ersoy','ertürk','erturk',
+  'genç','genc','gökçe','gokce','göktürk','gokturk','güçlü','guclu','gürbüz','gurbuz',
+  'güzel','guzel','ince','kahraman','karaca','karahan','karakaya','karakuş','karakus',
+  'keleş','keles','kıvrak','kivrak','koca','koçak','kocak','köse','kose','küçük','kucuk',
+  'mutlu','özel','ozel','özer','ozer','özmen','ozmen','öztaş','oztas','parlak','peker',
+  'sağlam','saglam','şanlı','sanli','saraç','sarac','şeker','seker','şentürk','senturk',
+  'solak','soylu','şener','sener','taşkın','taskin','topal','toprak','tosun','tunçer','tuncer',
+  'türk','turk','türkmen','turkmen','türkoğlu','turkoglu','uçar','ucar','ulusoy','uysal',
+  'uzun','varol','vural','yaman','yanık','yanik','yapıcı','yapici','yazıcı','yazici',
+  'yiğit','yigit','yörük','yoruk','yücel','yucel','zengin','demirci','demirel','demirtaş'
+]);
+
+function normalizeKey(w) {
+  return w.toLowerCase()
+    .replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's')
+    .replace(/ı/g, 'i').replace(/İ/g, 'i').replace(/ö/g, 'o').replace(/ç/g, 'c');
+}
+
+function fixTurkishWord(word) {
+  const key = normalizeKey(word);
+  if (TR_WORD_MAP[key]) return TR_WORD_MAP[key];
+
+  // Son ek kalıpları (-oğlu, -baş, -taş, -dağ, -gül, -türk, -şah, -çelik)
+  let fixed = word;
+  fixed = fixed.replace(/oglu$/i, (m) => m[0] === 'O' ? 'Oğlu' : 'oğlu');
+  fixed = fixed.replace(/ogullari$/i, (m) => m[0] === 'O' ? 'Oğulları' : 'oğulları');
+  fixed = fixed.replace(/turk$/i, (m) => m[0] === 'T' ? 'Türk' : 'türk');
+  fixed = fixed.replace(/bas$/i, (m) => m[0] === 'B' ? 'Baş' : 'baş');
+  fixed = fixed.replace(/tas$/i, (m) => m[0] === 'T' ? 'Taş' : 'taş');
+  fixed = fixed.replace(/dag$/i, (m) => m[0] === 'D' ? 'Dağ' : 'dağ');
+  fixed = fixed.replace(/gul$/i, (m) => m[0] === 'G' ? 'Gül' : 'gül');
+  fixed = fixed.replace(/celik$/i, (m) => m[0] === 'C' ? 'Çelik' : 'çelik');
+  fixed = fixed.replace(/sahin$/i, (m) => m[0] === 'S' ? 'Şahin' : 'şahin');
+
+  // Baş harfi 'I' olan Türkçe kelimeleri 'İ' yap (Ibrahim, Ismail, Ilhan, Ilker, Ilyas, Irfan, Izzet, Ince)
+  if (/^I(brahim|smail|lhan|lker|lyas|rfan|zzet|nce|sik|smet|dris|hsan|lknur|rem)/i.test(fixed)) {
+    fixed = 'İ' + fixed.slice(1);
+  }
+  return fixed;
+}
+
+function isTurkishContext(player, fileName) {
+  const fn = String(fileName || '').toLowerCase();
+  if (fn.includes('tur')) return true;
+  // Serbest oyuncularda en az bir kelimesi Türkçe ad/soyad havuzundaysa
+  const parts = String(player.name || '').trim().split(/\s+/);
+  return parts.some(w => {
+    const k = normalizeKey(w);
+    return TR_WORD_MAP[k] || TR_GIVEN_NAMES.has(k) || TR_SURNAMES.has(k) || /oglu$/i.test(k);
+  });
+}
+
+function analyzeTurkishName(player, fileName) {
+  const raw = String(player.name || '').trim();
+  if (!raw || !isTurkishContext(player, fileName)) {
+    return { hasIssue: false, suggested: raw, reason: '' };
+  }
+
+  const parts = raw.split(/\s+/);
+  const reasons = [];
+
+  // 1. Kelime bazlı Türkçe karakter düzeltmesi
+  let fixedParts = parts.map(w => fixTurkishWord(w));
+  const charFixed = fixedParts.join(' ') !== raw;
+  if (charFixed) reasons.push('Türkçe karakter');
+
+  // 2. Soyadı + Adı terslik kontrolü (2 kelimeli isimlerde)
+  let swapped = false;
+  if (fixedParts.length === 2) {
+    const w1Raw = parts[0].toLowerCase();
+    const w2Raw = parts[1].toLowerCase();
+    const w1Norm = normalizeKey(parts[0]);
+    const w2Norm = normalizeKey(parts[1]);
+
+    const firstIsSurname = TR_SURNAMES.has(w1Raw) || TR_SURNAMES.has(w1Norm) || /(oglu|gil|soy|tas|dag|turk)$/i.test(w1Norm);
+    const secondIsGiven = TR_GIVEN_NAMES.has(w2Raw) || TR_GIVEN_NAMES.has(w2Norm);
+    const firstIsGiven = TR_GIVEN_NAMES.has(w1Raw) || TR_GIVEN_NAMES.has(w1Norm);
+    const secondIsSurname = TR_SURNAMES.has(w2Raw) || TR_SURNAMES.has(w2Norm) || /(oglu|gil|soy|tas|dag|turk)$/i.test(w2Norm);
+
+    // İlk kelime soyadı ve ikinci kelime ön ad ise (ve tam tersi geçerli değilse) yer değiştir
+    if (firstIsSurname && secondIsGiven && !(firstIsGiven && secondIsSurname)) {
+      fixedParts = [fixedParts[1], fixedParts[0]];
+      swapped = true;
+      reasons.push('Soyadı-Adı sırası ters');
+    }
+  }
+
+  const suggested = fixedParts.join(' ');
+  const hasIssue = suggested !== raw;
+  return { hasIssue, suggested, reason: reasons.join(' + ') };
+}
+
+function fixTurkishNameIssues() {
+  const visible = getVisiblePlayers();
+  const candidates = visible.filter(item => analyzeTurkishName(item.player, item.fileName).hasIssue);
+
+  if (!candidates.length) {
+    alert('Mevcut listede hatalı Türkçe karakter veya ters yazılmış isim bulunamadı.');
+    return;
+  }
+
+  const preview = candidates.slice(0, 8)
+    .map(c => `• ${c.player.name}  →  ${analyzeTurkishName(c.player, c.fileName).suggested}`)
+    .join('\n');
+
+  if (!confirm(`Listede ${candidates.length} oyuncuda isim/karakter sorunu bulundu.\n\nÖrnekler:\n${preview}\n\nTümü otomatik düzeltilsin mi?`)) {
+    return;
+  }
+
+  const changes = [];
+  const touchedFiles = new Set();
+
+  candidates.forEach(item => {
+    const p = item.player;
+    const res = analyzeTurkishName(p, item.fileName);
+    if (res.hasIssue && p.name !== res.suggested) {
+      changes.push({ player: p, field: 'name', oldVal: p.name });
+      p.name = res.suggested;
+      touchedFiles.add(item.fileName);
+    }
+  });
+
+  if (changes.length > 0) {
+    pushUndo({ type: 'bulk', changes });
+    touchedFiles.forEach(fn => {
+      if (state.files[fn]) markDirty(state.files[fn]);
+    });
+    renderPlayers();
+  }
+}
+
 </script>
 </body>
 </html>
