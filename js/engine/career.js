@@ -751,7 +751,7 @@ function compactStateForSave(st) {
               contractYears: isInitLoan ? (2 + Math.floor(Math.random() * 2)) : (1 + Math.floor(Math.random() * maxInitYrs)), retiringEndOfSeason: false,
               negotiateLockUntilWeek: 0, wageDemandMult: 1.0, preContractClubId: null, isRegen: false, regenTargetOvr: 0, regenSeasonsLeft: 0
             };
-            p.wage = rp.wage > 0 ? +Math.max(0.01, (rp.wage * 26) / 1000000).toFixed(2) : FGM.Rating.calcPeriodWage(p);
+            p.wage = rp.wage > 0 ? +Math.max(0.01, (rp.wage * 26) / 1000000).toFixed(2) : FGM.Rating.calcPeriodWage(p, c);
             players[pid] = p; c.roster.push(pid);
           });
           delete c.players; FGM.Rating.autoPickXI(c, players);
@@ -2041,11 +2041,7 @@ function compactStateForSave(st) {
               const drop = p.age >= 35 ? 2 : (p.age >= 33 ? 1 : (Math.random() < 0.5 ? 1 : 0));
               p.ovr = clamp(p.ovr - drop, 45, 95);
             }
-            const calcW = FGM.Rating.calcPeriodWage(p);
-            const rawPeriodW = rp.wage > 0 ? +((rp.wage * 26) / 1000000).toFixed(2) : 0;
-            p.wage = rawPeriodW > 0
-              ? +FGM.Utils.clamp(rawPeriodW, calcW * 0.75, calcW * 1.25).toFixed(2)
-              : calcW;
+            p.wage = FGM.Rating.calcPeriodWage(p);
             if (p.extAwaySeasons === 0) {
               p.contractYears = 0;
               s.freeAgents.push(p.id);

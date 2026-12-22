@@ -81,7 +81,10 @@ window.FGM = window.FGM || {};
     computeShotMult(ovr) { return clamp(0.90 + ((ovr - 55) / 35) * 0.22, 0.88, 1.14); },
 
     pickPitchPattern(stadiumName = '') {
-      const patterns = ['STRIPE_H', 'CHECKER', 'CIRCLE', 'DIAG', 'STRIPE_V_SOFT'];
+      const patterns = [
+        'STRIPE_H', 'CHECKER', 'CIRCLE', 'DIAG', 'STRIPE_V_SOFT',
+        'DIAMOND', 'CHEVRON', 'ZEBRA_BOLD', 'BORDER_FRAME', 'SUNBURST', 'PLAIN_VELVET'
+      ];
       let hash = 0;
       for (let i = 0; i < stadiumName.length; i++) hash = ((hash << 5) - hash + stadiumName.charCodeAt(i)) | 0;
       return patterns[Math.abs(hash) % patterns.length];
@@ -166,7 +169,70 @@ window.FGM = window.FGM || {};
           ctx.fillStyle = i % 2 === 0 ? '#15803d' : '#167439';
           ctx.fillRect(i * sw, 0, sw + 0.5, H);
         }
-      } else {
+      
+	  } else if (pat === 'DIAMOND') {
+        ctx.fillStyle = '#166534';
+        ctx.fillRect(0, 0, W, H);
+        ctx.save();
+        ctx.translate(W / 2, H / 2);
+        ctx.rotate(-Math.PI / 4);
+        const sw = 105;
+        ctx.fillStyle = 'rgba(21, 128, 61, 0.55)';
+        for (let x = -1400; x < 1400; x += sw * 2) ctx.fillRect(x, -1400, sw, 2800);
+        ctx.rotate(Math.PI / 2);
+        for (let x = -1400; x < 1400; x += sw * 2) ctx.fillRect(x, -1400, sw, 2800);
+        ctx.restore();
+      } else if (pat === 'CHEVRON') {
+        ctx.fillStyle = '#166534';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#15803d';
+        const step = 115;
+        for (let y = -step; y < H + step; y += step) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W / 2, y + 85);
+          ctx.lineTo(W, y);
+          ctx.lineTo(W, y + step / 2);
+          ctx.lineTo(W / 2, y + 85 + step / 2);
+          ctx.lineTo(0, y + step / 2);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (pat === 'ZEBRA_BOLD') {
+        const sw = W / 8;
+        for (let i = 0; i < 8; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#16a34a' : '#14532d';
+          ctx.fillRect(i * sw, 0, sw + 0.5, H);
+        }
+      } else if (pat === 'BORDER_FRAME') {
+        ctx.fillStyle = '#166534';
+        ctx.fillRect(0, 0, W, H);
+        const insets = [75, 150, 225, 300];
+        insets.forEach((ins, idx) => {
+          ctx.fillStyle = idx % 2 === 0 ? '#15803d' : '#166534';
+          ctx.fillRect(ins, ins * 1.35, W - ins * 2, H - ins * 2.7);
+        });
+      } else if (pat === 'SUNBURST') {
+        ctx.fillStyle = '#166534';
+        ctx.fillRect(0, 0, W, H);
+        ctx.save();
+        ctx.translate(W / 2, H / 2);
+        const slices = 16;
+        const angleStep = (Math.PI * 2) / slices;
+        for (let i = 0; i < slices; i += 2) {
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, 1200, i * angleStep, (i + 1) * angleStep);
+          ctx.closePath();
+          ctx.fillStyle = '#15803d';
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (pat === 'PLAIN_VELVET') {
+        ctx.fillStyle = '#15803d';
+        ctx.fillRect(0, 0, W, H);
+		}
+	  else {
         const sh = H / 12;
         for (let i = 0; i < 12; i++) {
           ctx.fillStyle = i % 2 === 0 ? '#15803d' : '#166534';

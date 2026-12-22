@@ -120,11 +120,62 @@ window.FGM = window.FGM || {};
       return +Math.max(0.08, base * ageMult * potMult * perfMult * trophyMult).toFixed(2);
     },
 
-    calcPeriodWage(player) {
-      const ovrFactor = Math.pow(Math.max(1, player.ovr - 45) / 10, 2.35) * 0.015;
-      const ageMult = player.age >= 33 ? 0.85 : (player.age <= 20 ? 0.72 : 1.0);
-      return +Math.max(0.01, ovrFactor * ageMult).toFixed(2);
+        calcPeriodWage(player, club = null) {
+      const ovr = Number(player.ovr) || 50;
+
+      // 1. OVR Bazlı 6 Aylık Dönem Maaşı (M€ cinsinden)
+      let base = 0.01;
+      if (ovr >= 85) {
+        // 85 OVR: ~1.10 M€, 89 OVR: ~1.85 M€ (Haftalık ~42k - 71k karşılığı)
+        base = 1.10 + Math.pow(ovr - 85, 1.35) * 0.115;
+      } else if (ovr >= 80) {
+        // 80 OVR: ~0.52 M€, 84 OVR: ~0.96 M€ (Haftalık ~20k - 37k)
+        base = 0.52 + (ovr - 80) * 0.11;
+      } else if (ovr >= 75) {
+        // 75 OVR: ~0.23 M€, 79 OVR: ~0.44 M€ (Haftalık ~9k - 17k)
+        base = 0.23 + (ovr - 75) * 0.052;
+      } else if (ovr >= 70) {
+        // 70 OVR: ~0.10 M€, 74 OVR: ~0.20 M€ (Haftalık ~4k - 7.6k)
+        base = 0.10 + (ovr - 70) * 0.024;
+      } else if (ovr >= 65) {
+        // 65 OVR: ~0.04 M€, 69 OVR: ~0.09 M€ (Haftalık ~1.6k - 3.4k)
+        base = 0.04 + (ovr - 65) * 0.012;
+      } else if (ovr >= 60) {
+        // 60 OVR: ~0.015 M€, 64 OVR: ~0.035 M€ (Haftalık ~500 - 1.3k)
+        base = 0.015 + (ovr - 60) * 0.005;
+      } else {
+        // 60 OVR altı: Sembolik taban maaş (0.01 M€ - 0.015 M€)
+        base = Math.max(0.01, (ovr / 60) * 0.015);
+      }
+
+      // 2. Mevki Çarpanı (Forvet en yüksek, Kaleci en düşük)
+      const primPos = this.parsePosParts(player.pos).primary;
+      let posMult = 1.0;
+      if (primPos === 'FV') posMult = 1.22;
+      else if (primPos === 'OS') posMult = 1.05;
+      else if (primPos === 'DEF') posMult = 0.90;
+      else if (primPos === 'KL') posMult = 0.80;
+
+      // 3. Kulüp Bütçesi ve İtibarı Çarpanı (Zengin kulüp aynı OVR'a daha çok öder)
+      const st = (FGM.Career && FGM.Career.state) || null;
+      const targetClub = club || (st && player.clubId ? st.clubs[player.clubId] : null);
+      let budgetMult = 0.85; // Serbest oyuncular için varsayılan
+      if (targetClub) {
+        const bud = clamp(Number(targetClub.budget) || 3, 0.5, 40);
+        const rep = clamp(Number(targetClub.reputation) || 60, 40, 95);
+        budgetMult = 0.65 + (bud / 40) * 0.45 + ((rep - 40) / 55) * 0.25;
+      }
+
+      // 4. Yaş Çarpanı
+      const age = Number(player.age) || 25;
+      let ageMult = 1.0;
+      if (age <= 20) ageMult = 0.75;
+      else if (age <= 22) ageMult = 0.90;
+      else if (age >= 33) ageMult = 0.85;
+
+      return +Math.max(0.01, base * posMult * budgetMult * ageMult).toFixed(2);
     },
+
 	
 	getExpectedSquadRole(player, buyerClub = null, mode = 'RENEW') {
       const st = (FGM.Career && FGM.Career.state) || null;

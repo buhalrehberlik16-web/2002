@@ -40,7 +40,42 @@ FGM.UI = FGM.UI || {};
         turf = `<defs><clipPath id="${cid}"><rect width="60" height="84"/></clipPath></defs><rect width="60" height="84" fill="#166534"/><g clip-path="url(#${cid})"><g transform="translate(30,42) rotate(-45) translate(-30,-42)">${lines}</g></g>`;
       } else if (pat === 'STRIPE_V_SOFT') {
         for (let i = 0; i < 6; i++) turf += `<rect x="${i * 10}" y="0" width="10" height="84" fill="${i % 2 === 0 ? '#15803d' : '#167439'}"/>`;
-      } else {
+       } else if (pat === 'DIAMOND') {
+        const cid = `td_${pat}_${Math.random().toString(36).slice(2, 6)}`;
+        let lines = '';
+        for (let x = -80; x < 120; x += 20) {
+          lines += `<rect x="${x}" y="-40" width="10" height="170" fill="rgba(21,128,61,0.55)"/>`;
+        }
+        turf = `<defs><clipPath id="${cid}"><rect width="60" height="84"/></clipPath></defs>
+          <rect width="60" height="84" fill="#166534"/>
+          <g clip-path="url(#${cid})">
+            <g transform="translate(30,42) rotate(-45) translate(-30,-42)">${lines}</g>
+            <g transform="translate(30,42) rotate(45) translate(-30,-42)">${lines}</g>
+          </g>`;
+      } else if (pat === 'CHEVRON') {
+        let chev = '';
+        for (let y = -14; y < 98; y += 14) {
+          chev += `<polygon points="0,${y} 30,${y + 10} 60,${y} 60,${y + 7} 30,${y + 17} 0,${y + 7}" fill="#15803d"/>`;
+        }
+        turf = `<rect width="60" height="84" fill="#166534"/>${chev}`;
+      } else if (pat === 'ZEBRA_BOLD') {
+        for (let i = 0; i < 6; i++) turf += `<rect x="${i * 10}" y="0" width="10" height="84" fill="${i % 2 === 0 ? '#16a34a' : '#14532d'}"/>`;
+      } else if (pat === 'BORDER_FRAME') {
+        turf = `<rect width="60" height="84" fill="#166534"/>
+          <rect x="6" y="7" width="48" height="70" fill="#15803d"/>
+          <rect x="12" y="14" width="36" height="56" fill="#166534"/>
+          <rect x="18" y="21" width="24" height="42" fill="#15803d"/>`;
+      } else if (pat === 'SUNBURST') {
+        const cid = `td_${pat}_${Math.random().toString(36).slice(2, 6)}`;
+        let rays = '';
+        for (let a = 0; a < 360; a += 30) {
+          rays += `<polygon points="30,42 30,-30 55,-30" fill="#15803d" transform="rotate(${a} 30 42)"/>`;
+        }
+        turf = `<defs><clipPath id="${cid}"><rect width="60" height="84"/></clipPath></defs>
+          <rect width="60" height="84" fill="#166534"/><g clip-path="url(#${cid})">${rays}</g>`;
+      } else if (pat === 'PLAIN_VELVET') {
+        turf = `<rect width="60" height="84" fill="#15803d"/>`;
+	  } else {
         for (let i = 0; i < 8; i++) turf += `<rect x="0" y="${i * 10.5}" width="60" height="10.5" fill="${i % 2 === 0 ? '#15803d' : '#166534'}"/>`;
       }
       return `<svg viewBox="0 0 60 84" style="width:100%;height:auto;aspect-ratio:60/84;display:block;border-radius:4px;">
@@ -56,7 +91,10 @@ FGM.UI = FGM.UI || {};
     openTurfModal(forNextSeason = false) {
       const s = FGM.Career.state, club = FGM.Career.getUserClub();
       if (!club) return;
-      const turfKeys = ['STRIPE_H', 'CHECKER', 'CIRCLE', 'DIAG', 'STRIPE_V_SOFT'];
+      const turfKeys = [
+        'STRIPE_H', 'CHECKER', 'CIRCLE', 'DIAG', 'STRIPE_V_SOFT',
+        'DIAMOND', 'CHEVRON', 'ZEBRA_BOLD', 'BORDER_FRAME', 'SUNBURST', 'PLAIN_VELVET'
+      ];
       let pickedTurf = (forNextSeason && s.nextUserTurfPattern) ? s.nextUserTurfPattern : (club.turfPattern || 'STRIPE_H');
       const modal = document.getElementById('transferModal'), body = document.getElementById('transferModalBody');
 
