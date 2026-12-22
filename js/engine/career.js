@@ -756,7 +756,7 @@ function compactStateForSave(st) {
           });
           delete c.players; FGM.Rating.autoPickXI(c, players);
           const initWages = FGM.Rating.calcClubWageBill(c, players), initSponsor = FGM.Rating.calcWindowSponsorIncome(c);
-          c.budget = +(Math.max(1.5, rawClub.budget || 5) + initWages - initSponsor).toFixed(2);
+		  c.budget = +(Math.max(0.1, rawClub.budget !== undefined ? rawClub.budget : 5) + initWages - initSponsor).toFixed(2);
           clubs[c.id] = c;
         });
       });

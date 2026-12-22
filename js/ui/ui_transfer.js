@@ -170,10 +170,13 @@ FGM.UI = FGM.UI || {};
             if (p.retiringEndOfSeason || p.clubId === userClub.id) return;
             if (!p.clubId) {
               if (leagueF === 'ALL' && FGM.Transfer.checkPlayerAcceptance(userClub, null, p, s, false).ok) {
-                if (userClub.budget >= FGM.Rating.calcSigningBonus(p, 'FREE')) list.push(p);
+                const signCost = FGM.Rating.calcSigningBonus(p, 'FREE');
+                const expW = FGM.Rating.getExpectedWage(p, 'FREE', userClub);
+                if (userClub.budget >= signCost && userClub.budget >= expW * 0.5) list.push(p);
               }
               return;
             }
+
             const c = s.clubs[p.clubId];
             if (!c || c.isTempEuro || (leagueF !== 'ALL' && c.leagueId !== leagueF)) return;
             const isBos = FGM.Transfer.isBosmanEligible(p, s)
@@ -441,8 +444,8 @@ FGM.UI = FGM.UI || {};
     },
 
     euroInputToM(inputId) {
-      const raw = parseFloat(document.getElementById(inputId).value) || 10000;
-      return Math.max(0.01, +(raw / 1000000).toFixed(4));
+      const raw = parseFloat(document.getElementById(inputId).value) || 2000;
+      return Math.max(0.002, +(raw / 1000000).toFixed(4));
     },
 
     openContractRenewalModal(player, onComplete = null) {
@@ -461,7 +464,7 @@ FGM.UI = FGM.UI || {};
           <small style="color:#7dd3fc;">${FGM.L('lblPref')}: ${pref.minYears}–${pref.maxYears} ${FGM.L('yearsWord')}</small></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;">
           <div><label style="font-size:0.8rem;">${FGM.L('lblAddYears')}</label><select id="renAddYears" style="width:100%;margin-top:4px;">${[1, 2, 3, 4, 5].map(y => `<option value="${y}" ${(pend ? y === pend.counterAddYears : (curY + y) === pref.idealYears) ? 'selected' : ''}>+${y} ${FGM.L('yearsWord')} (${FGM.L('totalWord')}: ${Math.min(6, curY + y)}${FGM.L('yrShort')})</option>`).join('')}</select></div>
-          <div><label style="font-size:0.8rem;">${FGM.L('lblOfferWageEuro')}</label><input type="number" step="10000" min="10000" id="renWage" value="${initWageEuro}" style="width:100%;margin-top:4px;" /></div>
+          <div><label style="font-size:0.8rem;">${FGM.L('lblOfferWageEuro')}</label><input type="number" step="1000" min="1000" id="renWage" value="${initWageEuro}" style="width:100%;margin-top:4px;" /></div>
         </div>
         <div style="margin-bottom:10px;">
           <label style="font-size:0.8rem;">${FGM.L('squadRoleLbl')}</label>
@@ -524,7 +527,7 @@ FGM.UI = FGM.UI || {};
           <small style="color:#7dd3fc;">${FGM.L('lblPref')}: ${pref.minYears}–${pref.maxYears} ${FGM.L('yearsWord')}</small></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;">
           <div><label style="font-size:0.8rem;">${FGM.L('lblDuration')}</label><select id="fbYears" style="width:100%;margin-top:4px;">${[1, 2, 3, 4, 5].map(y => `<option value="${y}" ${y === (pend ? pend.counterYears : pref.idealYears) ? 'selected' : ''}>${y} ${FGM.L('yearsWord')}</option>`).join('')}</select></div>
-          <div><label style="font-size:0.8rem;">${FGM.L('lblOfferWageEuro')}</label><input type="number" step="10000" min="10000" id="fbWage" value="${initWageEuro}" style="width:100%;margin-top:4px;" /></div>
+          <div><label style="font-size:0.8rem;">${FGM.L('lblOfferWageEuro')}</label><input type="number" step="1000" min="1000" id="fbWage" value="${initWageEuro}" style="width:100%;margin-top:4px;" /></div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
           <div><label style="font-size:0.8rem;">${FGM.L('lblOfferBonusEuro')}</label><input type="number" step="10000" min="0" id="fbBonus" value="${initBonusEuro}" style="width:100%;margin-top:4px;" /></div>
@@ -602,7 +605,7 @@ FGM.UI = FGM.UI || {};
         <div class="neg-box">${FGM.L('lblExpWage')}: <strong>${fmtWage(expW)}</strong> • ${FGM.L('lblYourClubRep')}: <strong>${userClub.reputation}</strong><br><small style="color:#7dd3fc;">${FGM.L('lblPref')}: ${pref.minYears}–${pref.maxYears} ${FGM.L('yearsWord')}</small></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;">
           <div><label style="font-size:0.8rem;">${FGM.L('lblContractLen')}</label><select id="bcYears" style="width:100%;margin-top:4px;">${[1, 2, 3, 4, 5].map(y => `<option value="${y}" ${y === (pend ? pend.counterYears : pref.idealYears) ? 'selected' : ''}>${y} ${FGM.L('yearsWord')}</option>`).join('')}</select></div>
-          <div><label style="font-size:0.8rem;">${FGM.L('lblOfferWageEuro')}</label><input type="number" step="10000" min="10000" id="bcWage" value="${initWageEuro}" style="width:100%;margin-top:4px;" /></div>
+          <div><label style="font-size:0.8rem;">${FGM.L('lblOfferWageEuro')}</label><input type="number" step="1000" min="1000" id="bcWage" value="${initWageEuro}" style="width:100%;margin-top:4px;" /></div>
         </div>
         <div style="margin-bottom:10px;">
           <label style="font-size:0.8rem;">${FGM.L('squadRoleLbl')}</label>

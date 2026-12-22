@@ -327,11 +327,14 @@ window.FGM = window.FGM || {};
     }
   };
 
-  document.addEventListener('DOMContentLoaded', () => {
+   document.addEventListener('DOMContentLoaded', () => {
     FGM.Guidebook.injectHeaderButtons();
     const langSel = document.getElementById('langSelect');
     if (langSel) {
-      langSel.addEventListener('change', () => FGM.Guidebook.refreshButtonLabels());
+      langSel.addEventListener('change', () => {
+        FGM.lang = langSel.value;
+        FGM.Guidebook.refreshButtonLabels();
+      });
     }
   });
 })(window.FGM);

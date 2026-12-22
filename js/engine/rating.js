@@ -105,7 +105,7 @@ window.FGM = window.FGM || {};
         const ovrDiff = clamp(player.ovr - (player.initOvr || player.ovr), -12, 12);
         const ovrMult = Math.pow(1.14, ovrDiff);
         const ageDecay = player.age >= 34 ? 0.72 : (player.age >= 32 ? 0.86 : 1.0);
-        return +Math.max(0.05, player.baseMarketVal * ovrMult * ageDecay * perfMult * trophyMult).toFixed(2);
+        return +Math.max(0.025, player.baseMarketVal * ovrMult * ageDecay * perfMult * trophyMult).toFixed(3);
       }
 
       const base = Math.pow(Math.max(1, player.ovr - 53) / 10, 3.10) * 0.58;
@@ -117,14 +117,14 @@ window.FGM = window.FGM || {};
       const potGap = Math.max(0, (player.pot || player.peakOvr || player.ovr) - player.ovr);
       const potMult = player.age <= 22 ? (1 + Math.min(0.45, potGap * 0.03)) : 1.0;
 
-      return +Math.max(0.08, base * ageMult * potMult * perfMult * trophyMult).toFixed(2);
+      return +Math.max(0.025, base * ageMult * potMult * perfMult * trophyMult).toFixed(3);
     },
 
         calcPeriodWage(player, club = null) {
       const ovr = Number(player.ovr) || 50;
 
       // 1. OVR Bazlı 6 Aylık Dönem Maaşı (M€ cinsinden)
-      let base = 0.01;
+      let base = 0.002;
       if (ovr >= 85) {
         // 85 OVR: ~1.10 M€, 89 OVR: ~1.85 M€ (Haftalık ~42k - 71k karşılığı)
         base = 1.10 + Math.pow(ovr - 85, 1.35) * 0.115;
@@ -141,11 +141,14 @@ window.FGM = window.FGM || {};
         // 65 OVR: ~0.04 M€, 69 OVR: ~0.09 M€ (Haftalık ~1.6k - 3.4k)
         base = 0.04 + (ovr - 65) * 0.012;
       } else if (ovr >= 60) {
-        // 60 OVR: ~0.015 M€, 64 OVR: ~0.035 M€ (Haftalık ~500 - 1.3k)
-        base = 0.015 + (ovr - 60) * 0.005;
+        // 60 OVR: ~0.010 M€ (10.000 €), 64 OVR: ~0.032 M€ (32.000 €)
+        base = 0.010 + (ovr - 60) * 0.0055;
+      } else if (ovr >= 50) {
+        // 50 OVR: ~0.003 M€ (3.000 €), 59 OVR: ~0.009 M€ (9.000 €)
+        base = 0.003 + (ovr - 50) * 0.00065;
       } else {
-        // 60 OVR altı: Sembolik taban maaş (0.01 M€ - 0.015 M€)
-        base = Math.max(0.01, (ovr / 60) * 0.015);
+        // 50 OVR altı (4. Lig): 0.002 M€ (2.000 €)
+        base = 0.002;
       }
 
       // 2. Mevki Çarpanı (Forvet en yüksek, Kaleci en düşük)
@@ -173,7 +176,8 @@ window.FGM = window.FGM || {};
       else if (age <= 22) ageMult = 0.90;
       else if (age >= 33) ageMult = 0.85;
 
-      return +Math.max(0.01, base * posMult * budgetMult * ageMult).toFixed(2);
+      // Alt liglerde 1.000 € (0.001 M€) hassasiyeti için 3 ondalık basamak
+      return +Math.max(0.002, base * posMult * budgetMult * ageMult).toFixed(3);
     },
 
 	
@@ -285,14 +289,14 @@ window.FGM = window.FGM || {};
         }
       }
 
-      return +Math.max(0.01, base * (player.wageDemandMult || 1.0) * perfMult * trophyMult * modeMult * starLastYearMult * roleWageMult).toFixed(2);
+      return +Math.max(0.002, base * (player.wageDemandMult || 1.0) * perfMult * trophyMult * modeMult * starLastYearMult * roleWageMult).toFixed(3);
     },
 
 
     calcSigningBonus(player, mode = 'FREE') {
       const val = this.calcMarketValue(player);
-      if (mode === 'BOSMAN') return +Math.max(0.05, val * 0.20).toFixed(2);
-      if (mode === 'FREE') return +Math.max(0.03, val * 0.10).toFixed(2);
+      if (mode === 'BOSMAN') return +Math.max(0.015, val * 0.20).toFixed(3);
+      if (mode === 'FREE') return +Math.max(0.01, val * 0.10).toFixed(3);
       return 0;
     },
 

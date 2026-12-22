@@ -268,8 +268,8 @@ window.FGM = window.FGM || {};
       const uTier = Math.max(1, uLg?.tier || 1);
       const oTier = Math.max(1, oLg?.tier || 1);
 
-      this.holdLimit = +(1.9 + (uTier - 1) * 0.15).toFixed(2);
-      this.aiHoldLimit = +(2.2 + (oTier - 1) * 0.15).toFixed(2);
+      this.holdLimit = +(2.0 + (uTier - 1) * 0.15).toFixed(2);
+      this.aiHoldLimit = +(2.3 + (oTier - 1) * 0.15).toFixed(2);
 
       this.pScore = 0; this.aScore = 0; this.period = 'NORMAL'; this.clockElapsed = 0; this.lastRenderedLiveMin = -1;
       this.metrics = { postHits: 0, userScorers: [], oppScorers: [] };
@@ -483,7 +483,7 @@ window.FGM = window.FGM || {};
         const row = document.createElement('div'); row.innerHTML = `🟨 <strong>${min}'</strong> ${pName} (${this.userClub.short})`;
         document.getElementById('matchScorersLog').prepend(row);
       }
-      this.ball.vy = -Math.max(480, Math.abs(this.ball.vy));
+      //this.ball.vy = -Math.max(480, Math.abs(this.ball.vy));
       setTimeout(() => { if (this.state === 'PLAYING') this.bannerText = ''; }, 1400);
     },
 
@@ -492,7 +492,7 @@ window.FGM = window.FGM || {};
       const min = this.currentMinute(), s = FGM.Career.state;
       const xiIds = (this.oppClub.lineup || []).filter(pid => pid !== this.oppClub.lineup[0] && !this.aiBannedPlayerIds.includes(pid));
       if (!xiIds.length) {
-        this.ball.vy = Math.max(480, Math.abs(this.ball.vy));
+        //this.ball.vy = Math.max(480, Math.abs(this.ball.vy));
         return;
       }
 
@@ -517,7 +517,7 @@ window.FGM = window.FGM || {};
         const row = document.createElement('div'); row.innerHTML = `🟨 <strong>${min}'</strong> ${pName} (${this.oppClub.short})`;
         document.getElementById('matchScorersLog').prepend(row);
       }
-      this.ball.vy = Math.max(480, Math.abs(this.ball.vy));
+      //this.ball.vy = Math.max(480, Math.abs(this.ball.vy));
       setTimeout(() => { if (this.state === 'PLAYING') this.bannerText = ''; }, 1400);
     },
 

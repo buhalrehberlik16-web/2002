@@ -166,7 +166,7 @@ window.FGM = window.FGM || {};
       return (player.age <= 24 || player.isRegen || player.ovr < 74);
     },
 
-    checkPlayerAcceptance(buyerClub, sellerClub, player, state, isLoan = false) {
+        checkPlayerAcceptance(buyerClub, sellerClub, player, state, isLoan = false) {
       const buyerEffectiveRep = FGM.Rating.getEffectiveClubRep(buyerClub, state);
       const buyerRank = (FGM.EuroCups && FGM.EuroCups.getCountryRank && buyerClub.countryId)
         ? FGM.EuroCups.getCountryRank(buyerClub.countryId, state) : 10;
@@ -182,8 +182,8 @@ window.FGM = window.FGM || {};
         if (sellerClub && sellerRank <= 5 && buyerRank > 5 && pPrestige >= buyerEffectiveRep + 11) {
           return { ok: false, reason: FGM.L('accLoanTop5Reject', { player: player.name, ovr: player.ovr }) };
         }
-        const loanMargin = player.age <= 23 ? 10 : 7;
-        if (buyerEffectiveRep >= pPrestige - loanMargin) return { ok: true };
+        const loanMargin = player.age <= 23 ? 15 : 11;
+        if (buyerEffectiveRep >= pPrestige - loanMargin || player.ovr <= (buyerClub.reputation || 45) + 6) return { ok: true };
         return { ok: false, reason: FGM.L('accLoanNeedHigherRep', { player: player.name, ovr: player.ovr, req: Math.round(pPrestige - loanMargin) }) };
       }
 
@@ -192,8 +192,8 @@ window.FGM = window.FGM || {};
       }
 
       if (!sellerClub) {
-        const margin = pPrestige >= 84 ? 4 : (pPrestige >= 80 ? 6 : (pPrestige >= 76 ? 7 : 10));
-        if (buyerEffectiveRep >= pPrestige - margin) return { ok: true };
+        const margin = pPrestige >= 84 ? 4 : (pPrestige >= 80 ? 6 : (pPrestige >= 76 ? 8 : 14));
+        if (buyerEffectiveRep >= pPrestige - margin || player.ovr <= (buyerClub.reputation || 45) + 5) return { ok: true };
         return { ok: false, reason: FGM.L('accFreeLowRep', { player: player.name, ovr: player.ovr, rep: buyerClub.reputation }) };
       }
 
@@ -201,7 +201,12 @@ window.FGM = window.FGM || {};
         return { ok: false, reason: FGM.L('accTop5Reluctant', { player: player.name, ovr: player.ovr }) };
       }
 
-      const minNeeded = Math.max(pPrestige - 9, (sellerClub.reputation || 65) - 10);
+      // Alt lig ve yerel transfer esnekliği: Oyuncunun OVR'si kulüp itibarının en fazla +5 üzerindeyse yerel/alt lig transferine açık olur
+      if (player.ovr <= 66 && isDomestic && player.ovr <= (buyerClub.reputation || 45) + 6) {
+        return { ok: true };
+      }
+
+      const minNeeded = Math.max(pPrestige - 11, (sellerClub.reputation || 65) - 12);
       if (player.ovr >= 85 && buyerEffectiveRep < pPrestige - 4) {
         return { ok: false, reason: FGM.L('accWorldStarLowRep', { player: player.name, ovr: player.ovr }) };
       }
@@ -213,6 +218,7 @@ window.FGM = window.FGM || {};
       }
       return { ok: true };
     },
+
 
      getAskingPrice(sellerClub, player) {
       const baseVal = FGM.Rating.calcMarketValue(player);
