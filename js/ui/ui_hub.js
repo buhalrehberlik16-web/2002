@@ -145,6 +145,118 @@ FGM.UI = FGM.UI || {};
         }
       };
     },
+	
+    openCalendarSimModal() {
+      const s = FGM.Career.state;
+      const slots = FGM.Career.getCalendarFutureSlots();
+      if (!slots.length || s.seasonFinished) return;
+
+      const modal = document.getElementById('transferModal'), body = document.getElementById('transferModalBody');
+      const minIso = slots[0].isoStr;
+      const maxIso = slots[slots.length - 1].isoStr;
+      const defaultTargetWeek = slots[Math.min(3, slots.length - 1)].week;
+
+      body.innerHTML = `
+        <h2>${FGM.L('calSimModalTitle')}</h2>
+        <p style="font-size:0.83rem;color:var(--silver);margin-top:0;">${FGM.L('calSimModalDesc')}</p>
+        <div class="neg-box" style="margin-bottom:10px;">
+          <label style="display:block;font-size:0.8rem;color:var(--gold);margin-bottom:6px;font-weight:800;">${FGM.L('calSimDateLbl', { min: slots[0].dateStr, max: slots[slots.length - 1].dateStr })}</label>
+          <input type="date" id="calSimDateInput" min="${minIso}" max="${maxIso}" value="${slots[Math.min(3, slots.length - 1)].isoStr}" style="width:100%;margin-bottom:10px;" />
+
+          <label style="display:block;font-size:0.8rem;color:var(--gold);margin-bottom:6px;font-weight:800;">${FGM.L('calSimWeekLbl')}</label>
+          <select id="calSimWeekSelect" style="width:100%;">
+            ${slots.map(sl => `<option value="${sl.week}" ${sl.week === defaultTargetWeek ? 'selected' : ''}>${sl.dateStr} (${FGM.L('weekWord')} ${sl.week}) — ${sl.matchDesc}</option>`).join('')}
+          </select>
+
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;color:var(--silver);margin-top:10px;cursor:pointer;">
+            <input type="checkbox" id="chkCalAutoRotate" checked /> ${FGM.L('calSimAutoRotate')}
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button id="btnCancelCalSim">${FGM.L('cancel')}</button>
+          <button id="btnStartCalSim" class="success">${FGM.L('btnStartCalSim')}</button>
+        </div>`;
+      modal.classList.remove('hidden');
+
+      const dateInp = document.getElementById('calSimDateInput');
+      const weekSel = document.getElementById('calSimWeekSelect');
+
+      dateInp.onchange = () => {
+        const picked = dateInp.value;
+        if (!picked) return;
+        const found = slots.find(sl => sl.isoStr >= picked) || slots[slots.length - 1];
+        if (found) weekSel.value = String(found.week);
+      };
+
+      weekSel.onchange = () => {
+        const w = Number(weekSel.value);
+        const found = slots.find(sl => sl.week === w);
+        if (found) dateInp.value = found.isoStr;
+      };
+
+      document.getElementById('btnCancelCalSim').onclick = () => modal.classList.add('hidden');
+      document.getElementById('btnStartCalSim').onclick = () => {
+        const targetW = Number(weekSel.value);
+        const autoRot = document.getElementById('chkCalAutoRotate').checked;
+        modal.classList.add('hidden');
+        const summary = FGM.Career.simulateUntilWeek(targetW, autoRot);
+        this.refreshHeaderAndTopBar();
+        this.renderActiveTab();
+        if (summary) this.openSimSummaryModal(summary);
+      };
+    },
+
+    openSimSummaryModal(sum) {
+      const modal = document.getElementById('transferModal'), body = document.getElementById('transferModalBody');
+      const matchRows = sum.matches.length
+        ? sum.matches.map(m => {
+            const win = m.uG > m.oG, draw = m.uG === m.oG;
+            const col = win ? '#86efac' : (draw ? '#fde047' : '#fca5a5');
+            return `<div class="finance-log-row"><span>${FGM.L('weekWord')} ${m.week}: ${m.isHome ? FGM.L('homeShort') : FGM.L('awayShort')} <strong>${m.oppName}</strong></span><strong style="color:${col};">${m.uG} - ${m.oG} ${m.note ? `(${m.note})` : ''}</strong></div>`;
+          }).join('')
+        : `<span style="color:var(--muted);font-size:0.82rem;">${FGM.L('simNoMatches')}</span>`;
+
+      const listHtml = (arr, emptyTxt, color) => arr.length
+        ? arr.map(x => `<div style="color:${color};font-size:0.82rem;padding:2px 0;">• ${x}</div>`).join('')
+        : `<span style="color:var(--muted);font-size:0.8rem;">${emptyTxt}</span>`;
+
+      body.innerHTML = `
+        <h2>${FGM.L('simSummaryTitle', { w: sum.weeksSimulated })}</h2>
+        ${sum.stoppedReason ? `<div class="neg-box" style="border-color:var(--gold);font-weight:800;">ℹ️ ${sum.stoppedReason}</div>` : ''}
+        <div class="neg-box">
+          <strong style="color:var(--gold);display:block;margin-bottom:6px;">${FGM.L('simMatchesTitle', { n: sum.matches.length })}</strong>
+          <div class="finance-log" style="max-height:140px;">${matchRows}</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+          <div class="neg-box" style="margin:0;">
+            <strong style="color:#fca5a5;display:block;margin-bottom:4px;">${FGM.L('simInjuriesTitle', { n: sum.injuries.length })}</strong>
+            ${listHtml(sum.injuries, FGM.L('simNoInjuries'), '#fca5a5')}
+          </div>
+          <div class="neg-box" style="margin:0;">
+            <strong style="color:#fde047;display:block;margin-bottom:4px;">${FGM.L('simCardsTitle', { n: sum.cards.length })}</strong>
+            ${listHtml(sum.cards, FGM.L('simNoCards'), '#fde047')}
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+          <div class="neg-box" style="margin:0;">
+            <strong style="color:#38bdf8;display:block;margin-bottom:4px;">${FGM.L('simRaisesTitle', { n: sum.raiseRequests.length })}</strong>
+            ${listHtml(sum.raiseRequests, FGM.L('simNoRaises'), '#7dd3fc')}
+          </div>
+          <div class="neg-box" style="margin:0;">
+            <strong style="color:#f87171;display:block;margin-bottom:4px;">${FGM.L('simTransfersTitle', { n: sum.transferRequests.length })}</strong>
+            ${listHtml(sum.transferRequests, FGM.L('simNoTransfers'), '#fca5a5')}
+          </div>
+        </div>
+        ${sum.offersCount > 0 ? `<div class="neg-box" style="border-color:#4ade80;color:#86efac;font-weight:700;">${FGM.L('simOffersBanner', { n: sum.offersCount })}</div>` : ''}
+        <div class="modal-actions"><button id="btnCloseSimSummary" class="primary">${FGM.L('btnClose')}</button></div>`;
+      modal.classList.remove('hidden');
+      document.getElementById('btnCloseSimSummary').onclick = () => {
+        modal.classList.add('hidden');
+        if (FGM.Career.state?.board?.sacked) this.openSackedModal();
+      };
+    },
+
+
 
     switchTab(tabName) {
       this.activeTab = tabName;
@@ -356,6 +468,14 @@ FGM.UI = FGM.UI || {};
 
       const btnOpenTurf = document.getElementById('btnOpenTurfModal');
       if (btnOpenTurf) btnOpenTurf.onclick = () => this.openTurfModal();
+      if (!s.seasonFinished && !inDebt) {
+        const calBtnWrap = document.createElement('div');
+        calBtnWrap.style.marginTop = '8px';
+        calBtnWrap.innerHTML = `<button id="btnOpenCalSim" class="primary" style="width:100%;background:linear-gradient(180deg,#1e293b,#0f172a);border-color:var(--gold);color:var(--gold);">${FGM.L('btnOpenCalSim')}</button>`;
+        box.appendChild(calBtnWrap);
+        document.getElementById('btnOpenCalSim').onclick = () => this.openCalendarSimModal();
+      }
+
 
       const activeLid = FGM.Career.getClubActiveLeagueId(club);
       const tbl = s.leagueTables[activeLid] || [], rankIdx = tbl.findIndex(r => r.clubId === club.id);

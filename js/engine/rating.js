@@ -412,6 +412,7 @@ window.FGM = window.FGM || {};
       const sellerClub = st && player.clubId ? st.clubs[player.clubId] : null;
       const isDomestic = !!(sellerClub && sellerClub.countryId === club.countryId);
       const pPrestige = this.getPlayerPrestige(player, isDomestic);
+      const age = Number(player.age) || 25;
 
       let flatReject = false;
       if (mode === 'FREE' || mode === 'BOSMAN') {
@@ -421,10 +422,40 @@ window.FGM = window.FGM || {};
           reasons.push(FGM.L('reasonRepTooLow'));
         }
       } else if (mode === 'RENEW') {
-        const gap = pPrestige - effRep;
-        if (gap > 11) {
-          chance -= (gap - 11) * 3.5;
-          reasons.push(FGM.L('reasonWantsBiggerClub'));
+        // Kadro ortalamasına göre oyuncunun takımın çok üstünde olup olmadığını ölç (Alt lig itibar sapmasını önler)
+        const squad = st ? this.getClubPlayers(club, st.players) : [];
+        const avgSquadOvr = squad.length
+          ? squad.reduce((s, p) => s + (p.ovr || 50), 0) / squad.length
+          : (player.ovr || 50);
+        const squadGap = (player.ovr || 50) - avgSquadOvr;
+        const clubRep = club.reputation || 50;
+
+        // 31+ yaş oyuncular büyük kulüp macerası aramaz, iyi maaşla kalmaya odaklanır
+        if (age >= 33) {
+          chance += 14;
+        } else if (age >= 30) {
+          chance += 8;
+        }
+
+        // Sadece 30 yaş altı ve takım ortalamasının belirgin şekilde üstündeki oyuncular "daha büyük kulüp" ister
+        if (age <= 28) {
+          const isOverqualified = clubRep < 62
+            ? (player.ovr >= 66 && squadGap > 9)
+            : ((pPrestige - effRep) > 12 && squadGap > 6);
+          if (isOverqualified) {
+            const excess = clubRep < 62 ? (squadGap - 9) : Math.min(10, (pPrestige - effRep) - 12);
+            chance -= excess * 3.2;
+            reasons.push(FGM.L('reasonWantsBiggerClub'));
+          }
+        } else if (age <= 30) {
+          const isOverqualified = clubRep < 62
+            ? (player.ovr >= 70 && squadGap > 13)
+            : ((pPrestige - effRep) > 16 && squadGap > 10);
+          if (isOverqualified) {
+            const excess = clubRep < 62 ? (squadGap - 13) : Math.min(8, (pPrestige - effRep) - 16);
+            chance -= excess * 2.5;
+            reasons.push(FGM.L('reasonWantsBiggerClub'));
+          }
         }
       }
 
@@ -432,7 +463,7 @@ window.FGM = window.FGM || {};
         targetTotalYears < pref.minYears ? pref.minYears : (targetTotalYears > pref.maxYears ? pref.maxYears : targetTotalYears),
         1, 5
       );
-      const counterWage = +Math.max(expectedWage * 1.08, offeredWage * 1.12).toFixed(2);
+      const counterWage = +Math.max(expectedWage * 1.08, offeredWage * 1.12).toFixed(3);
 
       return { chance: Math.round(clamp(chance, 0, 100)), flatReject, reasons, counterYears, counterWage, counterBonus, expectedRole };
     },

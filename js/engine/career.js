@@ -1049,14 +1049,60 @@ function compactStateForSave(st) {
 
     simSingleMatch(idA, idB, knockout = false) {
       const s = this.state, cA = s.clubs[idA], cB = s.clubs[idB];
-      const rA = FGM.Rating.calcClubRating(cA, s.players) + 1.8, rB = FGM.Rating.calcClubRating(cB, s.players);
-      const diff = (rA - rB) / 5.5;
-      const sample = lam => { let g = 0, p = Math.exp(-lam), sum = p, u = Math.random(); while (u > sum && g < 7) { g++; p *= lam / g; sum += p; } return g; };
-      let sA = sample(clamp(1.25 + diff * 0.56, 0.22, 3.6)), sB = sample(clamp(1.15 - diff * 0.52, 0.20, 3.5));
+      const getUnitRatings = (club) => {
+        if (!club.lineup || club.lineup.length !== 11) FGM.Rating.autoPickXI(club, s.players);
+        const slots = FGM.Rating.FORMATION_442;
+        let gk = 55, defSum = 0, defN = 0, attSum = 0, attN = 0, fitSum = 0, fitN = 0;
+        (club.lineup || []).forEach((pid, idx) => {
+          const p = s.players[pid];
+          if (!p) return;
+          const slot = slots[idx];
+          let eff = FGM.Rating.getEffectiveOvr(p, slot);
+          if (!FGM.Rating.isPlayerAvailable(p)) eff = Math.max(30, eff - 22);
+          fitSum += (p.fitness !== undefined ? p.fitness : 100);
+          fitN++;
+          if (slot === 'KL') gk = eff;
+          else if (slot === 'DEF') { defSum += eff; defN++; }
+          else { attSum += eff; attN++; }
+        });
+        const defAvg = defN ? defSum / defN : 55;
+        const attAvg = attN ? attSum / attN : 55;
+        const fitAvg = fitN ? fitSum / fitN : 100;
+        const overall = FGM.Rating.calcClubRating(club, s.players);
+        // Hücum gücü (OS+FV ağırlıklı), Savunma gücü (DEF + Kaleci ağırlıklı)
+        const attack = overall * 0.45 + attAvg * 0.55;
+        const defense = overall * 0.40 + defAvg * 0.40 + gk * 0.20;
+        const fitPenalty = fitAvg < 72 ? ((72 - fitAvg) * 0.12) : 0;
+        return { attack: attack - fitPenalty, defense: defense - fitPenalty };
+      };
+
+      const uA = getUnitRatings(cA);
+      const uB = getUnitRatings(cB);
+
+      // Ev sahibi avantajı (+1.8 hücum, +1.2 savunma)
+      const diffA = ((uA.attack + 1.8) - (uB.defense)) / 8.5;
+      const diffB = ((uB.attack) - (uA.defense + 1.2)) / 8.5;
+
+      // Üstel gol beklentisi: Dengeli maçlarda ~1.35 vs 1.15, büyük farklarda ~2.9 vs 0.45
+      const lamA = clamp(1.32 * Math.exp(diffA * 0.52), 0.32, 3.8);
+      const lamB = clamp(1.14 * Math.exp(diffB * 0.52), 0.28, 3.5);
+
+      const sample = lam => {
+        let g = 0, p = Math.exp(-lam), sum = p, u = Math.random();
+        while (u > sum && g < 8) { g++; p *= lam / g; sum += p; }
+        return g;
+      };
+
+      let sA = sample(lamA), sB = sample(lamB);
       if (!knockout) return { sA, sB, winnerId: sA > sB ? idA : (sB > sA ? idB : null), note: '' };
       if (sA !== sB) return { sA, sB, winnerId: sA > sB ? idA : idB, note: '' };
-      const pA = clamp(0.5 + (rA - rB) * 0.022, 0.20, 0.80);
-      if (Math.random() < 0.52) { if (Math.random() < pA) sA++; else sB++; return { sA, sB, winnerId: sA > sB ? idA : idB, note: 'GG' }; }
+
+      // Uzatma (30 dk): Gol olma ihtimali iki takımın toplam hücum gücüne bağlı (~%58)
+      const pA = clamp(0.5 + (lamA - lamB) * 0.14, 0.22, 0.78);
+      if (Math.random() < 0.58) {
+        if (Math.random() < pA) sA++; else sB++;
+        return { sA, sB, winnerId: sA > sB ? idA : idB, note: 'GG' };
+      }
       return { sA, sB, winnerId: Math.random() < pA ? idA : idB, note: 'PEN' };
     },
 
@@ -1748,6 +1794,126 @@ function compactStateForSave(st) {
       this.completeWeek(um, uG, oG, res.winnerId, res.note, { userScorers, oppScorers }, prep.preSimMap);
       return { userMatch: um, uG, oG, winnerId: res.winnerId, note: res.note };
     },
+	
+    getCalendarFutureSlots() {
+      const s = this.state;
+      if (!s || !s.calendar) return [];
+      const list = [];
+      for (let w = s.week; w <= s.calendar.length; w++) {
+        const slot = s.calendar[w - 1];
+        if (!slot) continue;
+        const d = new Date(2000 + s.season, 6, 1 + (slot.dayOffset || (w - 1) * 7));
+        const dateStr = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+        const isoStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+        let matchDesc = slot.type === 'PRESEASON'
+          ? FGM.L('calSlotPreseason')
+          : (slot.type === 'WINTER_BREAK' ? FGM.L('calSlotWinter') : FGM.L('calSlotBye'));
+
+        const savedWeek = s.week;
+        s.week = w;
+        const um = this.getUserNextMatch();
+        s.week = savedWeek;
+        if (um) {
+          const opp = s.clubs[um.oppId];
+          const compTag = um.comp === 'LEAGUE' ? FGM.L('calCompLeague') : (um.comp === 'CUP' ? FGM.L('calCompCup') : um.comp);
+          matchDesc = `[${compTag}] ${um.isHome ? 'vs' : '@'} ${opp ? opp.name : um.oppId}`;
+        }
+        list.push({ week: w, dateStr, isoStr, type: slot.type, matchDesc });
+      }
+      return list;
+    },
+
+    simulateUntilWeek(targetWeek, autoRotate = true) {
+      const s = this.state;
+      if (!s || s.seasonFinished) return null;
+      const maxW = Math.min(s.calendar.length, Math.max(s.week, Number(targetWeek) || s.week));
+
+      const summary = {
+        weeksSimulated: 0,
+        matches: [],
+        injuries: [],
+        cards: [],
+        raiseRequests: [],
+        transferRequests: [],
+        offersCount: 0,
+        stoppedReason: ''
+      };
+
+      const seenRaise = new Set();
+      const seenTransfer = new Set();
+
+      while (s.week <= maxW && !s.seasonFinished) {
+        if (s.board && s.board.sacked) {
+          summary.stoppedReason = FGM.L('calStopSacked');
+          break;
+        }
+
+        this.quickFixLineup();
+        if (autoRotate) this.rotateTiredLineup(72);
+
+        const uc = this.getUserClub();
+        const prevInj = {}, prevYel = {}, prevRed = {}, prevRaise = {}, prevTr = {};
+        (uc.roster || []).forEach(pid => {
+          const p = s.players[pid];
+          if (!p) return;
+          prevInj[pid] = p.injuredWeeks || 0;
+          prevYel[pid] = p.seasonYellows || 0;
+          prevRed[pid] = p.seasonReds || 0;
+          prevRaise[pid] = !!p.wantsRaise;
+          prevTr[pid] = !!p.wantsTransfer;
+        });
+
+        const simWeekNum = s.week;
+        const res = this.quickSimWeek();
+        summary.weeksSimulated++;
+
+        if (res && res.userMatch) {
+          const opp = s.clubs[res.userMatch.oppId];
+          summary.matches.push({
+            week: simWeekNum,
+            oppName: opp ? opp.name : res.userMatch.oppId,
+            isHome: res.userMatch.isHome,
+            uG: res.uG,
+            oG: res.oG,
+            note: res.note || ''
+          });
+        }
+
+        (uc.roster || []).forEach(pid => {
+          const p = s.players[pid];
+          if (!p) return;
+          if ((p.injuredWeeks || 0) > (prevInj[pid] || 0)) {
+            summary.injuries.push(`${p.name} (${p.injuredWeeks} ${FGM.L('wkShort')})`);
+          }
+          if ((p.seasonReds || 0) > (prevRed[pid] || 0)) {
+            summary.cards.push(FGM.L('simCardRed', { name: p.name }));
+          } else if ((p.seasonYellows || 0) > (prevYel[pid] || 0)) {
+            summary.cards.push((p.banMatches || 0) > 0
+              ? FGM.L('simCardYellowBan', { name: p.name })
+              : FGM.L('simCardYellow', { name: p.name }));
+          }
+          if (p.wantsRaise && !prevRaise[pid] && !seenRaise.has(pid)) {
+            seenRaise.add(pid);
+            summary.raiseRequests.push(`${p.name} (OVR ${p.ovr})`);
+          }
+          if (p.wantsTransfer && !prevTr[pid] && !seenTransfer.has(pid)) {
+            seenTransfer.add(pid);
+            const why = p.unsettledRoleWeeks >= 8 ? FGM.L('simWhyUnhappyRole') : FGM.L('simWhyRaiseFailed');
+            summary.transferRequests.push(`${p.name} (${why})`);
+          }
+        });
+      }
+
+      summary.offersCount = (s.incomingOffers || []).length;
+      if (s.seasonFinished && !summary.stoppedReason) {
+        summary.stoppedReason = FGM.L('calStopSeasonDone');
+      }
+      this.save();
+      return summary;
+    },
+
+
 
     finalizeSeasonAndAdvance() {
       const s = this.state;
@@ -1785,7 +1951,7 @@ function compactStateForSave(st) {
         }
 
         const rankMult = FGM.EuroCups.getCountryEconMult(l.countryId, s);
-        const tierMult = l.tier === 1 ? 1.0 : (l.tier === 2 ? 0.30 : (l.tier === 3 ? 0.14 : 0.07));
+        const tierMult = l.tier === 1 ? 1.0 : (l.tier === 2 ? 0.22 : (l.tier === 3 ? 0.07 : 0.025));
         const countryRank = FGM.EuroCups.getCountryRank(l.countryId, s);
         const q = l.tier === 1 ? FGM.EuroCups.getCountryQuota(countryRank) : { clDirect: 0, clQ3: 0, clQ2: 0, uefaR1: 0, uefaQ: 0 };
         const clSpots = q.clDirect + q.clQ3 + q.clQ2, euroSpots = clSpots + q.uefaR1 + q.uefaQ;
@@ -1794,10 +1960,11 @@ function compactStateForSave(st) {
           clubRankRatio[row.clubId] = l.isPromoLeague ? (idx / Math.max(2, tbl.length * 2)) : (idx / Math.max(1, tbl.length - 1));
           const club = s.clubs[row.clubId];
           const posFactor = Math.max(0.20, 1.80 * Math.pow(1 - idx / Math.max(1, tbl.length - 1), 1.8));
-          let prize = +(3.5 * rankMult * tierMult * posFactor).toFixed(2), euroBonus = 0;
+          let prize = +(3.5 * rankMult * tierMult * posFactor).toFixed(3), euroBonus = 0;
 
           if (idx === 0) {
-            prize = +(prize + (l.tier === 1 ? 2.0 : 0.7) * rankMult).toFixed(2);
+            const champExtra = l.tier === 1 ? 2.0 : (l.tier === 2 ? 0.45 : (l.tier === 3 ? 0.15 : 0.05));
+            prize = +(prize + champExtra * rankMult).toFixed(3);
             club.reputation = clamp((club.reputation || 65) + (l.tier === 1 && countryRank <= 5 ? 3 : 2), 40, 97);
             (club.roster || []).forEach(pid => { if (s.players[pid]) s.players[pid].trophyBoost = clamp((s.players[pid].trophyBoost || 0) + 0.08, 0, 0.35); });
           } else if (l.tier === 1 && idx <= 2 && (club.reputation || 65) < (l.reputation || 75)) {
@@ -1807,7 +1974,7 @@ function compactStateForSave(st) {
             if (idx < clSpots) euroBonus = +(1.5 * rankMult).toFixed(2);
             else if (idx < euroSpots) euroBonus = +(0.7 * rankMult).toFixed(2);
           }
-          club.budget = +(club.budget + prize + euroBonus).toFixed(2);
+          club.budget = +(club.budget + prize + euroBonus).toFixed(3);
           if (club.id === s.userClubId) {
             userFinalRank = idx + 1;
             s.financeLog.unshift({ week: s.week, season: s.season, text: FGM.L('finLeaguePrize', { rank: idx + 1 }), amount: +prize });
@@ -1949,7 +2116,7 @@ function compactStateForSave(st) {
             cl.leagueId = targetLid;
             const r = cl.reputation || 60, boost = r < 65 ? 4 : (r < 72 ? 3 : 2);
             cl.reputation = clamp(r + boost, 40, 97);
-            const tierPromoMult = upTierNum === 1 ? 1.6 : (upTierNum === 2 ? 0.65 : 0.30);
+            const tierPromoMult = upTierNum === 1 ? 1.6 : (upTierNum === 2 ? 0.65 : (upTierNum === 3 ? 0.25 : 0.12))
             const promoBonus = +(tierPromoMult * FGM.EuroCups.getCountryEconMult(cl.countryId, s)).toFixed(2);
             cl.budget = +(cl.budget + promoBonus).toFixed(2);
             if (cl.id === s.userClubId) s.financeLog.unshift({ week: s.week, season: s.season, text: FGM.L('finPromoBonus'), amount: +promoBonus });
