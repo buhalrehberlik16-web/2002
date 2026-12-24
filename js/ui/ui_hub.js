@@ -489,6 +489,7 @@ FGM.UI = FGM.UI || {};
         <div class="stat-box"><div class="val">${fmtMoney(wageBill)}</div><div class="lbl">${FGM.L('stWageBill')}</div></div>`;
 
       document.getElementById('miniStandingsBox').innerHTML = this.buildStandingsTableHtml(activeLid, true);
+	  this.bindClubInspectLinks(document.getElementById('miniStandingsBox'));
       const sched = s.leagueSchedules[activeLid] || [];
       let playedInSched = 0;
       for (let i = 0; i < sched.length; i++) {
@@ -658,12 +659,125 @@ FGM.UI = FGM.UI || {};
         relN = lowerLeagues.length ? (league.relegationCount !== undefined ? league.relegationCount : 3) : 0;
       }
 
-      const rows = (compact ? tbl.slice(0, 10) : tbl).map((r, i) => {
+        const rows = (compact ? tbl.slice(0, 10) : tbl).map((r, i) => {
         const c = s.clubs[r.clubId];
+        const isUser = r.clubId === s.userClubId;
         const zCls = i < topBlue ? 'zone-cl' : (i < topBlue + uefaN ? 'zone-uefa' : (relN > 0 && i >= tbl.length - relN ? 'zone-rel' : ''));
-        return `<tr class="${zCls} ${r.clubId === s.userClubId ? 'player-row' : ''}"><td><span style="display:inline-flex;align-items:center;gap:5px;">${i + 1}. ${FGM.SVG.crest(c, 'sm')} ${c.name}</span></td><td>${r.o}</td><td>${r.g}</td><td>${r.b}</td><td>${r.m}</td><td>${r.gf - r.ga}</td><td><strong>${r.pts}</strong></td></tr>`;
+        const clickAttr = !isUser ? `data-inspect-club="${r.clubId}" style="cursor:pointer;"` : '';
+        const nameStyle =  '';
+        return `<tr class="${zCls} ${isUser ? 'player-row' : ''}" ${clickAttr}><td><span style="display:inline-flex;align-items:center;gap:5px;">${i + 1}. ${FGM.SVG.crest(c, 'sm')} <span style="${nameStyle}">${c.name}</span></span></td><td>${r.o}</td><td>${r.g}</td><td>${r.b}</td><td>${r.m}</td><td>${r.gf - r.ga}</td><td><strong>${r.pts}</strong></td></tr>`;
       }).join('');
+
       return `<table><thead><tr><th>${FGM.L('tblTeam')}</th><th>${FGM.L('tblP')}</th><th>${FGM.L('tblW')}</th><th>${FGM.L('tblD')}</th><th>${FGM.L('tblL')}</th><th>${FGM.L('tblGD')}</th><th>${FGM.L('tblPts')}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    },
+	
+	    bindClubInspectLinks(rootEl) {
+      if (!rootEl) return;
+      rootEl.querySelectorAll('[data-inspect-club]').forEach(el => {
+        el.onclick = () => this.openClubSquadModal(el.dataset.inspectClub);
+      });
+    },
+
+    openClubSquadModal(clubId) {
+      const s = FGM.Career.state;
+      const club = s?.clubs?.[clubId];
+      if (!club) return;
+
+      const modal = document.getElementById('transferModal');
+      const body = document.getElementById('transferModalBody');
+
+      const activeLid = FGM.Career.getClubActiveLeagueId(club);
+      const league = FGM.Career.getLeagueMeta(activeLid) || FGM.Registry.getLeague(club.leagueId);
+      const ovr = FGM.Rating.calcClubRating(club, s.players);
+      const wageBill = FGM.Rating.calcClubWageBill(club, s.players);
+      const xiSet = new Set(club.lineup || []);
+
+      const squad = FGM.Rating.getClubPlayers(club, s.players)
+        .slice()
+        .sort((a, b) => ((xiSet.has(b.id) ? 1 : 0) - (xiSet.has(a.id) ? 1 : 0)) || b.ovr - a.ovr);
+
+      const rowsHtml = squad.map(p => {
+        const inXI = xiSet.has(p.id);
+        const val = FGM.Rating.calcMarketValue(p);
+        const roleLbl = FGM.Rating.getRoleLabel(p.status, true);
+        const yrs = p.contractYears || 1;
+        const nationName = (FGM.Career.getNationName && FGM.Career.getNationName(p.nat)) || '';
+        const conTxt = p.loanFromClubId
+          ? `<span class="status-badge status-bosman">🤝 ${FGM.L('loanTag')}</span>`
+          : (p.retiringEndOfSeason ? FGM.L('retiringShort') : `${yrs}${FGM.L('yrShort')}`);
+
+        return `<tr>
+          <td style="text-align:left;">
+            <strong data-pcard="${p.id}">${p.name}</strong>
+            ${inXI ? ' <span class="status-badge status-regen" style="font-size:0.62rem;">XI</span>' : ''}
+            ${nationName ? `<br><small style="color:var(--muted);font-size:0.68rem;">${nationName}</small>` : ''}
+          </td>
+          <td>${p.pos}</td>
+          <td>${p.age}</td>
+          <td><strong style="color:var(--gold);">${p.ovr}</strong></td>
+          <td><span class="status-badge tier-starter">${roleLbl}</span></td>
+          <td>${conTxt}</td>
+          <td style="color:var(--gold);"><strong>${fmtMoney(val)}</strong></td>
+          <td>${fmtWage(p.wage)}</td>
+        </tr>`;
+      }).join('');
+
+      body.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            ${FGM.SVG.crest(club, 'lg')}
+            <div>
+              <h2 style="margin:0;">${club.name}</h2>
+              <div style="font-size:0.8rem;color:var(--silver);margin-top:2px;">
+                ${FGM.SVG.flag(club.countryId)} ${league ? FGM.T(league.name) : ''} • ${FGM.L('clubInspectStadium')}: <strong>${club.stadium || '-'}</strong>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <div class="ctb-pill"><span>OVR</span><strong>${ovr}</strong></div>
+            <div class="ctb-pill"><span>${FGM.L('repLbl')}</span><strong>${club.reputation}</strong></div>
+            <div class="ctb-pill"><span>${FGM.L('budgetLbl')}</span><strong>${fmtMoney(club.budget)}</strong></div>
+            <div class="ctb-pill"><span>${FGM.L('stWageBill')}</span><strong>${fmtMoney(wageBill)}</strong></div>
+          </div>
+        </div>
+
+        <p style="font-size:0.78rem;color:#7dd3fc;margin:0 0 8px 0;">ℹ️ ${FGM.L('clubInspectClickPlayerHint')}</p>
+
+        <div style="max-height:54vh;overflow-y:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align:left;">${FGM.L('tblPlayer')}</th>
+                <th>${FGM.L('tblPos')}</th>
+                <th>${FGM.L('tblAge')}</th>
+                <th>${FGM.L('tblOvr')}</th>
+                <th>${FGM.L('colSquadRole')}</th>
+                <th>${FGM.L('colContract')}</th>
+                <th>${FGM.L('tblVal')}</th>
+                <th>${FGM.L('tblWage')}</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btnCloseClubInspect" class="primary">${FGM.L('btnClose')}</button>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+
+      body.querySelectorAll('[data-pcard]').forEach(el => {
+        el.onclick = e => {
+          e.stopPropagation();
+          if (FGM.UI.Squad && FGM.UI.Squad.openPlayerCardModal) {
+            FGM.UI.Squad.openPlayerCardModal(el.dataset.pcard);
+          }
+        };
+      });
+
+      document.getElementById('btnCloseClubInspect').onclick = () => modal.classList.add('hidden');
     },
 
     renderFinances() {
@@ -752,7 +866,7 @@ FGM.UI = FGM.UI || {};
           ${rows.map((p, i) => {
             const cl = s.clubs[p.clubId];
             const limCell = showLim ? `<td>${p.banMatches > 0 ? `<span class="status-badge status-ban">${FGM.L('bannedTag')}</span>` : `${p.leagueYellowAccum || 0}/4`}</td>` : '';
-            return `<tr class="${p.clubId === s.userClubId ? 'player-row' : ''}"><td>${i + 1}</td><td><strong>${p.name}</strong> <small style="color:var(--muted);">(${p.pos})</small></td><td>${cl ? `${FGM.SVG.crest(cl, 'sm')} ${cl.short}` : '-'}</td><td>${p.compStats[compKey].apps || 0}</td><td><strong style="color:${cObj.col};">${p.compStats[compKey][cObj.k]}</strong></td>${limCell}</tr>`;
+            return `<tr class="${p.clubId === s.userClubId ? 'player-row' : ''}"><td>${i + 1}</td><td><strong data-pcard="${p.id}">${p.name}</strong> <small style="color:var(--muted);">(${p.pos})</small></td><td>${cl ? `${FGM.SVG.crest(cl, 'sm')} ${cl.short}` : '-'}</td><td>${p.compStats[compKey].apps || 0}</td><td><strong style="color:${cObj.col};">${p.compStats[compKey][cObj.k]}</strong></td>${limCell}</tr>`;
           }).join('')}
         </tbody></table>`;
       };
@@ -768,7 +882,16 @@ FGM.UI = FGM.UI || {};
       document.querySelectorAll('#compStatsCatTabs .tab-btn').forEach(b => {
         b.onclick = () => { this.compStatCat = b.dataset.cscat; rerenderFn(); };
       });
+      document.querySelectorAll('[data-pcard]').forEach(el => {
+        el.onclick = e => {
+          e.stopPropagation();
+          if (FGM.UI.Squad && FGM.UI.Squad.openPlayerCardModal) {
+            FGM.UI.Squad.openPlayerCardModal(el.dataset.pcard);
+          }
+        };
+      });
     },
+
 
     renderCupTab() {
       const s = FGM.Career.state, sel = document.getElementById('viewCupCountrySelect');
@@ -854,7 +977,9 @@ FGM.UI = FGM.UI || {};
       const box = document.getElementById('leagueViewContent');
       if (this.leagueTab === 'table') {
         box.innerHTML = this.buildStandingsTableHtml(lid, false);
-      } else if (this.leagueTab === 'stats') {
+        this.bindClubInspectLinks(box);
+	  }
+		else if (this.leagueTab === 'stats') {
         const lg = FGM.Career.getLeagueMeta(lid);
         box.innerHTML = this.renderCompStatsHtml('LEAGUE', lg ? FGM.T(lg.name) : FGM.L('leagueLabel'), { leagueId: lid });
         this.bindCompStatsCat(() => this.renderLeaguesTab());

@@ -286,7 +286,7 @@ FGM.UI = FGM.UI || {};
             actionHtml = `<span style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:center;">${actionHtml} ${watchBtn}</span>`;
           }
 
-          return `<tr class="${isMyBosman ? 'player-row' : ''}"><td><strong data-pcard="${p.id}" style="cursor:pointer;border-bottom:1px dotted rgba(248,250,252,0.5);">${p.name}</strong></td><td>${club ? `${FGM.SVG.crest(club, 'sm')} ${club.short} <small style="color:var(--muted);">(${club.reputation})</small>` : FGM.L('freeWord')}</td><td>${p.pos}</td><td>${p.age}</td><td><strong style="color:var(--gold);">${p.ovr}</strong></td><td><span class="tier-tag tier-${tier}">${tierLbl}</span></td><td>${contractStr}</td><td>${fmtWage(expWage)}</td><td>${fmtMoney(val)}</td><td>${actionHtml}</td></tr>`;
+          return `<tr class="${isMyBosman ? 'player-row' : ''}"><td><strong data-pcard="${p.id}">${p.name}</strong></td><td>${club ? `${FGM.SVG.crest(club, 'sm')} ${club.short} <small style="color:var(--muted);">(${club.reputation})</small>` : FGM.L('freeWord')}</td><td>${p.pos}</td><td>${p.age}</td><td><strong style="color:var(--gold);">${p.ovr}</strong></td><td><span class="tier-tag tier-${tier}">${tierLbl}</span></td><td>${contractStr}</td><td>${fmtWage(expWage)}</td><td>${fmtMoney(val)}</td><td>${actionHtml}</td></tr>`;
         }).join('');
 
         box.innerHTML = incomingHtml + `<table><thead><tr>

@@ -780,7 +780,9 @@
     pCardSeasonStatsTitle: '📊 Sezon İstatistikleri',
     pCardCompCol: 'Turnuva',
     pCardNationalityLbl: 'Uyruk',
-
+	clubInspectTitle: '🏟️ Kulüp Kadrosu & Bilgileri',
+    clubInspectStadium: 'Stadyum',
+    clubInspectClickPlayerHint: 'Detayları görmek veya teklif yapmak için oyuncunun adına tıklayın.',
 
   });
 })(window.FGM);

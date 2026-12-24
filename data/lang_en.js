@@ -781,7 +781,9 @@
     pCardSeasonStatsTitle: '📊 Season Statistics',
     pCardCompCol: 'Competition',
     pCardNationalityLbl: 'Nationality',
-
+	clubInspectTitle: '🏟️ Club Squad & Overview',
+    clubInspectStadium: 'Stadium',
+    clubInspectClickPlayerHint: 'Click on a player name to view profile or make an offer.',
 
   });
 })(window.FGM);

@@ -39,6 +39,36 @@ header {
   flex-wrap: wrap;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.55);
 }
+/* Tıklanabilir Oyuncu ve Kulüp İsimleri (Modern FM Tarzı Hover) */
+[data-pcard],
+[data-inspect-club] {
+  cursor: pointer;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+[data-pcard]:hover {
+  color: var(--gold, #f5c518) !important;
+}
+
+[data-pcard]:hover::after {
+  content: ' ›';
+  opacity: 0.85;
+  font-weight: 900;
+}
+
+tr[data-inspect-club]:hover td {
+  background: rgba(56, 189, 248, 0.10) !important;
+}
+
+tr[data-inspect-club]:hover td:first-child span:last-child {
+  color: #7dd3fc !important;
+}
+
+tr[data-inspect-club]:hover td:first-child span:last-child::after {
+  content: '';
+  opacity: 0.85;
+  font-weight: 900;
+}
 
 .brand { display: flex; align-items: center; gap: 12px; font-weight: 900; letter-spacing: 0.7px; text-transform: uppercase; font-size: 0.98rem; }
 .brand-emblem {
