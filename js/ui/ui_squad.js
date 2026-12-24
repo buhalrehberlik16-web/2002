@@ -79,7 +79,7 @@ FGM.UI = FGM.UI || {};
         </div>`;
       }).join('')}</div>`).join('');
 
-      pitchEl.querySelectorAll('.xi-slot').forEach(el => { el.onclick = () => this.onPitchSlotClick(Number(el.dataset.slot)); });
+      pitchEl.querySelectorAll('.xi-slot').forEach(el => { el.onclick = () => this.onPitchSlotClick(Number(el.dataset.slot)); el.ondblclick = e => { e.stopPropagation(); const pid = club.lineup[Number(el.dataset.slot)]; if (pid) this.openPlayerCardModal(pid); }; });
 
       const sorted = squadList.sort((a, b) => ((xiSet.has(a.id) ? 0 : 1) - (xiSet.has(b.id) ? 0 : 1)) || b.ovr - a.ovr);
 
@@ -158,7 +158,14 @@ FGM.UI = FGM.UI || {};
           FGM.Career.save(); FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
         };
       });
-      document.querySelectorAll('#squadTableWrap tbody tr').forEach(tr => { tr.onclick = () => this.onSquadRowClick(tr.dataset.pid); });
+      // Mevcut satır sonundaki document.querySelectorAll('#squadTableWrap tbody tr') kısmını bununla değiştirin:
+      document.querySelectorAll('#squadTableWrap tbody tr').forEach(tr => {
+        tr.onclick = () => this.onSquadRowClick(tr.dataset.pid);
+        tr.ondblclick = e => {
+          e.stopPropagation();
+          this.openPlayerCardModal(tr.dataset.pid);
+        };
+      });
     },
 
     onPitchSlotClick(slotIdx) {
@@ -185,6 +192,216 @@ FGM.UI = FGM.UI || {};
       else club.lineup[slotIdx] = pid;
       this.selectedSlotIdx = null; this.selectedBenchPid = null;
       FGM.Career.save(); FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
-    }
+    },
+	        openPlayerCardModal(pid) {
+      const s = FGM.Career.state;
+      const p = s?.players?.[pid];
+      if (!p) return;
+
+      const userClub = FGM.Career.getUserClub();
+      const isOwnPlayer = !!(userClub && p.clubId === userClub.id);
+      const club = p.clubId ? s.clubs[p.clubId] : null;
+      const modal = document.getElementById('transferModal');
+      const body = document.getElementById('transferModalBody');
+
+      const nationName = (FGM.Career.getNationName && FGM.Career.getNationName(p.nat)) || '-';
+      const val = FGM.Rating.calcMarketValue(p);
+      const roleLbl = FGM.Rating.getRoleLabel(p.status, false);
+      const fit = Math.round(p.fitness !== undefined ? p.fitness : 100);
+      const fitCol = fit >= 75 ? '#86efac' : (fit >= 55 ? '#fde047' : '#fca5a5');
+
+      const posParts = FGM.Rating.parsePosParts(p.pos);
+      const posDesc = posParts.secondary
+        ? `${posParts.primary} (${FGM.L('pCardSecondaryPos')}: ${posParts.secondary})`
+        : posParts.primary;
+
+      const compDefs = [
+        { key: 'ALL', label: FGM.L('compAll') },
+        { key: 'LEAGUE', label: FGM.L('compLeagueOnly') },
+        { key: 'CUP', label: FGM.L('compDomesticCup') },
+        { key: 'CL', label: FGM.L('eCL') },
+        { key: 'UEFA', label: FGM.L('eUEFA') }
+      ];
+
+      const statsRows = compDefs.map(cd => {
+        const st = cd.key === 'ALL'
+          ? {
+              apps: p.seasonApps || 0,
+              g: p.seasonGoals || 0,
+              a: p.seasonAssists || 0,
+              cs: p.seasonCleanSheets || 0,
+              yc: p.seasonYellows || 0,
+              rc: p.seasonReds || 0
+            }
+          : ((p.compStats && p.compStats[cd.key]) || { apps: 0, g: 0, a: 0, cs: 0, yc: 0, rc: 0 });
+
+        const isTotal = cd.key === 'ALL';
+        return `<tr style="${isTotal ? 'background:rgba(245,197,24,0.12);font-weight:800;' : ''}">
+          <td style="text-align:left;">${cd.label}</td>
+          <td>${st.apps || 0}</td>
+          <td style="color:var(--gold);">${st.g || 0}</td>
+          <td style="color:#7dd3fc;">${st.a || 0}</td>
+          <td style="color:#86efac;">${posParts.primary === 'KL' ? (st.cs || 0) : '-'}</td>
+          <td style="color:#fde047;">${st.yc || 0}</td>
+          <td style="color:#fca5a5;">${st.rc || 0}</td>
+        </tr>`;
+      }).join('');
+
+      let statusLine = `<span style="color:#86efac;">✅ ${FGM.L('healthyBadge')}</span>`;
+      if ((p.injuredWeeks || 0) > 0) {
+        const injName = p.injuryType ? FGM.L(p.injuryType) : FGM.L('injuredTag');
+        statusLine = `<span style="color:#fca5a5;">🏥 ${injName} (${p.injuredWeeks}${FGM.L('wkShort')})</span>`;
+      } else if ((p.banMatches || 0) > 0) {
+        statusLine = `<span style="color:#fde047;">🟥 ${FGM.L('pCardBannedTag')} (${p.banMatches}${FGM.L('matchShort')})</span>`;
+      }
+
+      const contractTxt = p.loanFromClubId
+        ? `${FGM.L('loanTag')} (${s.clubs[p.loanFromClubId]?.short || 'EXT'})`
+        : (p.retiringEndOfSeason ? FGM.L('retiringBadge') : `${p.contractYears || 1} ${FGM.L('yearsWord')}`);
+
+      // Kendi oyuncumuz için isim düzenleme kutusu
+      const ownEditHtml = isOwnPlayer ? `
+        <div class="neg-box" style="margin-bottom:10px;">
+          <label style="display:block;font-size:0.76rem;color:var(--gold);font-weight:800;margin-bottom:4px;">${FGM.L('pCardEditNameLbl')}</label>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="inpEditPlayerName" value="${p.name.replace(/"/g, '&quot;')}" maxlength="36" style="flex:1;" />
+            <button id="btnSavePlayerName" class="success sm-btn">${FGM.L('pCardSaveBtn')}</button>
+          </div>
+        </div>` : '';
+
+      // Rakip / Serbest oyuncu için hızlı transfer & izleme aksiyonları
+      let marketActionsHtml = '';
+      if (!isOwnPlayer && FGM.Transfer && FGM.UI.Transfer) {
+        const watched = FGM.Transfer.isWatched(p.id, s);
+        const open = FGM.Transfer.isWindowOpen(s);
+        const locked = FGM.Transfer.isNegotiationLocked(p, s);
+        const bosman = FGM.Transfer.isBosmanEligible(p, s);
+        const isMyBosman = userClub && p.preContractClubId === userClub.id;
+        const lockedMin = club && club.roster.length <= FGM.Transfer.MIN_SQUAD;
+
+        let dealBtnHtml = '';
+        if (!p.retiringEndOfSeason && !locked && !isMyBosman && !p.loanFromClubId) {
+          if (!p.clubId) {
+            dealBtnHtml = `<button id="btnCardSignFree" class="success">${FGM.L('signFreeBtn')}</button>`;
+          } else {
+            if (bosman) {
+              dealBtnHtml += `<button id="btnCardBosman" class="success">${FGM.L('btnBosmanZero')}</button>`;
+            }
+            if (open && !lockedMin) {
+              dealBtnHtml += `<button id="btnCardNegotiate" class="primary">${FGM.L('offerBtn')} (${FGM.L('buyTab')} / ${FGM.L('loanTab')})</button>`;
+            }
+          }
+        }
+
+        marketActionsHtml = `
+          <button id="btnCardWatch" style="${watched ? 'border-color:var(--gold);color:var(--gold);' : ''}">
+            ${watched ? FGM.L('btnWatched') : FGM.L('btnWatch')}
+          </button>
+          ${dealBtnHtml}
+        `;
+      }
+
+      body.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            ${club ? FGM.SVG.crest(club, 'lg') : ''}
+            <div>
+              <h2 style="margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span id="pCardTitleName">${p.name}</span>
+                ${club && club.captainId === p.id ? `<span class="status-badge" style="background:rgba(245,197,24,0.25);color:var(--gold);">${FGM.L('pCardCaptainTag')}</span>` : ''}
+              </h2>
+              <div style="font-size:0.82rem;color:var(--silver);margin-top:3px;">
+                ${club ? club.name : FGM.L('freeWord')} • 🌍 <strong>${nationName}</strong> • ${p.age} ${FGM.L('ageWord')}
+              </div>
+            </div>
+          </div>
+          <div style="text-align:center;background:rgba(245,197,24,0.16);border:1px solid var(--gold);border-radius:10px;padding:6px 14px;">
+            <div style="font-size:0.68rem;color:var(--silver);font-weight:800;">${FGM.L('tblOvr')}</div>
+            <div style="font-size:1.45rem;font-weight:900;color:var(--gold);line-height:1.1;">${p.ovr}</div>
+          </div>
+        </div>
+
+        ${ownEditHtml}
+
+        <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:12px;">
+          <div class="stat-box"><div class="val" style="font-size:0.95rem;">${posDesc}</div><div class="lbl">${FGM.L('tblPos')}</div></div>
+          <div class="stat-box"><div class="val" style="font-size:0.95rem;color:var(--gold);">${fmtMoney(val)}</div><div class="lbl">${FGM.L('tblVal')}</div></div>
+          <div class="stat-box"><div class="val" style="font-size:0.95rem;color:#fca5a5;">${fmtWage(p.wage)}</div><div class="lbl">${FGM.L('tblWage')}</div></div>
+          <div class="stat-box"><div class="val" style="font-size:0.95rem;">${contractTxt}</div><div class="lbl">${FGM.L('colContract')}</div></div>
+          <div class="stat-box"><div class="val" style="font-size:0.9rem;color:#7dd3fc;">${roleLbl}</div><div class="lbl">${FGM.L('colSquadRole')}</div></div>
+          <div class="stat-box"><div class="val" style="font-size:0.9rem;color:${fitCol};">%${fit}</div><div class="lbl">${FGM.L('fitnessWord')}</div></div>
+        </div>
+
+        <div class="neg-box" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+          <span style="font-size:0.82rem;"><strong>${FGM.L('pCardStatusLbl')}:</strong> ${statusLine}</span>
+          <span style="font-size:0.78rem;color:var(--silver);">${FGM.L('pCardPrevSeason', { apps: p.prevSeasonApps || 0, g: p.prevSeasonGoals || 0, a: p.prevSeasonAssists || 0 })}</span>
+        </div>
+
+        <h4 style="color:var(--gold);margin:8px 0 6px 0;">${FGM.L('pCardSeasonStatsTitle')}</h4>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align:left;">${FGM.L('pCardCompCol')}</th>
+                <th>${FGM.L('colApps')}</th>
+                <th>${FGM.L('colGoals')}</th>
+                <th>${FGM.L('colAssists')}</th>
+                <th>${FGM.L('colCleanSheets')}</th>
+                <th>${FGM.L('colYellows')}</th>
+                <th>${FGM.L('colReds')}</th>
+              </tr>
+            </thead>
+            <tbody>${statsRows}</tbody>
+          </table>
+        </div>
+
+        <div class="modal-actions">
+          ${marketActionsHtml}
+          <button id="btnClosePlayerCard" class="primary">${FGM.L('btnClose')}</button>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+
+      if (isOwnPlayer) {
+        const saveName = () => {
+          const raw = (document.getElementById('inpEditPlayerName').value || '').trim();
+          if (!raw || raw === p.name) return;
+          p.name = raw;
+          document.getElementById('pCardTitleName').textContent = raw;
+          FGM.Career.save();
+          this.render();
+          if (FGM.UI.Hub && FGM.UI.Hub.refreshHeaderAndTopBar) FGM.UI.Hub.refreshHeaderAndTopBar();
+          FGM.Utils.showToast(FGM.L('pCardSavedTitle'), raw);
+        };
+
+        document.getElementById('btnSavePlayerName').onclick = saveName;
+        document.getElementById('inpEditPlayerName').onkeydown = e => {
+          if (e.key === 'Enter') saveName();
+        };
+      } else {
+        const wBtn = document.getElementById('btnCardWatch');
+        if (wBtn) {
+          wBtn.onclick = () => {
+            const added = FGM.Transfer.toggleWatch(p.id, s);
+            FGM.Career.save();
+            FGM.Utils.showToast(added ? FGM.L('toastWatchAdded') : FGM.L('toastWatchRemoved'), p.name);
+            if (FGM.UI.Hub && FGM.UI.Hub.activeTab === 'transfer') FGM.UI.Transfer.render();
+            this.openPlayerCardModal(pid);
+          };
+        }
+        const freeBtn = document.getElementById('btnCardSignFree');
+        if (freeBtn) freeBtn.onclick = () => FGM.UI.Transfer.openFreeOrBosmanModal(p, 'FREE');
+
+        const bosBtn = document.getElementById('btnCardBosman');
+        if (bosBtn) bosBtn.onclick = () => FGM.UI.Transfer.openFreeOrBosmanModal(p, 'BOSMAN');
+
+        const negBtn = document.getElementById('btnCardNegotiate');
+        if (negBtn) negBtn.onclick = () => FGM.UI.Transfer.openNegotiationModal(p, 'BUY');
+      }
+
+      document.getElementById('btnClosePlayerCard').onclick = () => modal.classList.add('hidden');
+    },
+
   };
 })(window.FGM);

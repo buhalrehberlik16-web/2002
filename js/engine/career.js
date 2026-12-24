@@ -3,6 +3,63 @@ window.FGM = window.FGM || {};
 (function (FGM) {
   const { clamp, shuffle, deepClone } = FGM.Utils;
   const SAVE_KEY = 'fgm2002_career_v2';
+  
+    const CM_NATIONS = {
+    1: 'Afghanistan', 2: 'Albania', 3: 'Algeria', 4: 'American Samoa', 5: 'Andorra',
+    6: 'Angola', 7: 'Anguilla', 8: 'Antigua & Barbuda', 9: 'Argentina', 10: 'Armenia',
+    11: 'Aruba', 12: 'Austria', 13: 'Azerbaijan', 14: 'Bahamas', 15: 'Bahrain',
+    16: 'Bangladesh', 17: 'Barbados', 18: 'Belarus', 19: 'Belgium', 20: 'Belize',
+    21: 'Benin', 22: 'Bermuda', 23: 'Bhutan', 24: 'Bolivia', 25: 'Bosnia-Herzegovina',
+    26: 'Botswana', 27: 'Brazil', 28: 'British Virgin Islands', 29: 'Brunei', 30: 'Bulgaria',
+    31: 'Burkina Faso', 32: 'Burundi', 33: 'Cambodia', 34: 'Cameroon', 35: 'Canada',
+    36: 'Cape Verde Islands', 37: 'Cayman Islands', 38: 'Central African Republic', 39: 'Chad', 40: 'Chile',
+    41: 'China', 42: 'Colombia', 43: 'Congo', 44: 'Cook Islands', 45: 'Costa Rica',
+    46: 'Croatia', 47: 'Cuba', 48: 'Cyprus', 49: 'Czech Republic', 50: 'Czech Republic',
+    51: 'Denmark', 52: 'Denmark', 53: 'Djibouti', 54: 'Dominica', 55: 'Dominican Republic',
+    56: 'DR Congo', 57: 'Ecuador', 58: 'Egypt', 59: 'El Salvador', 60: 'England',
+    61: 'Equatorial Guinea', 62: 'Eritrea', 63: 'Estonia', 64: 'Ethiopia', 65: 'Faroe Islands',
+    66: 'Fiji', 67: 'Finland', 68: 'France', 69: 'France', 70: 'Gabon',
+    71: 'Gambia', 72: 'Georgia', 73: 'Germany', 74: 'Ghana', 75: 'Greece',
+    76: 'Grenada', 77: 'Guam', 78: 'Guatemala', 79: 'Guinea', 80: 'Guinea-Bissau',
+    81: 'Guyana', 82: 'Haiti', 83: 'Holland', 84: 'Honduras', 85: 'Hong Kong',
+    86: 'Hungary', 87: 'Iceland', 88: 'India', 89: 'Indonesia', 90: 'Iran',
+    91: 'Iraq', 92: 'Ireland', 93: 'Israel', 94: 'Italy', 95: 'Ivory Coast',
+    96: 'Jamaica', 97: 'Japan', 98: 'Jordan', 99: 'Kazakhstan', 100: 'Kenya',
+    101: 'Kuwait', 102: 'Kyrgyzstan', 103: 'Laos', 104: 'Latvia', 105: 'Lebanon',
+    106: 'Lesotho', 107: 'Liberia', 108: 'Libya', 109: 'Liechtenstein', 110: 'Lithuania',
+    111: 'Luxembourg', 112: 'Macau', 113: 'Macedonia', 114: 'Madagascar', 115: 'Malawi',
+    116: 'Malaysia', 117: 'Maldives', 118: 'Mali', 119: 'Malta', 120: 'Mauritania',
+    121: 'Mauritius', 122: 'Mexico', 123: 'Moldova', 124: 'Mongolia', 125: 'Montserrat',
+    126: 'Morocco', 127: 'Mozambique', 128: 'Myanmar', 129: 'Namibia', 130: 'Nepal',
+    131: 'Netherlands Antilles', 132: 'New Caledonia', 133: 'New Zealand', 134: 'Nicaragua', 135: 'Niger',
+    136: 'Nigeria', 137: 'Northern Ireland', 138: 'Norway', 139: 'Oman', 140: 'Pakistan',
+    141: 'Palestine', 142: 'Panama', 143: 'Papua New Guinea', 144: 'Paraguay', 145: 'Peru',
+    146: 'Philippines', 147: 'Poland', 148: 'Poland', 149: 'Portugal', 150: 'Puerto Rico',
+    151: 'Qatar', 152: 'Romania', 153: 'Russia', 154: 'Russia', 155: 'Rwanda',
+    156: 'Samoa', 157: 'San Marino', 158: 'Sao Tome & Principe', 159: 'Saudi Arabia', 160: 'Scotland',
+    161: 'Senegal', 162: 'Seychelles', 163: 'Sierra Leone', 164: 'Singapore', 165: 'Slovakia',
+    166: 'Slovenia', 167: 'Solomon Islands', 168: 'Somalia', 169: 'South Africa', 170: 'South Korea',
+    171: 'Spain', 172: 'Sri Lanka', 173: 'St. Kitts & Nevis', 174: 'St. Lucia', 175: 'St. Vincent & Grenadines',
+    176: 'Sudan', 177: 'Surinam', 178: 'Swaziland', 179: 'Sweden', 180: 'Switzerland',
+    181: 'Syria', 182: 'Tahiti', 183: 'Taiwan', 184: 'Tajikistan', 185: 'Tanzania',
+    186: 'Thailand', 187: 'Togo', 188: 'Tonga', 189: 'Trinidad & Tobago', 190: 'Tunisia',
+    191: 'Turkey', 192: 'Turkey', 193: 'Turkmenistan', 194: 'Turks & Caicos Islands', 195: 'Uganda',
+    196: 'Ukraine', 197: 'United Arab Emirates', 198: 'Uruguay', 199: 'U.S.A.', 200: 'Ukraine',
+    201: 'Uzbekistan', 202: 'Vanuatu', 203: 'Venezuela', 204: 'Vietnam', 205: 'US Virgin Islands',
+    206: 'Wales', 207: 'Yemen', 208: 'Yugoslavia', 209: 'Zambia', 210: 'Zimbabwe'
+  };
+
+  const ISO_TO_NAT_IDS = {
+    TUR: [192], ENG: [60], ESP: [171], ITA: [94], GER: [73], FRA: [69, 68],
+    NED: [83], POR: [149], BEL: [19], SCO: [160], RUS: [154, 153], UKR: [200, 196],
+    GRE: [75], AUT: [12], SUI: [180], DEN: [52, 51], SWE: [179], NOR: [138],
+    POL: [148, 147], CZE: [50, 49], CRO: [46], SRB: [208], ROU: [152], BUL: [30],
+    HUN: [86], BRA: [27], ARG: [9], URU: [198], COL: [42], CHI: [40],
+    MEX: [122], USA: [199], JPN: [97], KOR: [170], IRL: [92], NIR: [137], WAL: [206],
+    SVK: [165], SVN: [166], BIH: [25], MKD: [113], ALB: [2], FIN: [67], ISL: [87],
+    MAR: [126], NGA: [136], CMR: [34], SEN: [161], GHA: [74], CIV: [95], EGY: [58], TUN: [190], ALG: [3], RSA: [169]
+  };
+
 
   const INJURY_CATALOG = {
     LIGHT: { minWeeks: 1, maxWeeks: 2, severity: 'injSevLight', names: ['injNameL1', 'injNameL2', 'injNameL3', 'injNameL4'] },
@@ -69,6 +126,8 @@ function compactStateForSave(st) {
 	  if (p.status !== undefined && p.status !== 4) ex.st = p.status;
       if (p.secPen) ex.spn = p.secPen;
       if (p.unsettledRoleWeeks) ex.urw = p.unsettledRoleWeeks;
+	  if (p.nat && Number(p.nat) > 0) ex.nt = Number(p.nat);
+	  if (p.cmId && Number(p.cmId) > 0) ex.cid = Number(p.cmId);
       const arr = [p.name, p.pos, p.age, p.ovr, p.wage, p.contractYears || 0];
       if (Object.keys(ex).length) arr.push(ex);
       cPlayers[pid] = arr;
@@ -116,6 +175,7 @@ function compactStateForSave(st) {
 		  status: ex.st !== undefined ? ex.st : 4,
           secPen: ex.spn || 0,
           unsettledRoleWeeks: ex.urw || 0,
+		  nat: ex.nt || 0, cmId: ex.cid || 0,
         };
       } else {
         p = rawP;
@@ -132,6 +192,7 @@ function compactStateForSave(st) {
 		if (p.status === undefined || p.status === null) p.status = 4;
         if (p.secPen === undefined || p.secPen === null) p.secPen = 0;
         p.unsettledRoleWeeks = p.unsettledRoleWeeks || 0;
+		p.nat = p.nat || 0; p.cmId = p.cmId || 0;
       }
       unpackedPlayers[pid] = p;
     });
@@ -158,6 +219,34 @@ function compactStateForSave(st) {
 
   FGM.Career = {
     state: null,
+		 getNationName(natId) {
+   return CM_NATIONS[Number(natId) || 0] || '';
+ },
+
+ getNationIdsByCountryCode(countryId) {
+   return ISO_TO_NAT_IDS[String(countryId || '').toUpperCase().trim()] || [];
+ },
+
+ getPlayersByNation(natIdOrIso) {
+   if (!this.state || !this.state.players) return [];
+   const ids = typeof natIdOrIso === 'number'
+     ? [natIdOrIso]
+     : (/^\d+$/.test(String(natIdOrIso)) ? [Number(natIdOrIso)] : this.getNationIdsByCountryCode(natIdOrIso));
+   if (!ids.length) return [];
+   const idSet = new Set(ids);
+   return Object.values(this.state.players)
+     .filter(p => idSet.has(Number(p.nat)) && !p.retiringEndOfSeason)
+     .sort((a, b) => b.ovr - a.ovr);
+ },
+
+ getPlayerByCmId(cmId) {
+   const target = Number(cmId) || 0;
+   if (!target || !this.state || !this.state.players) return null;
+   return Object.values(this.state.players).find(p => Number(p.cmId) === target) || null;
+ },
+
+
+
 
     hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch { return false; } },
 
@@ -279,7 +368,7 @@ function compactStateForSave(st) {
       const freeList = [...baseList, ...extraList].filter(x => !clubNames || !clubNames.has(x[0].toLowerCase()));
       const freeIds = [];
 
-      freeList.forEach(([name, pos, age, ovr, pot, wage, val, loan, rep, wrep, status, secPen], idx) => {
+      freeList.forEach(([name, pos, age, ovr, pot, wage, val, loan, rep, wrep, status, secPen, nat, cmId], idx) => {
         const id = `fa_${idx + 1}`;
         const p = {
           id, name, pos, age, ovr,
@@ -291,6 +380,8 @@ function compactStateForSave(st) {
           worldRep: wrep || 45,
 		  status: (status !== undefined && status !== null) ? Number(status) : 0,
           secPen: (secPen !== undefined && secPen !== null) ? Number(secPen) : 0,
+		  nat: (nat !== undefined && nat !== null) ? Number(nat) : 0,
+		  cmId: (cmId !== undefined && cmId !== null) ? Number(cmId) : 0,
           clubId: null,
           loanFromClubId: null,
           loanWagePct: 100,
@@ -298,7 +389,7 @@ function compactStateForSave(st) {
           seasonGoals: 0, seasonAssists: 0, seasonCleanSheets: 0, seasonApps: 0,
           seasonYellows: 0, seasonReds: 0, leagueYellowAccum: 0,
           contractYears: 0, retiringEndOfSeason: false, negotiateLockUntilWeek: 0,
-          wageDemandMult: 1.0, preContractClubId: null, isRegen: false, regenTargetOvr: 0, regenSeasonsLeft: 0
+          wageDemandMult: 1.0, preContractClubId: null, isRegen: false, regenTargetOvr: 0, regenSeasonsLeft: 0,
         };
         p.wage = wage > 0 ? +Math.max(0.01, (wage * 26) / 1000000).toFixed(2) : FGM.Rating.calcPeriodWage(p);
         playersMap[id] = p;
@@ -307,8 +398,7 @@ function compactStateForSave(st) {
 
       return freeIds;
     },
-
-
+	
     buildSeasonCalendar(leagueSchedules, userLeagueId = null, splitLeagueIds = null) {
       const weekendRounds = Array.from({ length: 35 }, () => ({}));
       const freeMidweeks = [2, 8, 10, 13, 14, 16, 17, 19, 22, 24, 25, 27, 29, 31, 33];
@@ -749,8 +839,10 @@ function compactStateForSave(st) {
               seasonGoals: 0, seasonAssists: 0, seasonCleanSheets: 0, seasonApps: 0, prevSeasonApps: 15,
               seasonYellows: 0, seasonReds: 0, leagueYellowAccum: 0,
               contractYears: isInitLoan ? (2 + Math.floor(Math.random() * 2)) : (1 + Math.floor(Math.random() * maxInitYrs)), retiringEndOfSeason: false,
-              negotiateLockUntilWeek: 0, wageDemandMult: 1.0, preContractClubId: null, isRegen: false, regenTargetOvr: 0, regenSeasonsLeft: 0
-            };
+              negotiateLockUntilWeek: 0, wageDemandMult: 1.0, preContractClubId: null, isRegen: false, regenTargetOvr: 0, regenSeasonsLeft: 0,
+              nat: (rp.nat !== undefined && rp.nat !== null) ? Number(rp.nat) : 0,
+			  cmId: (rp.cmId !== undefined && rp.cmId !== null) ? Number(rp.cmId) : 0,
+			};
             p.wage = rp.wage > 0 ? +Math.max(0.01, (rp.wage * 26) / 1000000).toFixed(2) : FGM.Rating.calcPeriodWage(p, c);
             players[pid] = p; c.roster.push(pid);
           });
@@ -2323,7 +2415,7 @@ function compactStateForSave(st) {
         const needy = activeClubList.filter(c => c.roster.length < FGM.Transfer.MIN_SQUAD);
         const targetClub = needy.length ? needy[Math.floor(Math.random() * needy.length)] : activeClubList[Math.floor(Math.random() * activeClubList.length)];
         const targetOvr = Math.max(66, oldP.peakOvr || oldP.ovr), startOvr = clamp(targetOvr - 16, 54, 68), regenId = FGM.Utils.uid('reg');
-        const regen = { id: regenId, name: oldP.name, pos: oldP.pos, age: 17, ovr: startOvr, peakOvr: targetOvr, status: 5, secPen: 0, clubId: targetClub.id, loanFromClubId: null, injuredWeeks: 0, injuryType: '', injurySeverity: '', banMatches: 0, seasonGoals: 0, seasonAssists: 0, seasonCleanSheets: 0, seasonApps: 0, prevSeasonApps: 0, seasonYellows: 0, seasonReds: 0, leagueYellowAccum: 0, contractYears: 4, retiringEndOfSeason: false, negotiateLockUntilWeek: 0, wageDemandMult: 1.0, preContractClubId: null, isRegen: true, regenTargetOvr: targetOvr, regenSeasonsLeft: 5 };
+        const regen = { id: regenId, name: oldP.name, pos: oldP.pos, age: 17, ovr: startOvr, peakOvr: targetOvr, status: 5, secPen: 0, clubId: targetClub.id, at: oldP.nat || 0, cmId: oldP.cmId || 0,loanFromClubId: null, injuredWeeks: 0, injuryType: '', injurySeverity: '', banMatches: 0, seasonGoals: 0, seasonAssists: 0, seasonCleanSheets: 0, seasonApps: 0, prevSeasonApps: 0, seasonYellows: 0, seasonReds: 0, leagueYellowAccum: 0, contractYears: 4, retiringEndOfSeason: false, negotiateLockUntilWeek: 0, wageDemandMult: 1.0, preContractClubId: null, isRegen: true, regenTargetOvr: targetOvr, regenSeasonsLeft: 5 };
         regen.wage = FGM.Rating.calcPeriodWage(regen); s.players[regenId] = regen; targetClub.roster.push(regenId);
         report.regensSpawned.push({ name: regen.name, pos: regen.pos, ovr: regen.ovr, targetOvr, clubName: targetClub.name, clubId: targetClub.id });
       });

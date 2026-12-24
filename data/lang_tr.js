@@ -769,6 +769,18 @@
     simCardYellow: '🟨 {name}',
     simWhyUnhappyRole: 'Oynatılmadığı için mutsuz',
     simWhyRaiseFailed: 'Zam talebi karşılanmadı / Ayrılmak istiyor',
+	pCardEditNameLbl: '✏️ Oyuncu Adı Soyadı (Kariyer Kaydında Düzenle)',
+    pCardSaveBtn: '💾 Kaydet',
+    pCardSavedTitle: 'Oyuncu Güncellendi',
+    pCardSecondaryPos: 'İkincil',
+    pCardCaptainTag: '©️ Kaptan',
+    pCardStatusLbl: 'Durum',
+    pCardBannedTag: 'Cezalı',
+    pCardPrevSeason: 'Geçen Sezon: <strong>{apps}</strong> Maç • <strong>{g}</strong> Gol • <strong>{a}</strong> Asist',
+    pCardSeasonStatsTitle: '📊 Sezon İstatistikleri',
+    pCardCompCol: 'Turnuva',
+    pCardNationalityLbl: 'Uyruk',
+
 
   });
 })(window.FGM);

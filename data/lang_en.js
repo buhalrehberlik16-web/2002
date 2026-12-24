@@ -770,6 +770,18 @@
     simCardYellow: '🟨 {name}',
     simWhyUnhappyRole: 'Unhappy due to lack of playing time',
     simWhyRaiseFailed: 'Wage demand unanswered / Wants to leave',
+	pCardEditNameLbl: '✏️ Player Name (Edit in Career Save)',
+    pCardSaveBtn: '💾 Save',
+    pCardSavedTitle: 'Player Updated',
+    pCardSecondaryPos: 'Secondary',
+    pCardCaptainTag: '©️ Captain',
+    pCardStatusLbl: 'Status',
+    pCardBannedTag: 'Suspended',
+    pCardPrevSeason: 'Last Season: <strong>{apps}</strong> Apps • <strong>{g}</strong> Goals • <strong>{a}</strong> Assists',
+    pCardSeasonStatsTitle: '📊 Season Statistics',
+    pCardCompCol: 'Competition',
+    pCardNationalityLbl: 'Nationality',
+
 
   });
 })(window.FGM);
