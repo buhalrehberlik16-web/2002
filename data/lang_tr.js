@@ -783,6 +783,18 @@
 	clubInspectTitle: '🏟️ Kulüp Kadrosu & Bilgileri',
     clubInspectStadium: 'Stadyum',
     clubInspectClickPlayerHint: 'Detayları görmek veya teklif yapmak için oyuncunun adına tıklayın.',
-
+    trAgeAll: 'Yaş: Tümü',
+    trAgeU21: '21 Yaş Altı',
+    trAge35P: '35+ Yaş',
+    trOvrAll: 'OVR: Tümü',
+    trOvr85P: '85+ OVR',
+    trOvrU55: '55 Altı OVR',
+	newsPromoGroupSet: '🏆 {league} grupları belli oldu! Toplam {n} takım yükselme mücadelesi verecek.',
+	newsKlasmanBound: '📋 {club}, 2. devrede Klasman Grubu\'nda mücadele edecek.',
+    newsPromoQualified: '🎉 Tebrikler! {club}, {league} biletini kaptı!',
+    toastPromoQualifiedTitle: 'Yükselme Ligi!',
+    toastPromoQualifiedSub: '{league} grubuna yükseldiniz!',
+    toastKlasmanTitle: 'Klasman Grubu',
+    toastKlasmanSub: '2. devrede Klasman Grubu\'nda devam edeceksiniz.',
   });
 })(window.FGM);

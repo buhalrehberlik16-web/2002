@@ -16,6 +16,8 @@ FGM.UI = FGM.UI || {};
 
     populateLeagueFilter() {
       const sel = document.getElementById('trFilterLeague'), prev = sel.value || 'ALL';
+	  if (sel.dataset.populated === '1') return;
+	  sel.dataset.populated = '1';
       const groupsHtml = FGM.Registry.getCountries().map(c => {
         const ls = FGM.Registry.getLeaguesByCountry(c.id);
         if (!ls.length) return '';
@@ -135,9 +137,24 @@ FGM.UI = FGM.UI || {};
       const wageBill = FGM.Rating.calcClubWageBill(userClub, s.players);
       document.getElementById('transferBudgetBadge').innerHTML = `<span class="hdr-pill money ${userClub.budget < 0 ? 'debt' : ''}">${FGM.L('curCash')}: ${fmtMoney(userClub.budget)}</span><span class="hdr-pill">${FGM.L('periodWage')}: ${fmtWage(wageBill)}</span><span class="hdr-pill">${FGM.L('squadLbl')}: ${userClub.roster.length} (Min ${FGM.Transfer.MIN_SQUAD})</span>`;
 
-      const leagueF = document.getElementById('trFilterLeague').value, posF = document.getElementById('trFilterPos').value;
+      const ageEl = document.getElementById('trFilterAge');
+      const ovrEl = document.getElementById('trFilterOvr');
+      if (ageEl && !ageEl.dataset.bound) {
+        ageEl.dataset.bound = '1';
+        ageEl.onchange = () => this.render();
+      }
+      if (ovrEl && !ovrEl.dataset.bound) {
+        ovrEl.dataset.bound = '1';
+        ovrEl.onchange = () => this.render();
+      }
+
+      const leagueF = document.getElementById('trFilterLeague').value;
+      const posF = document.getElementById('trFilterPos').value;
+      const ageF = ageEl ? ageEl.value : 'ALL';
+      const ovrF = ovrEl ? ovrEl.value : 'ALL';
       const q = (document.getElementById('trSearchInput').value || '').trim().toLowerCase();
-      const sig = `${mode}|${affordSub}|${leagueF}|${posF}|${q}|` + this.sortRules.map(r => `${r.key}:${r.dir}`).join(',');
+
+      const sig = `${mode}|${affordSub}|${leagueF}|${posF}|${ageF}|${ovrF}|${q}|` + this.sortRules.map(r => `${r.key}:${r.dir}`).join(',');
       if (sig !== this._lastFilterSig) { this.page = 1; this._lastFilterSig = sig; }
 
       let list = [], modeNote = '';
@@ -154,20 +171,48 @@ FGM.UI = FGM.UI || {};
       } else if (mode === 'SELL') {
         modeNote = `<div class="neg-box" style="border-color:var(--sky);">${FGM.L('noteSell')}</div>`;
         list = FGM.Rating.getClubPlayers(userClub, s.players);
-      } else if (mode === 'BOSMAN') {
+	  } else if (mode === 'BOSMAN') {
+        const userOvr = FGM.Rating.calcClubRating(userClub, s.players);
+        const minUsefulOvr = Math.max(48, userOvr - 5);
         if (!bosmanOn) modeNote = `<div class="neg-box" style="border-color:var(--gold);">${FGM.L('noteBosmanInactive')}</div>`;
         Object.values(s.players).forEach(p => {
           if (!p.clubId || p.clubId === userClub.id || p.loanFromClubId || p.retiringEndOfSeason || p.preContractClubId) return;
+          if ((p.ovr || 0) < minUsefulOvr) return;
           const c = s.clubs[p.clubId];
           if (!c || c.isTempEuro || (p.contractYears || 1) > 1) return;
           if (leagueF !== 'ALL' && c.leagueId !== leagueF) return;
           if (FGM.Transfer.checkPlayerAcceptance(userClub, c, p, s, false).ok) list.push(p);
-        });
-      } else if (mode === 'AFFORDABLE') {
+        }); 
+	  } else if (mode === 'AFFORDABLE') {
+        const userOvr = FGM.Rating.calcClubRating(userClub, s.players);
+        const minUsefulOvr = Math.max(48, userOvr - 4);
+
+        const passesQuickFilter = (p) => {
+          if ((p.ovr || 0) < minUsefulOvr) return false;
+          if (posF !== 'ALL' && p.pos !== posF && FGM.Rating.parsePosParts(p.pos).primary !== posF) return false;
+          const age = Number(p.age) || 0;
+          if (ageF === 'U21' && age > 20) return false;
+          if (ageF === '21-25' && (age < 21 || age > 25)) return false;
+          if (ageF === '26-30' && (age < 26 || age > 30)) return false;
+          if (ageF === '31-35' && (age < 31 || age > 35)) return false;
+          if (ageF === '35+' && age < 35) return false;
+          const ovr = Number(p.ovr) || 0;
+          if (ovrF === '85+' && ovr < 85) return false;
+          if (ovrF === '80-84' && (ovr < 80 || ovr > 84)) return false;
+          if (ovrF === '75-79' && (ovr < 75 || ovr > 79)) return false;
+          if (ovrF === '70-74' && (ovr < 70 || ovr > 74)) return false;
+          if (ovrF === '65-69' && (ovr < 65 || ovr > 69)) return false;
+          if (ovrF === '60-64' && (ovr < 60 || ovr > 64)) return false;
+          if (ovrF === '55-59' && (ovr < 55 || ovr > 59)) return false;
+          if (ovrF === 'U55' && ovr >= 55) return false;
+          if (q && !p.name.toLowerCase().includes(q) && !(p.clubId && s.clubs[p.clubId]?.name.toLowerCase().includes(q))) return false;
+          return true;
+        };
+
         if (affordSub === 'BUY') {
           modeNote = `<div class="neg-box" style="border-color:#22c55e;">${FGM.L('noteAffordBuy', { rep: userClub.reputation, budget: fmtMoney(userClub.budget) })}</div>`;
           Object.values(s.players).forEach(p => {
-            if (p.retiringEndOfSeason || p.clubId === userClub.id) return;
+            if (p.retiringEndOfSeason || p.clubId === userClub.id || !passesQuickFilter(p)) return;
             if (!p.clubId) {
               if (leagueF === 'ALL' && FGM.Transfer.checkPlayerAcceptance(userClub, null, p, s, false).ok) {
                 const signCost = FGM.Rating.calcSigningBonus(p, 'FREE');
@@ -189,18 +234,20 @@ FGM.UI = FGM.UI || {};
           modeNote = `<div class="neg-box" style="border-color:#38bdf8;">${FGM.L('noteAffordLoan', { budget: fmtMoney(userClub.budget) })}</div>`;
           if (open) {
             Object.values(s.players).forEach(p => {
-              if (!p.clubId || p.clubId === userClub.id || p.retiringEndOfSeason || p.loanFromClubId) return;
+              if (!p.clubId || p.clubId === userClub.id || p.retiringEndOfSeason || p.loanFromClubId || !passesQuickFilter(p)) return;
               const c = s.clubs[p.clubId];
               if (!c || c.isTempEuro || c.roster.length <= FGM.Transfer.MIN_SQUAD || (leagueF !== 'ALL' && c.leagueId !== leagueF)) return;
+              if ((c.lineup || []).includes(p.id)) return; // İlk 11 oyuncusu zaten kiralanmaz, hızlı ele
               if (!FGM.Transfer.checkPlayerAcceptance(userClub, c, p, s, true).ok) return;
-              const wCost = +(p.wage || FGM.Rating.calcPeriodWage(p)).toFixed(2);
+              const wCost = +(p.wage || FGM.Rating.calcPeriodWage(p)).toFixed(4);
               const polMax = FGM.Transfer.getLoanPolicy(c, p, s, 0, 100, userClub);
               if (polMax.isStarterBlocked || (polMax.chance < 40 && !FGM.Transfer.isLoanListed(c, p, s))) return;
-              const minLoanNeed = polMax.requiresFee ? +(polMax.suggestedFee + wCost * 0.5).toFixed(2) : +(wCost * 0.5).toFixed(2);
+              const minLoanNeed = polMax.requiresFee ? +(polMax.suggestedFee + wCost * 0.5).toFixed(4) : +(wCost * 0.5).toFixed(4);
               if (minLoanNeed <= userClub.budget) list.push(p);
             });
           }
         }
+
       } else if (mode === 'LOAN_LIST') {
         Object.values(s.players).forEach(p => {
           if (p.clubId && p.clubId !== userClub.id) {
@@ -214,7 +261,30 @@ FGM.UI = FGM.UI || {};
         });
       }
 
-      list = list.filter(p => (posF === 'ALL' || p.pos === posF) && (!q || p.name.toLowerCase().includes(q) || (p.clubId && s.clubs[p.clubId]?.name.toLowerCase().includes(q))));
+      list = list.filter(p => {
+        if (posF !== 'ALL' && p.pos !== posF && FGM.Rating.parsePosParts(p.pos).primary !== posF) return false;
+        if (q && !p.name.toLowerCase().includes(q) && !(p.clubId && s.clubs[p.clubId]?.name.toLowerCase().includes(q))) return false;
+
+        const age = Number(p.age) || 0;
+        if (ageF === 'U21' && age > 20) return false;
+        if (ageF === '21-25' && (age < 21 || age > 25)) return false;
+        if (ageF === '26-30' && (age < 26 || age > 30)) return false;
+        if (ageF === '31-35' && (age < 31 || age > 35)) return false;
+        if (ageF === '35+' && age < 35) return false;
+
+        const ovr = Number(p.ovr) || 0;
+        if (ovrF === '85+' && ovr < 85) return false;
+        if (ovrF === '80-84' && (ovr < 80 || ovr > 84)) return false;
+        if (ovrF === '75-79' && (ovr < 75 || ovr > 79)) return false;
+        if (ovrF === '70-74' && (ovr < 70 || ovr > 74)) return false;
+        if (ovrF === '65-69' && (ovr < 65 || ovr > 69)) return false;
+        if (ovrF === '60-64' && (ovr < 60 || ovr > 64)) return false;
+        if (ovrF === '55-59' && (ovr < 55 || ovr > 59)) return false;
+        if (ovrF === 'U55' && ovr >= 55) return false;
+
+        return true;
+      });
+
       list = this.sortList(list, mode, userClub);
 
       const totalItems = list.length, totalPages = Math.max(1, Math.ceil(totalItems / this.pageSize));
@@ -331,7 +401,7 @@ FGM.UI = FGM.UI || {};
           this.render();
         };
       });
-	  box.querySelectorAll('[data-pcard]').forEach(el => {
+      box.querySelectorAll('[data-pcard]').forEach(el => {
         el.onclick = e => {
           e.stopPropagation();
           if (FGM.UI.Squad && FGM.UI.Squad.openPlayerCardModal) {
@@ -355,7 +425,6 @@ FGM.UI = FGM.UI || {};
         };
       });
     },
-
     openIncomingCounterModal(offerId) {
       const s = FGM.Career.state, off = (s.incomingOffers || []).find(o => o.id === offerId);
       if (!off) return;
@@ -728,7 +797,7 @@ FGM.UI = FGM.UI || {};
 
       const updLoanPolicy = () => {
         const rawFee = parseFloat(document.getElementById('negLoanAmount').value), fee = Math.max(0, isNaN(rawFee) ? 0 : rawFee);
-        const wagePct = Number(document.getElementById('negLoanWageSlider').value), wageCost = +(pWage * (wagePct / 100)).toFixed(2);
+        const wagePct = Number(document.getElementById('negLoanWageSlider').value), wageCost = +(pWage * (wagePct / 100)).toFixed(4);
         document.getElementById('negLoanWagePctLbl').textContent = `%${wagePct} (${fmtWage(wageCost)})`;
         const pol = FGM.Transfer.getLoanPolicy(seller, player, s, fee, wagePct, userClub);
         const col = pol.chance >= 65 ? '#4ade80' : (pol.chance >= 30 ? '#facc15' : '#f87171');
@@ -744,7 +813,7 @@ FGM.UI = FGM.UI || {};
 
       const showLoanCounter = ev => {
         const cb = document.getElementById('negLoanCounterBox'); cb.classList.remove('hidden');
-        const cCost = +(ev.counterFee + pWage * (ev.counterWagePct / 100)).toFixed(2);
+        const cCost = +(ev.counterFee + pWage * (ev.counterWagePct / 100)).toFixed(4);
         cb.innerHTML = `<strong>💬 ${ev.reason}</strong><br>${FGM.L('lblCounterOffer')}: <strong>${FGM.L('lblFeeWord')} ${fmtMoney(ev.counterFee)}</strong> + <strong>%${ev.counterWagePct} ${FGM.L('tblWage')}</strong> (${FGM.L('totalWord')}: ${fmtMoney(cCost)})<br><button id="btnAccLoanCounter" class="primary sm-btn" style="margin-top:8px;">${FGM.L('btnAcceptCounter')}</button>`;
         document.getElementById('btnNegSubmit').textContent = FGM.L('btnSecondOffer');
         document.getElementById('btnAccLoanCounter').onclick = () => {

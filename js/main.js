@@ -23,7 +23,7 @@ FGM.UI = FGM.UI || {};
     document.getElementById('btnSound').textContent = FGM.Audio.enabled ? FGM.L('soundOn') : FGM.L('soundOff');
   }
 
-  function renderMenu() {
+async function renderMenu() {
     FGM.MatchEngine.active = false;
     FGM.UI.showView('viewMenu');
 
@@ -68,7 +68,7 @@ FGM.UI = FGM.UI || {};
     const hasSave = FGM.Career.hasSave();
     const contBtn = document.getElementById('menuCardContinue');
     contBtn.classList.toggle('hidden', !hasSave);
-    if (hasSave && FGM.Career.load()) {
+    if (hasSave && (await FGM.Career.loadAsync())) {
       const c = FGM.Career.getUserClub();
       document.getElementById('mtContinueBadge').textContent = c ? `${c.name} • ${FGM.Career.state.yearLabel}` : 'Saved Career';
     }
@@ -99,8 +99,17 @@ FGM.UI = FGM.UI || {};
     };
 
     document.getElementById('btnHomeMenu').onclick = () => { if (!FGM.MatchEngine.active) renderMenu(); };
-    document.getElementById('btnSaveCareer').onclick = () => { FGM.Career.save(); FGM.Utils.showToast(FGM.L('savedToast'), ''); };
-    document.getElementById('menuCardContinue').onclick = () => { if (FGM.Career.load()) FGM.UI.Hub.show(); };
+    document.getElementById('btnSaveCareer').onclick = async () => {
+      const ok = await FGM.Career.saveToPickedFile(false);
+      if (ok) {
+        const fname = FGM.Career._saveFileHandle?.name || '';
+        FGM.Utils.showToast(FGM.L('savedToast'), fname);
+      }
+    };
+    document.getElementById('menuCardContinue').onclick = async () => {
+      if (await FGM.Career.loadAsync()) FGM.UI.Hub.show();
+    };
+
     document.getElementById('menuCardNewCareer').onclick = () => FGM.UI.Select.show();
 
     document.getElementById('btnConfirmClub').onclick = () => {

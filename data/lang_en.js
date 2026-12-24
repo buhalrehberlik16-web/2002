@@ -784,6 +784,19 @@
 	clubInspectTitle: '🏟️ Club Squad & Overview',
     clubInspectStadium: 'Stadium',
     clubInspectClickPlayerHint: 'Click on a player name to view profile or make an offer.',
+    trAgeAll: 'Age: All',
+    trAgeU21: 'Under 21',
+    trAge35P: '35+ Age',
+    trOvrAll: 'OVR: All',
+    trOvr85P: '85+ OVR',
+    trOvrU55: 'Under 55 OVR',
+	newsPromoGroupSet: '🏆 {league} groups have been drawn! {n} teams will compete for promotion.',
+	newsKlasmanBound: '📋 {club} will compete in the Classification Group in the 2nd stage.',
+    newsPromoQualified: '🎉 Congratulations! {club} qualified for {league}!',
+    toastPromoQualifiedTitle: 'Promotion Group!',
+    toastPromoQualifiedSub: 'You qualified for {league}!',
+    toastKlasmanTitle: 'Classification Group',
+    toastKlasmanSub: 'You will continue in the Classification Group for the 2nd stage.',
 
   });
 })(window.FGM);

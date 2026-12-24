@@ -459,14 +459,24 @@ window.FGM = window.FGM || {};
         }
       }
 
+            // Hiçbir itiraz/uyarı yoksa (reasons.length === 0) ve maaş, süre, rol, imza parası tamamsa %100 kabul etsin
+      const bonusOk = (mode !== 'FREE' && mode !== 'BOSMAN') || ((offeredBonus !== null ? offeredBonus : expectedBonus) >= expectedBonus * 0.99);
+      if (!flatReject && reasons.length === 0 && bonusOk && roleGap <= 0.2 && targetTotalYears >= pref.minYears && targetTotalYears <= pref.maxYears && wageRatio >= 0.995) {
+        chance = 100;
+      }
+
       const counterYears = clamp(
         targetTotalYears < pref.minYears ? pref.minYears : (targetTotalYears > pref.maxYears ? pref.maxYears : targetTotalYears),
         1, 5
       );
-      const counterWage = +Math.max(expectedWage * 1.08, offeredWage * 1.12).toFixed(3);
+      let counterWage = +Math.max(expectedWage * 1.08, offeredWage * 1.12).toFixed(3);
+      if (counterWage <= offeredWage) {
+        counterWage = +(offeredWage + 0.001).toFixed(3);
+      }
 
       return { chance: Math.round(clamp(chance, 0, 100)), flatReject, reasons, counterYears, counterWage, counterBonus, expectedRole };
     },
+
 
 
     getClubPlayers(club, playersMap) { return (club.roster || []).map(id => playersMap[id]).filter(Boolean); },
@@ -578,14 +588,9 @@ window.FGM = window.FGM || {};
           total += w;
         }
       });
-      Object.values(playersMap).forEach(p => {
-        if (p.loanFromClubId === club.id) {
-          const pct = p.loanWagePct !== undefined ? p.loanWagePct : 100;
-          total += (p.wage || this.calcPeriodWage(p)) * ((100 - pct) / 100);
-        }
-      });
-      return +total.toFixed(2);
+      return +total.toFixed(3);
     },
+
 
     pickGoalScorer(club, playersMap, excludeIds = null) {
       const excluded = excludeIds instanceof Set ? excludeIds : new Set(Array.isArray(excludeIds) ? excludeIds : []);

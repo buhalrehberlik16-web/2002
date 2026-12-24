@@ -3,6 +3,55 @@ window.FGM = window.FGM || {};
 (function (FGM) {
   const { clamp, shuffle, deepClone } = FGM.Utils;
   const SAVE_KEY = 'fgm2002_career_v2';
+    const IDB_NAME = 'fgm2002_db';
+  const IDB_STORE = 'saves';
+
+  function idbWriteSave(key, jsonStr) {
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+            req.result.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(jsonStr, key);
+          tx.oncomplete = () => { db.close(); resolve(true); };
+          tx.onerror = () => { db.close(); resolve(false); };
+        };
+        req.onerror = () => resolve(false);
+      } catch {
+        resolve(false);
+      }
+    });
+  }
+
+  function idbReadSave(key) {
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+            req.result.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const getReq = tx.objectStore(IDB_STORE).get(key);
+          getReq.onsuccess = () => { db.close(); resolve(getReq.result || null); };
+          getReq.onerror = () => { db.close(); resolve(null); };
+        };
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
   
     const CM_NATIONS = {
     1: 'Afghanistan', 2: 'Albania', 3: 'Algeria', 4: 'American Samoa', 5: 'Andorra',
@@ -90,7 +139,12 @@ function compactStateForSave(st) {
       if (p.peakOvr && p.peakOvr !== p.ovr) ex.po = p.peakOvr;
       if (p.loanFromClubId) ex.lf = p.loanFromClubId;
       if (p.loanWagePct !== undefined && p.loanWagePct !== null && p.loanWagePct !== 100) ex.lw = p.loanWagePct;
-      if (p.injuredWeeks) { ex.iw = p.injuredWeeks; if (p.injuryType) ex.it = p.injuryType; if (p.injurySeverity) ex.is = p.injurySeverity; }
+      if (p.injuredWeeks) {
+		ex.iw = p.injuredWeeks;
+		if (p.injuredDays) ex.id = p.injuredDays;
+		if (p.injuryType) ex.it = p.injuryType;
+		if (p.injurySeverity) ex.is = p.injurySeverity;
+	  };
       if (p.banMatches) ex.bm = p.banMatches;
       if (p.seasonGoals) ex.sg = p.seasonGoals;
       if (p.seasonAssists) ex.sa = p.seasonAssists;
@@ -156,7 +210,10 @@ function compactStateForSave(st) {
           worldRep: ex.wrp || 40,
           loanFromClubId: ex.lf || null,
           loanWagePct: ex.lw !== undefined ? ex.lw : null,
-          injuredWeeks: ex.iw || 0, injuryType: ex.it || '', injurySeverity: ex.is || '',
+          injuredWeeks: ex.iw || 0,
+			injuredDays: ex.id !== undefined ? ex.id : ((ex.iw || 0) * 7),
+			injuryType: ex.it || '',
+			injurySeverity: ex.is || '',
           banMatches: ex.bm || 0,
           seasonGoals: ex.sg || 0, seasonAssists: ex.sa || 0, seasonCleanSheets: ex.sc || 0, seasonApps: ex.sp || 0,
           seasonYellows: ex.sy || 0, seasonReds: ex.sr || 0, leagueYellowAccum: ex.ly || 0,
@@ -180,7 +237,10 @@ function compactStateForSave(st) {
       } else {
         p = rawP;
         p.peakOvr = p.peakOvr || p.ovr;
-        p.injuredWeeks = p.injuredWeeks || 0; p.injuryType = p.injuryType || ''; p.injurySeverity = p.injurySeverity || '';
+        p.injuredWeeks = p.injuredWeeks || 0;
+			p.injuredDays = p.injuredDays !== undefined ? p.injuredDays : (p.injuredWeeks * 7);
+			p.injuryType = p.injuryType || '';
+			p.injurySeverity = p.injurySeverity || '';
         p.banMatches = p.banMatches || 0; p.seasonGoals = p.seasonGoals || 0; p.seasonAssists = p.seasonAssists || 0;
         p.seasonCleanSheets = p.seasonCleanSheets || 0; p.seasonApps = p.seasonApps || 0;
         p.seasonYellows = p.seasonYellows || 0; p.seasonReds = p.seasonReds || 0; p.leagueYellowAccum = p.leagueYellowAccum || 0;
@@ -245,15 +305,40 @@ function compactStateForSave(st) {
    return Object.values(this.state.players).find(p => Number(p.cmId) === target) || null;
  },
 
-
-
-
-    hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch { return false; } },
+    hasSave() {
+      try {
+        return !!localStorage.getItem(SAVE_KEY) || localStorage.getItem(SAVE_KEY + '_idb') === '1';
+      } catch {
+        return false;
+      }
+    },
 
     save() {
       if (!this.state) return;
-      try { localStorage.setItem(SAVE_KEY, JSON.stringify(compactStateForSave(this.state))); }
-      catch { FGM.Utils.showToast(FGM.L('toastSaveFailed'), FGM.L('toastSaveLimit')); }
+      const jsonStr = JSON.stringify(compactStateForSave(this.state));
+      // 1. Sınırsız IndexedDB'ye yaz (45 liglik dev save burada asla dolmaz)
+      idbWriteSave(SAVE_KEY, jsonStr).then(ok => {
+        if (ok) {
+          try { localStorage.setItem(SAVE_KEY + '_idb', '1'); } catch {}
+        }
+      });
+      // 2. Sığarsa localStorage'a da yedekle; sığmazsa artık hata tostu gösterme çünkü IndexedDB'ye yazıldı
+      try {
+        localStorage.setItem(SAVE_KEY, jsonStr);
+      } catch {
+        try { localStorage.removeItem(SAVE_KEY); } catch {}
+      }
+    },
+
+    async loadAsync() {
+      try {
+        const idbRaw = await idbReadSave(SAVE_KEY);
+        if (idbRaw) {
+          this.state = hydrateLoadedState(JSON.parse(idbRaw));
+          return !!this.state;
+        }
+      } catch {}
+      return this.load();
     },
 
     load() {
@@ -262,8 +347,72 @@ function compactStateForSave(st) {
         if (!raw) return false;
         this.state = hydrateLoadedState(JSON.parse(raw));
         return !!this.state;
-      } catch { return false; }
+      } catch {
+        return false;
+      }
     },
+
+    // Doğrudan o anki canlı hafızadan (RAM) tam save dosyası indirir
+    _saveFileHandle: null,
+
+    async saveToPickedFile(forceNewDialog = false) {
+      if (!this.state) return false;
+      const jsonStr = JSON.stringify(compactStateForSave(this.state));
+
+      // Arka planda IndexedDB otomatik kaydını da her zaman güncelle
+      this.save();
+
+      // 1. Modern Tarayıcılar (Chrome / Edge): Gerçek "Farklı Kaydet" & "Üzerine Yaz" desteği
+      if (window.showSaveFilePicker) {
+        try {
+          if (!this._saveFileHandle || forceNewDialog) {
+            const club = this.getUserClub();
+            const defaultName = `FGM_${(club?.short || 'Kariyer').replace(/[^a-zA-Z0-9_-]/g, '')}_S${this.state.season}.json`;
+            this._saveFileHandle = await window.showSaveFilePicker({
+              suggestedName: defaultName,
+              types: [{
+                description: 'FGM Kayıt Dosyası (.json)',
+                accept: { 'application/json': ['.json'] }
+              }]
+            });
+          }
+
+          const writable = await this._saveFileHandle.createWritable();
+          await writable.write(jsonStr);
+          await writable.close();
+          return true;
+        } catch (err) {
+          // Kullanıcı pencereden "İptal"e bastıysa hata verme
+          if (err && err.name === 'AbortError') return false;
+          this._saveFileHandle = null;
+        }
+      }
+
+      // 2. Yedek Yöntem (showSaveFilePicker desteklemeyen tarayıcılar için isim sorarak indirme)
+      const club = this.getUserClub();
+      const suggested = `FGM_${(club?.short || 'Kariyer').replace(/[^a-zA-Z0-9_-]/g, '')}_S${this.state.season}_W${this.state.week}`;
+      const asked = prompt('Kayıt dosyası adını girin:', suggested);
+      if (!asked) return false;
+      const fileName = asked.endsWith('.json') ? asked : (asked + '.json');
+
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      return true;
+    },
+
+
+    // İndirilen .json dosyasını hem hafızaya hem IndexedDB'ye yükler
+    importSaveFromJson(jsonStr) {
+      const parsed = JSON.parse(jsonStr);
+      this.state = hydrateLoadedState(parsed);
+      this.save();
+      return !!this.state;
+    },
+
 
     getClubActiveLeagueId(club, state = this.state) {
       if (!club || !state) return club?.leagueId || '';
@@ -509,7 +658,7 @@ function compactStateForSave(st) {
         Object.keys(byTier).forEach(tStr => {
           const tier = Number(tStr), groups = byTier[tier];
           if (groups.length < 2) return;
-          const isSplit = !groups.some(g => g.splitPhase === false);
+          const isSplit = groups.some(g => g.splitPhase === true) || groups.every(g => (s.leagueClubIds[g.id] || g.clubs).length <= 12);
           if (!isSplit) return;
 
           const tierKey = `${c.id}_T${tier}`;
@@ -1280,7 +1429,7 @@ function compactStateForSave(st) {
             const roll = Math.random(), cat = roll < 0.60 ? INJURY_CATALOG.LIGHT : (roll < 0.90 ? INJURY_CATALOG.MEDIUM : INJURY_CATALOG.SEVERE);
             const dur = cat.minWeeks + Math.floor(Math.random() * (cat.maxWeeks - cat.minWeeks + 1));
             const injKey = cat.names[Math.floor(Math.random() * cat.names.length)];
-            cand.injuredWeeks = dur; cand.injuryType = injKey; cand.injurySeverity = cat.severity;
+            cand.injuredWeeks = dur; cand.injuredDays = dur * 7; cand.injuryType = injKey; cand.injurySeverity = cat.severity;
             if (this._justInjuredThisSlot) this._justInjuredThisSlot.add(cand.id);
             const injLbl = FGM.L(injKey), sevLbl = FGM.L(cat.severity);
             if (c.id === s.userClubId) {
@@ -1629,29 +1778,35 @@ function compactStateForSave(st) {
       });
     },
 
-    advanceCalendarInjuries(slot) {
-      const s = this.state, nextSlot = s.calendar[s.week];
-      const curDay = slot.dayOffset !== undefined ? slot.dayOffset : (s.week - 1) * 7;
-      const nextDay = nextSlot && nextSlot.dayOffset !== undefined ? nextSlot.dayOffset : curDay + 7;
-      const daysPassed = Math.max(0, nextDay - curDay);
-      s._injDayAccum = (s._injDayAccum || 0) + daysPassed;
-      const weeksPassed = Math.floor(s._injDayAccum / 7);
-      s._injDayAccum = s._injDayAccum % 7;
-      if (weeksPassed <= 0) return;
+		 advanceCalendarInjuries(slot) {
+	   const s = this.state, nextSlot = s.calendar[s.week];
+	   const curDay = slot.dayOffset !== undefined ? slot.dayOffset : (s.week - 1) * 7;
+	   const nextDay = nextSlot && nextSlot.dayOffset !== undefined ? nextSlot.dayOffset : curDay + 7;
+	   const daysPassed = Math.max(1, nextDay - curDay);
 
-      const justInj = this._justInjuredThisSlot || new Set();
-      Object.values(s.players).forEach(p => {
-        if ((p.injuredWeeks || 0) > 0 && !justInj.has(p.id)) {
-          p.injuredWeeks = Math.max(0, p.injuredWeeks - weeksPassed);
-          if (p.injuredWeeks === 0) {
-            p.injuryType = ''; p.injurySeverity = '';
-            if (p.clubId === s.userClubId) {
-              FGM.Utils.showToast(FGM.L('toastInjHealed'), FGM.L('toastInjHealedSub', { player: p.name }));
-            }
-          }
-        }
-      });
-    },
+	   const justInj = this._justInjuredThisSlot || new Set();
+	   Object.values(s.players).forEach(p => {
+		 if ((p.injuredWeeks || 0) <= 0 || justInj.has(p.id)) return;
+
+		 // Eski kayıtlarla tam uyumluluk için injuredDays yoksa injuredWeeks * 7'den başlat
+		 if (p.injuredDays === undefined || p.injuredDays === null) {
+		   p.injuredDays = p.injuredWeeks * 7;
+		 }
+
+		 p.injuredDays = Math.max(0, p.injuredDays - daysPassed);
+		 p.injuredWeeks = p.injuredDays > 0 ? Math.ceil(p.injuredDays / 7) : 0;
+
+		 if (p.injuredWeeks === 0) {
+		   p.injuredDays = 0;
+		   p.injuryType = '';
+		   p.injurySeverity = '';
+		   if (p.clubId === s.userClubId) {
+			 FGM.Utils.showToast(FGM.L('toastInjHealed'), FGM.L('toastInjHealedSub', { player: p.name }));
+		   }
+		 }
+	   });
+	 },
+
 
     completeWeek(userMatch, userGoals, oppGoals, winnerId, extraNote, metrics = {}, preSimMap = {}) {
       this._playedThisSlot = new Set();

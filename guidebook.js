@@ -199,11 +199,6 @@ window.FGM = window.FGM || {};
       btnGuide.textContent = t.btnGuide;
       btnGuide.onclick = () => this.openModal();
 
-      const btnExport = document.createElement('button');
-      btnExport.id = 'btnExportSaveFile';
-      btnExport.textContent = t.btnExport;
-      btnExport.onclick = () => this.exportSaveFile();
-
       const btnImport = document.createElement('button');
       btnImport.id = 'btnImportSaveFile';
       btnImport.textContent = t.btnImport;
@@ -215,17 +210,33 @@ window.FGM = window.FGM || {};
       fileInput.className = 'hidden';
       fileInput.onchange = e => this.importSaveFile(e);
 
-      btnImport.onclick = () => fileInput.click();
+      btnImport.onclick = async () => {
+        // Modern tarayıcıda dosya seçtirip üzerine yazma yetkisini (_saveFileHandle) de al
+        if (window.showOpenFilePicker) {
+          try {
+            const [handle] = await window.showOpenFilePicker({
+              types: [{
+                description: 'FGM Kayıt Dosyası (.json)',
+                accept: { 'application/json': ['.json'] }
+              }]
+            });
+            const file = await handle.getFile();
+            const text = await file.text();
+            if (this.applyImportedJson(text, handle)) return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        fileInput.click();
+      };
 
       const soundBtn = document.getElementById('btnSound');
       if (soundBtn) {
         bar.insertBefore(btnGuide, soundBtn);
-        bar.insertBefore(btnExport, soundBtn);
         bar.insertBefore(btnImport, soundBtn);
         bar.insertBefore(fileInput, soundBtn);
       } else {
         bar.appendChild(btnGuide);
-        bar.appendChild(btnExport);
         bar.appendChild(btnImport);
         bar.appendChild(fileInput);
       }
@@ -234,10 +245,8 @@ window.FGM = window.FGM || {};
     refreshButtonLabels() {
       const t = this.getTexts();
       const g = document.getElementById('btnOpenGuidebook');
-      const ex = document.getElementById('btnExportSaveFile');
       const im = document.getElementById('btnImportSaveFile');
       if (g) g.textContent = t.btnGuide;
-      if (ex) ex.textContent = t.btnExport;
       if (im) im.textContent = t.btnImport;
     },
 
@@ -274,58 +283,40 @@ window.FGM = window.FGM || {};
       render();
     },
 
-    exportSaveFile() {
+    applyImportedJson(text, fileHandle = null) {
       const t = this.getTexts();
-      if (FGM.Career && FGM.Career.state) FGM.Career.save();
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) {
-        FGM.Utils.showToast(t.toastNoSave, '');
-        return;
+      try {
+        const parsed = JSON.parse(text);
+        if (!parsed || !parsed.clubs || !parsed.players || !parsed.userClubId) {
+          throw new Error('Invalid structure');
+        }
+        if (FGM.Career && FGM.Career.importSaveFromJson) {
+          FGM.Career.importSaveFromJson(text);
+          FGM.Career._saveFileHandle = fileHandle;
+          FGM.Utils.showToast(t.toastImportOk, `${FGM.Career.getUserClub()?.name || ''} • ${FGM.Career.state.yearLabel}`);
+          if (FGM.UI && FGM.UI.Hub) FGM.UI.Hub.show();
+          return true;
+        }
+        throw new Error('Career module missing');
+      } catch {
+        FGM.Utils.showToast(t.toastImportErr, '');
+        return false;
       }
-      const clubShort = FGM.Career?.getUserClub()?.short || 'CAREER';
-      const yr = (FGM.Career?.state?.yearLabel || '2001_02').replace(/[^0-9]/g, '_');
-      const fileName = `FGM2002_${clubShort}_${yr}.json`;
-
-      const blob = new Blob([raw], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      FGM.Utils.showToast(t.toastExportOk, fileName);
     },
 
     importSaveFile(e) {
-      const t = this.getTexts();
       const file = e.target.files && e.target.files[0];
       e.target.value = '';
       if (!file) return;
 
       const reader = new FileReader();
       reader.onload = ev => {
-        try {
-          const text = String(ev.target.result || '');
-          const parsed = JSON.parse(text);
-          if (!parsed || !parsed.clubs || !parsed.players || !parsed.userClubId) {
-            throw new Error('Invalid structure');
-          }
-          localStorage.setItem(SAVE_KEY, text);
-          if (FGM.Career && FGM.Career.load()) {
-            FGM.Utils.showToast(t.toastImportOk, `${FGM.Career.getUserClub()?.name || ''} • ${FGM.Career.state.yearLabel}`);
-            if (FGM.UI && FGM.UI.Hub) FGM.UI.Hub.show();
-          } else {
-            throw new Error('Hydrate failed');
-          }
-        } catch {
-          FGM.Utils.showToast(t.toastImportErr, '');
-        }
+        this.applyImportedJson(String(ev.target.result || ''), null);
       };
       reader.readAsText(file, 'utf-8');
     }
   };
+
 
    document.addEventListener('DOMContentLoaded', () => {
     FGM.Guidebook.injectHeaderButtons();
