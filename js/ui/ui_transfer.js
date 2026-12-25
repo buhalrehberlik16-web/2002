@@ -39,7 +39,7 @@ FGM.UI = FGM.UI || {};
     renderIncomingOffersHtml() {
       const s = FGM.Career.state, offers = s.incomingOffers || [];
       if (!offers.length) return '';
-      const userClub = FGM.Career.getUserClub(), canSell = userClub.roster.length > FGM.Transfer.MIN_SQUAD;
+      const userClub = FGM.Career.getUserClub(), canSell = FGM.Transfer.getOwnedPlayerCount(userClub, s) > FGM.Transfer.MIN_SQUAD;
       return `<div class="neg-box" style="border-color:var(--gold);margin-bottom:14px;"><strong style="color:var(--gold);display:block;margin-bottom:8px;">${FGM.L('incomingOffersTitle', { n: offers.length })}</strong>${offers.map(off => {
         const buyer = s.clubs[off.buyerClubId], p = s.players[off.playerId]; if (!buyer || !p) return '';
         const val = FGM.Rating.calcMarketValue(p), wp = off.wagePct ?? 100;
@@ -133,9 +133,9 @@ FGM.UI = FGM.UI || {};
       const winLbl = win === 'SUMMER' ? FGM.L('winSummer') : (win === 'WINTER' ? FGM.L('winWinter') : FGM.L('winClosed'));
       const winColor = open ? '#86efac' : '#fca5a5', bosmanLbl = bosmanOn ? ` • <strong style="color:var(--gold);">${FGM.L('bosmanActiveTag')}</strong>` : '';
 
-      document.getElementById('transferWindowInfo').innerHTML = `<strong style="color:${winColor};">${winLbl}</strong>${bosmanLbl} • 📅 ${FGM.Career.getWeekDateLabel(s)} • ${FGM.L('stRep')}: <strong>${userClub.reputation}</strong>`;
-      const wageBill = FGM.Rating.calcClubWageBill(userClub, s.players);
-      document.getElementById('transferBudgetBadge').innerHTML = `<span class="hdr-pill money ${userClub.budget < 0 ? 'debt' : ''}">${FGM.L('curCash')}: ${fmtMoney(userClub.budget)}</span><span class="hdr-pill">${FGM.L('periodWage')}: ${fmtWage(wageBill)}</span><span class="hdr-pill">${FGM.L('squadLbl')}: ${userClub.roster.length} (Min ${FGM.Transfer.MIN_SQUAD})</span>`;
+      document.getElementById('transferWindowInfo').innerHTML = `<strong style="color:${winColor};">${winLbl}</strong>${bosmanLbl} • 📅 ${FGM.Career.getWeekDateLabel(s)} • ${FGM.L('stRep')}: <strong>${userClub.reputation}</strong>`;          const wageBill = FGM.Rating.calcClubWageBill(userClub, s.players);
+      const ownedCnt = FGM.Transfer.getOwnedPlayerCount(userClub, s), loanedCnt = FGM.Transfer.getLoanedInCount(userClub, s);
+      document.getElementById('transferBudgetBadge').innerHTML = `<span class="hdr-pill money ${userClub.budget < 0 ? 'debt' : ''}">${FGM.L('curCash')}: ${fmtMoney(userClub.budget)}</span><span class="hdr-pill">${FGM.L('periodWage')}: ${fmtWage(wageBill)}</span><span class="hdr-pill">${FGM.L('squadLbl')}: ${ownedCnt} (Min ${FGM.Transfer.MIN_SQUAD})</span><span class="hdr-pill">${FGM.L('loanQuotaPill', { cur: loanedCnt, max: FGM.Transfer.MAX_LOANED_IN })}</span>`;
 
       const ageEl = document.getElementById('trFilterAge');
       const ovrEl = document.getElementById('trFilterOvr');
@@ -325,36 +325,36 @@ FGM.UI = FGM.UI || {};
               : `<span class="status-badge" style="background:rgba(245,197,24,0.2);color:var(--gold);">${remM} ${FGM.L('moShort')}</span>`;
           }
 
-          let actionHtml = '';
-          if (mode === 'SELL') {
-            if (!open) actionHtml = `<span style="color:var(--muted);font-size:0.74rem;">${FGM.L('winClosed')}</span>`;
-            else if (userClub.roster.length <= FGM.Transfer.MIN_SQUAD) actionHtml = `<span style="color:#fca5a5;font-size:0.74rem;">Min ${FGM.Transfer.MIN_SQUAD}</span>`;
-            else if (p.loanFromClubId) actionHtml = `<span style="color:var(--muted);font-size:0.74rem;">${FGM.L('loanTag')}</span>`;
-            else if (p.retiringEndOfSeason) actionHtml = `<span style="color:#fca5a5;font-size:0.73rem;">${FGM.L('retiringWord')}</span>`;
-            else if (p.listedFor) {
-              const badge = p.listedFor === 'LOAN' ? `<span class="status-badge tier-starter">${FGM.L('listedLoanBadge')}</span>` : `<span class="status-badge status-regen">${FGM.L('listedSellBadge')}</span>`;
-              actionHtml = `${badge} <button class="danger sm-btn" data-act="unlist" data-pid="${p.id}">${FGM.L('btnUnlist')}</button>`;
-            } else {
-              actionHtml = `<button class="primary sm-btn" data-act="listsell" data-pid="${p.id}">${FGM.L('btnListSell')}</button> <button class="sm-btn" data-act="listloan" data-pid="${p.id}">${FGM.L('btnListLoan')}</button>`;
-            }
+        let actionHtml = '';
+        if (mode === 'SELL') {
+          if (!open) actionHtml = `<span style="color:var(--muted);font-size:0.74rem;">${FGM.L('winClosed')}</span>`;
+          else if (FGM.Transfer.getOwnedPlayerCount(userClub, s) <= FGM.Transfer.MIN_SQUAD) actionHtml = `<span style="color:#fca5a5;font-size:0.74rem;">Min ${FGM.Transfer.MIN_SQUAD}</span>`;
+          else if (p.loanFromClubId) actionHtml = `<span style="color:var(--muted);font-size:0.74rem;">${FGM.L('loanTag')}</span>`;
+          else if (p.retiringEndOfSeason) actionHtml = `<span style="color:#fca5a5;font-size:0.73rem;">${FGM.L('retiringWord')}</span>`;
+          else if (p.listedFor) {
+            const badge = p.listedFor === 'LOAN' ? `<span class="status-badge tier-starter">${FGM.L('listedLoanBadge')}</span>` : `<span class="status-badge status-regen">${FGM.L('listedSellBadge')}</span>`;
+            actionHtml = `${badge} <button class="danger sm-btn" data-act="unlist" data-pid="${p.id}">${FGM.L('btnUnlist')}</button>`;
           } else {
-            if (p.clubId === userClub.id) actionHtml = `<span class="status-badge status-regen">${FGM.L('inSquadBadge')}</span>`;
-            else if (isMyBosman) actionHtml = `<span class="status-badge status-regen">📅 ${bosmanJoinDate}</span>`;
-            else if (locked) actionHtml = `<span class="status-badge status-ban">🔒 ${p.negotiateLockUntilWeek - s.week}${FGM.L('wkShort')}</span>`;
-            else if (p.retiringEndOfSeason) actionHtml = `<span style="color:#fca5a5;font-size:0.73rem;">${FGM.L('retiringWord')}</span>`;
-            else if (!p.clubId) actionHtml = `<button class="success sm-btn" data-act="free" data-pid="${p.id}">${FGM.L('signFreeBtn')}</button>`;
-            else if (p.loanFromClubId) actionHtml = `<span class="status-badge status-bosman">🤝 ${FGM.L('loanTag')}</span>`;
-            else if (mode === 'LOAN_LIST' || (mode === 'AFFORDABLE' && affordSub === 'LOAN')) actionHtml = !open ? `<span style="color:var(--muted);font-size:0.74rem;">${FGM.L('winClosed')}</span>` : `<button class="success sm-btn" data-act="negloan" data-pid="${p.id}">${FGM.L('btnLoanOffer')}</button>`;
-            else {
-              const lockedMin = club && club.roster.length <= FGM.Transfer.MIN_SQUAD;
-              if (bosman) { actionHtml = `<button class="success sm-btn" data-act="bosman" data-pid="${p.id}">${FGM.L('btnBosmanZero')}</button>`; if (open && !lockedMin) actionHtml += ` <button class="primary sm-btn" data-act="neg" data-pid="${p.id}">${FGM.L('offerBtn')}</button>`; }
-              else if (!open) actionHtml = `<span style="color:var(--muted);font-size:0.74rem;">${mode === 'BOSMAN' ? FGM.L('opensInJan') : FGM.L('winClosed')}</span>`;
-              else if (lockedMin) actionHtml = `<span style="color:#fca5a5;font-size:0.74rem;">Min ${FGM.Transfer.MIN_SQUAD}</span>`;
-              else actionHtml = `<button class="primary sm-btn" data-act="neg" data-pid="${p.id}">${FGM.L('offerBtn')}</button>`;
-            }
-            const watchBtn = `<button class="sm-btn" data-watch="${p.id}" style="${watched ? 'border-color:var(--gold);color:var(--gold);' : ''}">${watched ? FGM.L('btnWatched') : FGM.L('btnWatch')}</button>`;
-            actionHtml = `<span style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:center;">${actionHtml} ${watchBtn}</span>`;
+            actionHtml = `<button class="primary sm-btn" data-act="listsell" data-pid="${p.id}">${FGM.L('btnListSell')}</button> <button class="sm-btn" data-act="listloan" data-pid="${p.id}">${FGM.L('btnListLoan')}</button>`;
           }
+        } else {
+          if (p.clubId === userClub.id) actionHtml = `<span class="status-badge status-regen">${FGM.L('inSquadBadge')}</span>`;
+          else if (isMyBosman) actionHtml = `<span class="status-badge status-regen">📅 ${bosmanJoinDate}</span>`;
+          else if (locked) actionHtml = `<span class="status-badge status-ban">🔒 ${p.negotiateLockUntilWeek - s.week}${FGM.L('wkShort')}</span>`;
+          else if (p.retiringEndOfSeason) actionHtml = `<span style="color:#fca5a5;font-size:0.73rem;">${FGM.L('retiringWord')}</span>`;
+          else if (!p.clubId) actionHtml = `<button class="success sm-btn" data-act="free" data-pid="${p.id}">${FGM.L('signFreeBtn')}</button>`;
+          else if (p.loanFromClubId) actionHtml = `<span class="status-badge status-bosman">🤝 ${FGM.L('loanTag')}</span>`;
+          else if (mode === 'LOAN_LIST' || (mode === 'AFFORDABLE' && affordSub === 'LOAN')) actionHtml = !open ? `<span style="color:var(--muted);font-size:0.74rem;">${FGM.L('winClosed')}</span>` : `<button class="success sm-btn" data-act="negloan" data-pid="${p.id}">${FGM.L('btnLoanOffer')}</button>`;
+          else {
+            const lockedMin = club && FGM.Transfer.getOwnedPlayerCount(club, s) <= FGM.Transfer.MIN_SQUAD;
+            if (bosman) { actionHtml = `<button class="success sm-btn" data-act="bosman" data-pid="${p.id}">${FGM.L('btnBosmanZero')}</button>`; if (open && !lockedMin) actionHtml += ` <button class="primary sm-btn" data-act="neg" data-pid="${p.id}">${FGM.L('offerBtn')}</button>`; }
+            else if (!open) actionHtml = `<span style="color:var(--muted);font-size:0.74rem;">${mode === 'BOSMAN' ? FGM.L('opensInJan') : FGM.L('winClosed')}</span>`;
+            else if (lockedMin) actionHtml = `<span style="color:#fca5a5;font-size:0.74rem;">Min ${FGM.Transfer.MIN_SQUAD}</span>`;
+            else actionHtml = `<button class="primary sm-btn" data-act="neg" data-pid="${p.id}">${FGM.L('offerBtn')}</button>`;
+          }
+          const watchBtn = `<button class="sm-btn" data-watch="${p.id}" style="${watched ? 'border-color:var(--gold);color:var(--gold);' : ''}">${watched ? FGM.L('btnWatched') : FGM.L('btnWatch')}</button>`;
+          actionHtml = `<span style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:center;">${actionHtml} ${watchBtn}</span>`;
+        }
 
           return `<tr class="${isMyBosman ? 'player-row' : ''}"><td><strong data-pcard="${p.id}">${p.name}</strong></td><td>${club ? `${FGM.SVG.crest(club, 'sm')} ${club.short} <small style="color:var(--muted);">(${club.reputation})</small>` : FGM.L('freeWord')}</td><td>${p.pos}</td><td>${p.age}</td><td><strong style="color:var(--gold);">${p.ovr}</strong></td><td><span class="tier-tag tier-${tier}">${tierLbl}</span></td><td>${contractStr}</td><td>${fmtWage(expWage)}</td><td>${fmtMoney(val)}</td><td>${actionHtml}</td></tr>`;
         }).join('');

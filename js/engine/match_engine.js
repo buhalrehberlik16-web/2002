@@ -268,8 +268,13 @@ window.FGM = window.FGM || {};
       const uTier = Math.max(1, uLg?.tier || 1);
       const oTier = Math.max(1, oLg?.tier || 1);
 
-      this.holdLimit = +(2.0 + (uTier - 1) * 0.15).toFixed(2);
-      this.aiHoldLimit = +(2.3 + (oTier - 1) * 0.15).toFixed(2);
+	   this.userStarBonuses = FGM.Rating.getLineupStarBonuses(this.userClub, s.players);
+	   this.oppStarBonuses = FGM.Rating.getLineupStarBonuses(this.oppClub, s.players);
+
+	   const baseUserHold = +(2.0 + (uTier - 1) * 0.15).toFixed(2);
+	   const baseAiHold = +(2.3 + (oTier - 1) * 0.15).toFixed(2);
+	   this.holdLimit = +(baseUserHold * (1 + (this.userStarBonuses.defHoldPct || 0) / 100)).toFixed(2);
+	   this.aiHoldLimit = +(baseAiHold * (1 + (this.oppStarBonuses.defHoldPct || 0) / 100)).toFixed(2);
 
       this.pScore = 0; this.aScore = 0; this.period = 'NORMAL'; this.clockElapsed = 0; this.lastRenderedLiveMin = -1;
       this.metrics = { postHits: 0, userScorers: [], oppScorers: [] };
@@ -684,7 +689,7 @@ window.FGM = window.FGM || {};
       }
     },
 
-    collideCapsule(pad, isPlayer) {
+        collideCapsule(pad, isPlayer) {
       const b = this.ball, capR = pad.h / 2, segHalf = pad.w / 2 - capR;
       const clampedX = clamp(b.x, pad.x - segHalf, pad.x + segHalf);
       const dx = b.x - clampedX, dy = b.y - pad.y, dist = Math.hypot(dx, dy), minD = b.r + capR;
@@ -694,17 +699,22 @@ window.FGM = window.FGM || {};
         if (dist > 0.001) { nx = dx / dist; ny = dy / dist; }
         b.x = clampedX + nx * (minD + 1.8); b.y = pad.y + ny * (minD + 1.8);
 
+        const sb = isPlayer ? (this.userStarBonuses || {}) : (this.oppStarBonuses || {});
+        const curveMult = 1 + ((sb.midCurvePct || 0) / 100) * 0.35;
+        const accelStep = +(0.05 * (1 + (sb.fwdAccelPct || 0) / 100)).toFixed(4);
+
         const relX = clamp(b.x - pad.x, -pad.w / 2, pad.w / 2), zoneHalf = pad.w / 6, outDirY = isPlayer ? -1 : 1;
         let theta = 0;
-        if (relX < -zoneHalf) theta = -(0.72 + ((-relX - zoneHalf) / (pad.w / 2 - zoneHalf)) * 0.22);
-        else if (relX > zoneHalf) theta = (0.72 + ((relX - zoneHalf) / (pad.w / 2 - zoneHalf)) * 0.22);
-        else theta = (relX / zoneHalf) * 0.14;
+        if (relX < -zoneHalf) theta = -(0.72 + ((-relX - zoneHalf) / (pad.w / 2 - zoneHalf)) * 0.22) * curveMult;
+        else if (relX > zoneHalf) theta = (0.72 + ((relX - zoneHalf) / (pad.w / 2 - zoneHalf)) * 0.22) * curveMult;
+        else theta = (relX / zoneHalf) * 0.14 * curveMult;
+        theta = clamp(theta, -1.12, 1.12);
 
         b.lastTouch = isPlayer ? 'PLAYER' : 'AI'; b.bouncedWall = false;
         if (pad.hitCd <= 0) {
           pad.hitCd = 0.09;
-          if (b.mult < 2.30) b.mult = Math.min(2.30, +(b.mult + 0.05).toFixed(2));
-          else if ((b.heatHits || 0) >= 6) b.mult = Math.min(2.90, +(b.mult + 0.03).toFixed(2));
+          if (b.mult < 2.30) b.mult = Math.min(2.30, +(b.mult + accelStep).toFixed(3));
+          else if ((b.heatHits || 0) >= 6) b.mult = Math.min(2.90, +(b.mult + 0.03).toFixed(3));
           if (b.mult >= (this.heatThreshold - 0.01)) b.heatHits = (b.heatHits || 0) + 1;
           FGM.Audio.hit(b.mult);
           if (!isPlayer) this.ai.aimBias = b.mult >= 1.80 ? [-40, 40][Math.floor(Math.random() * 2)] : [-22, 0, 22][Math.floor(Math.random() * 3)];

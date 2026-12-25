@@ -5,6 +5,24 @@ window.FGM = window.FGM || {};
 
   FGM.Transfer = {
     MIN_SQUAD: 16,
+    MAX_LOANED_IN: 5,
+
+    getOwnedPlayerCount(club, state) {
+      if (!club || !club.roster) return 0;
+      return club.roster.filter(id => {
+        const p = state.players[id];
+        return p && !p.loanFromClubId;
+      }).length;
+    },
+
+    getLoanedInCount(club, state) {
+      if (!club || !club.roster) return 0;
+      return club.roster.filter(id => {
+        const p = state.players[id];
+        return p && !!p.loanFromClubId;
+      }).length;
+    },
+
 
     getWindowStatus(state) {
       if (FGM.Career && FGM.Career.getWeekDateObj) {
@@ -75,10 +93,11 @@ window.FGM = window.FGM || {};
       return top5.includes(countryId);
     },
 
-    getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buyerClub = null) {
+	getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buyerClub = null) {
       if (!sellerClub) return { willing: false, chance: 0, flatReject: true, minFee: 0, msg: FGM.L('errClubNotFound') };
-      if (sellerClub.roster.length <= this.MIN_SQUAD) return { willing: false, chance: 0, flatReject: true, minFee: 0, msg: FGM.L('errMinSquadLoan', { club: sellerClub.name, min: this.MIN_SQUAD }) };
+      if (this.getOwnedPlayerCount(sellerClub, state) <= this.MIN_SQUAD) return { willing: false, chance: 0, flatReject: true, minFee: 0, msg: FGM.L('errMinSquadLoan', { club: sellerClub.name, min: this.MIN_SQUAD }) };
       if (player.loanFromClubId) return { willing: false, chance: 0, flatReject: true, minFee: 0, msg: FGM.L('errAlreadyLoaned') };
+
 
       const buyer = buyerClub || state.clubs[state.userClubId];
       const inXI = (sellerClub.lineup || []).includes(player.id);
@@ -251,9 +270,9 @@ window.FGM = window.FGM || {};
       return +(Math.max(0.08, baseVal * statusMult * debtDiscount * contractMult)).toFixed(2);
     },
 
-    calcClubSellFeeChance(buyerClub, sellerClub, player, offerM, state) {
-	  if (player.loanFromClubId) return { chance: 0, flatReject: true, reason: FGM.L('errAlreadyLoaned') };
-      if (sellerClub.roster.length <= this.MIN_SQUAD) return { chance: 0, flatReject: true, reason: FGM.L('errMinSquadSell', { club: sellerClub.name, min: this.MIN_SQUAD }) };
+	calcClubSellFeeChance(buyerClub, sellerClub, player, offerM, state) {
+      if (player.loanFromClubId) return { chance: 0, flatReject: true, reason: FGM.L('errAlreadyLoaned') };
+      if (this.getOwnedPlayerCount(sellerClub, state) <= this.MIN_SQUAD) return { chance: 0, flatReject: true, reason: FGM.L('errMinSquadSell', { club: sellerClub.name, min: this.MIN_SQUAD }) };
       if (buyerClub.budget < offerM) return { chance: 0, flatReject: true, reason: FGM.L('errBudgetInsufficient') };
       const repCheck = this.checkPlayerAcceptance(buyerClub, sellerClub, player, state, false);
       if (!repCheck.ok) return { chance: 0, flatReject: true, reason: repCheck.reason };
@@ -338,14 +357,14 @@ window.FGM = window.FGM || {};
       return topN[Math.floor(Math.random() * topN.length)];
     },
 
-    setPlayerListing(userClub, player, listType, state) {
-      if (listType && !this.isWindowOpen(state)) return { ok: false, reason: FGM.L('winClosed') };
-      if (listType && userClub.roster.length <= this.MIN_SQUAD) return { ok: false, reason: FGM.L('errMinSquadOwn', { min: this.MIN_SQUAD }) };
-      if (listType && player.loanFromClubId) return { ok: false, reason: FGM.L('errCantListLoan') };
-      if (listType && player.retiringEndOfSeason) return { ok: false, reason: FGM.L('errCantListRetiring') };
-      player.listedFor = listType || null;
-      return { ok: true, listedFor: player.listedFor };
-    },
+	  setPlayerListing(userClub, player, listType, state) {
+		if (listType && !this.isWindowOpen(state)) return { ok: false, reason: FGM.L('winClosed') };
+		if (listType && this.getOwnedPlayerCount(userClub, state) <= this.MIN_SQUAD) return { ok: false, reason: FGM.L('errMinOwnedSquad', { min: this.MIN_SQUAD }) };
+		if (listType && player.loanFromClubId) return { ok: false, reason: FGM.L('errCantListLoan') };
+		if (listType && player.retiringEndOfSeason) return { ok: false, reason: FGM.L('errCantListRetiring') };
+		player.listedFor = listType || null;
+		return { ok: true, listedFor: player.listedFor };
+	  },
 
     calcAiBuyAcceptanceChance(buyerClub, player, counterAmountM, isLoan, initialOfferM, counterWagePct = 100, initialWagePct = 100) {
       const pWage = player.wage || FGM.Rating.calcPeriodWage(player);
@@ -378,10 +397,10 @@ window.FGM = window.FGM || {};
       if (idx === -1) return { ok: false, reason: FGM.L('errOfferNotFound') };
       const off = state.incomingOffers[idx]; state.incomingOffers.splice(idx, 1);
 
-      const userClub = state.clubs[state.userClubId], buyer = state.clubs[off.buyerClubId], p = state.players[off.playerId];
-      if (!p || p.clubId !== userClub.id || userClub.roster.length <= this.MIN_SQUAD) {
-        return { ok: false, reason: FGM.L('errMinSquadRule', { min: this.MIN_SQUAD }) };
-      }
+		const userClub = state.clubs[state.userClubId], buyer = state.clubs[off.buyerClubId], p = state.players[off.playerId];
+		if (!p || p.clubId !== userClub.id || this.getOwnedPlayerCount(userClub, state) <= this.MIN_SQUAD) {
+		  return { ok: false, reason: FGM.L('errMinOwnedSquad', { min: this.MIN_SQUAD }) };
+		}
       const isLoan = off.type === 'LOAN';
       const evalRes = this.calcAiBuyAcceptanceChance(buyer, p, counterAmountM, isLoan, off.amount, counterWagePct, off.wagePct ?? 100);
       if (Math.random() * 100 < evalRes.chance) {
@@ -420,9 +439,10 @@ window.FGM = window.FGM || {};
       }
     },
 
-    evaluateLoanOffer(buyerClub, sellerClub, player, loanFeeM, wageSharePct, state) {
-      if (!this.isWindowOpen(state)) return { ok: false, flatReject: true, reason: FGM.L('winClosed') };
-      if (this.isNegotiationLocked(player, state)) return { ok: false, flatReject: true, reason: FGM.L('errNegLocked', { w: player.negotiateLockUntilWeek - state.week }) };
+		  evaluateLoanOffer(buyerClub, sellerClub, player, loanFeeM, wageSharePct, state) {
+		if (!this.isWindowOpen(state)) return { ok: false, flatReject: true, reason: FGM.L('winClosed') };
+		if (this.getLoanedInCount(buyerClub, state) >= this.MAX_LOANED_IN) return { ok: false, flatReject: true, reason: FGM.L('errMaxLoanedIn', { max: this.MAX_LOANED_IN }) };
+		if (this.isNegotiationLocked(player, state)) return { ok: false, flatReject: true, reason: FGM.L('errNegLocked', { w: player.negotiateLockUntilWeek - state.week }) };
 
       const w = player.wage || FGM.Rating.calcPeriodWage(player);
       const totalCost = +(loanFeeM + w * (wageSharePct / 100)).toFixed(4);
@@ -618,12 +638,12 @@ window.FGM = window.FGM || {};
       return { ok: false, locked: true, chance: evalRes.chance, reason: FGM.L('errRenew1WkLock', { player: player.name, cnt: player.renewFailCount }) };
     },
 
-    generateIncomingOffers(state) {
-      state.incomingOffers = state.incomingOffers || [];
-      if (!this.isWindowOpen(state)) { state.incomingOffers = []; return; }
+  generateIncomingOffers(state) {
+    state.incomingOffers = state.incomingOffers || [];
+    if (!this.isWindowOpen(state)) { state.incomingOffers = []; return; }
 
-      const userClub = state.clubs[state.userClubId];
-      if (!userClub || userClub.roster.length <= this.MIN_SQUAD) { state.incomingOffers = []; return; }
+    const userClub = state.clubs[state.userClubId];
+    if (!userClub || this.getOwnedPlayerCount(userClub, state) <= this.MIN_SQUAD) { state.incomingOffers = []; return; }
 
       state.incomingOffers = state.incomingOffers.filter(off => {
         const p = state.players[off.playerId], b = state.clubs[off.buyerClubId];
@@ -698,7 +718,7 @@ window.FGM = window.FGM || {};
       if (!accept) return { ok: true, rejected: true };
 
       const userClub = state.clubs[state.userClubId], buyer = state.clubs[off.buyerClubId], p = state.players[off.playerId];
-      if (!p || p.clubId !== userClub.id || userClub.roster.length <= this.MIN_SQUAD) return { ok: false, reason: FGM.L('errMinSquadRule', { min: this.MIN_SQUAD }) };
+      if (!p || p.clubId !== userClub.id || this.getOwnedPlayerCount(userClub, state) <= this.MIN_SQUAD) return { ok: false, reason: FGM.L('errMinOwnedSquad', { min: this.MIN_SQUAD }) };
 
       if (off.type === 'LOAN') this.executeLoan(buyer, userClub, p, off.amount, state, off.wagePct ?? 100);
       else this.executeBuy(buyer, userClub, p, off.amount, state, 3, p.wage);

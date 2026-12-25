@@ -576,6 +576,30 @@ window.FGM = window.FGM || {};
       const gk = playersMap[club.lineup[0]];
       return gk ? this.getEffectiveOvr(gk, 'KL') : 55;
     },
+	
+	    getLineupStarBonuses(club, playersMap) {
+      const res = { gkStars: 0, defStars: 0, midStars: 0, fwdStars: 0, gkRetreatPct: 0, defHoldPct: 0, midCurvePct: 0, fwdAccelPct: 0 };
+      if (!club || !Array.isArray(club.lineup)) return res;
+
+      club.lineup.forEach((pid, idx) => {
+        const p = playersMap[pid];
+        if (!p || !this.isPlayerAvailable(p)) return;
+        const slotPos = FORMATION_442[idx];
+        // Oyuncu 82+ yıldız olmalı ve kendi doğal mevkisinde (cezasız) oynamalı
+        if ((p.ovr || 0) >= 82 && this.getPositionPenalty(p, slotPos) === 0) {
+          if (slotPos === 'KL') res.gkStars++;
+          else if (slotPos === 'DEF') res.defStars++;
+          else if (slotPos === 'OS') res.midStars++;
+          else if (slotPos === 'FV') res.fwdStars++;
+        }
+      });
+
+      res.gkRetreatPct = res.gkStars > 0 ? 20 : 0;
+      res.defHoldPct = res.defStars * 5;     // Her DEF yıldızı +%5 (Maks +%20)
+      res.midCurvePct = res.midStars * 25;   // Her OS yıldızı +%25 (Maks +%100)
+      res.fwdAccelPct = res.fwdStars * 50;   // Her FV yıldızı +%50 (0.05 -> 0.075 -> 0.10)
+      return res;
+    },
 
     calcClubWageBill(club, playersMap) {
       let total = 0;

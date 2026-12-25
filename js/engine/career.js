@@ -1429,7 +1429,7 @@ function compactStateForSave(st) {
             const roll = Math.random(), cat = roll < 0.60 ? INJURY_CATALOG.LIGHT : (roll < 0.90 ? INJURY_CATALOG.MEDIUM : INJURY_CATALOG.SEVERE);
             const dur = cat.minWeeks + Math.floor(Math.random() * (cat.maxWeeks - cat.minWeeks + 1));
             const injKey = cat.names[Math.floor(Math.random() * cat.names.length)];
-            cand.injuredWeeks = dur; cand.injuredDays = dur * 7; cand.injuryType = injKey; cand.injurySeverity = cat.severity;
+            cand.injuredWeeks = dur; cand.injuredDays = dur * 7; cand.injuryOrigWeeks = dur; cand.injuryType = injKey; cand.injurySeverity = cat.severity;
             if (this._justInjuredThisSlot) this._justInjuredThisSlot.add(cand.id);
             const injLbl = FGM.L(injKey), sevLbl = FGM.L(cat.severity);
             if (c.id === s.userClubId) {
@@ -1796,14 +1796,21 @@ function compactStateForSave(st) {
 		 p.injuredDays = Math.max(0, p.injuredDays - daysPassed);
 		 p.injuredWeeks = p.injuredDays > 0 ? Math.ceil(p.injuredDays / 7) : 0;
 
-		 if (p.injuredWeeks === 0) {
-		   p.injuredDays = 0;
-		   p.injuryType = '';
-		   p.injurySeverity = '';
-		   if (p.clubId === s.userClubId) {
-			 FGM.Utils.showToast(FGM.L('toastInjHealed'), FGM.L('toastInjHealedSub', { player: p.name }));
-		   }
-		 }
+      if (p.injuredWeeks === 0) {
+        const origW = p.injuryOrigWeeks || (p.injurySeverity === 'injSevLight' ? 2 : 4);
+        const returnFit = origW >= 3
+          ? (60 + Math.floor(Math.random() * 11)) // 3 hafta ve üzeri -> %60 - %70 arası
+          : (75 + Math.floor(Math.random() * 11)); // 3 haftadan az -> %75 - %85 arası
+        p.fitness = Math.min(p.fitness !== undefined ? p.fitness : 100, returnFit);
+
+        p.injuredDays = 0;
+        p.injuryOrigWeeks = 0;
+        p.injuryType = '';
+        p.injurySeverity = '';
+        if (p.clubId === s.userClubId) {
+          FGM.Utils.showToast(FGM.L('toastInjHealed'), FGM.L('toastInjHealedSub', { player: p.name }));
+        }
+      }
 	   });
 	 },
 

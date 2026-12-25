@@ -228,14 +228,11 @@ FGM.UI = FGM.UI || {};
           <div class="finance-log" style="max-height:140px;">${matchRows}</div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
-          <div class="neg-box" style="margin:0;">
-            <strong style="color:#fca5a5;display:block;margin-bottom:4px;">${FGM.L('simInjuriesTitle', { n: sum.injuries.length })}</strong>
-            ${listHtml(sum.injuries, FGM.L('simNoInjuries'), '#fca5a5')}
-          </div>
-          <div class="neg-box" style="margin:0;">
-            <strong style="color:#fde047;display:block;margin-bottom:4px;">${FGM.L('simCardsTitle', { n: sum.cards.length })}</strong>
-            ${listHtml(sum.cards, FGM.L('simNoCards'), '#fde047')}
-          </div>
+          <div class="neg-box" style="margin-bottom:10px;">
+          <strong style="color:#fca5a5;display:block;margin-bottom:4px;">${FGM.L('simInjuriesTitle', { n: sum.injuries.length })}</strong>
+          ${listHtml(sum.injuries, FGM.L('simNoInjuries'), '#fca5a5')}
+        </div>
+
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
           <div class="neg-box" style="margin:0;">

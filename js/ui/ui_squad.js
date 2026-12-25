@@ -166,7 +166,22 @@ FGM.UI = FGM.UI || {};
           this.openPlayerCardModal(tr.dataset.pid);
         };
       });
-    },
+	       // Mevcut render() sonuna ekleyin:
+      const sb = FGM.Rating.getLineupStarBonuses(club, s.players);
+      const bonusItems = [];
+      if (sb.gkRetreatPct > 0) bonusItems.push(FGM.L('starBonusGk', { pct: sb.gkRetreatPct }));
+      if (sb.defHoldPct > 0) bonusItems.push(FGM.L('starBonusDef', { n: sb.defStars, pct: sb.defHoldPct }));
+      if (sb.midCurvePct > 0) bonusItems.push(FGM.L('starBonusMid', { n: sb.midStars, pct: sb.midCurvePct }));
+      if (sb.fwdAccelPct > 0) bonusItems.push(FGM.L('starBonusFwd', { n: sb.fwdStars, pct: sb.fwdAccelPct }));
+
+      const starBox = document.getElementById('squadStarBonusBox');
+      if (starBox) {
+        starBox.innerHTML = `<strong style="color:var(--gold);display:block;margin-bottom:4px;">${FGM.L('starBonusTitle')}</strong>` +
+          (bonusItems.length
+            ? `<div style="display:flex;gap:10px;flex-wrap:wrap;font-size:0.82rem;color:#fde047;font-weight:700;">${bonusItems.map(x => `<span>${x}</span>`).join(' • ')}</div>`
+            : `<span style="font-size:0.8rem;color:var(--muted);">${FGM.L('starBonusNone')}</span>`);
+      }
+    },	
 
     onPitchSlotClick(slotIdx) {
       const club = FGM.Career.getUserClub();
