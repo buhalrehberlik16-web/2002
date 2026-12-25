@@ -1,40 +1,41 @@
 window.FGM = window.FGM || {};
 
 (function (FGM) {
-  const SAVE_KEY = 'fgm2002_career_v2';
-
   const GUIDE_DATA = {
     tr: {
       btnGuide: '📖 Kural Kitabı',
-      btnExport: '📤 Yedek İndir',
       btnImport: '📥 Yedek Yükle',
-      toastNoSave: 'İndirilecek kayıtlı kariyer bulunamadı!',
-      toastExportOk: '📤 Kariyer Yedeği İndirildi',
       toastImportOk: '📥 Kariyer Yedeği Yüklendi!',
       toastImportErr: '❌ Geçersiz veya bozuk kayıt dosyası!',
       title: '📖 2001–02 Avrupa Kulüpler Ligi — Kural Kitabı & Rehber',
       tabs: [
         {
           id: 'match',
-          label: '⚽ Maç, Çubuk & Heatseeker',
+          label: '⚽ Maç, Yıldızlar & Heatseeker',
           html: `
             <div class="neg-box">
               <strong style="color:var(--gold);display:block;margin-bottom:6px;">🕹️ Raket (Çubuk) Fiziği ve Kontrol</strong>
               • <strong>Genişlik & Hız:</strong> Raketinin genişliği (56–116 px) ve maksimum hızı, sahadaki <strong>canlı takım OVR</strong> değerine göre belirlenir. Kırmızı kart görmek canlı OVR'yi <strong>-8</strong> düşürür ve çubuğunu küçültüp yavaşlatır.<br>
-              • <strong>Geri Çekilme Hızı (Kaleci Etkisi):</strong> Raketi ileri sürerken tam hızda hareket edersin; ancak <strong>geriye (kalene doğru)</strong> çekerken hızın <strong>İlk 11 Kalecinin (KL) OVR</strong> değerine göre sınırlandırılır. Yıldız kaleciler (82+ OVR) ekstra +%20 geri çekilme refleksi sağlar.<br>
+              • <strong>Geri Çekilme Hızı (Kaleci Etkisi):</strong> Raketi ileri sürerken tam hızda hareket edersin; ancak <strong>geriye (kalene doğru)</strong> çekerken hızın <strong>İlk 11 Kalecinin (KL) OVR</strong> değerine göre sınırlandırılır.<br>
               • <strong>Vuruş Açısı:</strong> Çubuğun orta bölgesi düz ve kontrollü pas/şut çıkarırken, sağ ve sol uç köşeleri topa keskin çapraz açı verir.
+            </div>
+            <div class="neg-box" style="border-color:#a855f7;">
+              <strong style="color:#e9d5ff;display:block;margin-bottom:6px;">⭐ 4-4-2 Yıldız Bölge Bonusları (82+ OVR)</strong>
+              İlk 11'de <strong>kendi doğal mevkisinde</strong> oynayan her <strong>82+ OVR</strong> yıldız oyuncu takım fiziğine doğrudan bonus sağlar:<br>
+              • <strong>🧤 Kaleci (KL - 1 Slot):</strong> Geri çekilme refleks hızını <strong>+%20</strong> artırır.<br>
+              • <strong>🛡️ Defans (DEF - 4 Slot):</strong> Her yıldız savunmacı yarı sahada top tutma süresini <strong>+%5</strong> uzatır (4 yıldızda <strong>+%20</strong>).<br>
+              • <strong>⚙️ Orta Saha (OS - 4 Slot):</strong> Her yıldız orta saha şut açısı ve falsosunu <strong>+%25</strong> artırır (4 yıldızda <strong>+%100</strong>).<br>
+              • <strong>🔥 Forvet (FV - 2 Slot):</strong> Her yıldız forvet vuruş başına top hızlanmasını <strong>+%50</strong> artırır (0.05x → 0.075x → 2 yıldızda 0.10x, yani Heatseeker'a iki kat hızlı ulaşır).
             </div>
             <div class="neg-box" style="border-color:#facc15;">
               <strong style="color:var(--gold);display:block;margin-bottom:6px;">🔥 Heatseeker (Isı Güdümlü Şut)</strong>
-              • Her başarılı raket temasında topun hız çarpanı <strong>+0.05x</strong> artar.<br>
               • Hız çarpanı <strong>2.00x</strong> eşiğine (Karlı havada <strong>1.85x</strong>) ulaştığında top altın-kırmızı alev izi bırakarak <strong>Heatseeker (Isı Güdümlü)</strong> moduna geçer.<br>
-              • Heatseeker aktifken top rakip yarı sahaya geçtiğinde veya yan duvardan sektiğinde <strong>otomatik olarak rakip kalenin köşelerine doğru kavis alır</strong>. Ralli uzadıkça (6+ vuruş) top kalenin en uzak köşelerine yönelir.
+              • Heatseeker aktifken top rakip yarı sahaya geçtiğinde veya yan duvardan sektiğinde <strong>otomatik olarak rakip kalenin köşelerine doğru kavis alır</strong>.
             </div>
             <div class="neg-box" style="border-color:#ef4444;">
               <strong style="color:#fca5a5;display:block;margin-bottom:6px;">🟨🟥 Yarı Sahada Top Tutma Kuralı (Hakem)</strong>
-              • Top kendi yarı sahanda kaldığı sürece sağ paneldeki <strong>Hakem Sayacı</strong> dolar.<br>
-              • Süre dolduğunda hakem zaman geçirme nedeniyle rastgele bir oyuncuna <strong>Sarı Kart</strong>, aynı oyuncuya ikinci kez denk gelirse <strong>Kırmızı Kart</strong> verir ve topu rakip yarı sahaya gönderir.<br>
-              • <strong>Lig Kademesi Toleransı:</strong> 1. Lig'de limit <strong>1.90 sn</strong>'dir. Alt liglerde her kademe için <strong>+0.15 sn</strong> ek tolerans tanınır (2. Lig: 2.05 sn, 3. Lig: 2.20 sn, 4. Lig: 2.35 sn).
+              • Top kendi yarı sahanda kaldığı sürece sağ paneldeki <strong>Hakem Sayacı</strong> dolar. Süre dolduğunda hakem zaman geçirme nedeniyle rastgele bir oyuncuna <strong>Sarı Kart</strong> (ikinci kez denk gelirse <strong>Kırmızı Kart</strong>) verir.<br>
+              • <strong>Lig Kademesi Toleransı:</strong> 1. Lig'de baz limit <strong>2.00 sn</strong>'dir; alt liglerde her kademe için <strong>+0.15 sn</strong> ek tolerans tanınır.
             </div>`
         },
         {
@@ -45,84 +46,91 @@ window.FGM = window.FGM || {};
               <strong style="color:var(--gold);display:block;margin-bottom:6px;">📅 Sezon Takvimi ve Dönemler</strong>
               • <strong>Temmuz – Ağustos (Yaz Transferi):</strong> İlk 2 hafta sezon öncesi hazırlık dönemidir, ardından ligler ve Avrupa ön elemeleri başlar.<br>
               • <strong>Ocak (Kış Tatili & Ara Transfer):</strong> Ocak ayında 3 haftalık kış tatili ve ara transfer penceresi açılır. Aynı zamanda sözleşmesinin bitimine ≤6 ay kalan oyuncularla <strong>Bosman</strong> ön-sözleşmesi imzalanabilir.<br>
-              • <strong>Maaş Kesintileri:</strong> Kadro maaşları ve TV/Sponsorluk gelirleri her hafta değil, <strong>Yaz ve Kış transfer dönemlerinin başında</strong> tek seferde kasaya işlenir.
+              • <strong>Maaş Kesintileri:</strong> Kadro maaşları ve TV/Sponsorluk gelirleri <strong>Yaz ve Kış transfer dönemlerinin başında</strong> kasaya işlenir.
             </div>
             <div class="neg-box" style="border-color:#38bdf8;">
               <strong style="color:#7dd3fc;display:block;margin-bottom:6px;">❄️🌧️☀️ Hava Koşullarının Maça Etkisi</strong>
-              Hava durumu ev sahibi ülkenin iklim kuşağına (Kuzey/Soğuk, Ilıman, Akdeniz) ve maç tarihine göre belirlenir:<br>
               • <strong>🌤️ İdeal Hava:</strong> Standart fizik kuralları geçerlidir.<br>
-              • <strong>❄️ Karlı Hava:</strong> Zemin ağırlaşır; raket hızı <strong>-%7</strong>, kaleci geri çekilmesi <strong>-%5</strong> ve şut hızı <strong>-%5</strong> düşer. Buna karşılık Heatseeker eşiği <strong>1.85x</strong> seviyesine iner (top daha çabuk alev alır) ve top turuncu renge döner.<br>
+              • <strong>❄️ Karlı Hava:</strong> Zemin ağırlaşır; raket hızı <strong>-%7</strong>, kaleci geri çekilmesi <strong>-%5</strong> ve şut hızı <strong>-%5</strong> düşer. Buna karşılık Heatseeker eşiği <strong>1.85x</strong> seviyesine iner ve top turuncu renge döner.<br>
               • <strong>🌧️ Yağmurlu Hava:</strong> Islak zeminde top hızlanır (<strong>+%6 Şut Hızı</strong>), kaleci geri dönüşü <strong>-%5</strong> zorlaşır.<br>
               • <strong>☀️ Sıcak Hava (Yaz):</strong> Top <strong>+%5</strong> daha hızlı gider; ancak <strong>70. dakikadan itibaren</strong> sıcaktan dolayı raket hızın <strong>-%4</strong> düşer.
             </div>`
         },
         {
           id: 'squad',
-          label: '📋 Takım OVR, Kaptan & Kondisyon',
+          label: '📋 Kadro, Sağlık & Cezalar',
           html: `
             <div class="neg-box">
-              <strong style="color:var(--gold);display:block;margin-bottom:6px;">📊 Takım Overall (OVR) Nasıl Hesaplanır?</strong>
+              <strong style="color:var(--gold);display:block;margin-bottom:6px;">📊 Takım OVR, Kaptanlık & İkincil Mevki</strong>
               • Takım OVR puanı <strong>%88 İlk 11 ortalaması</strong> + <strong>%12 Yedek kulübesindeki en iyi 5 oyuncunun ortalaması</strong> ile hesaplanır.<br>
               • <strong>Kaptanlık Bonusu (©️):</strong> İlk 11'de seçtiğin kaptan sahada olduğu sürece takıma <strong>+1 OVR</strong> (25 yaş altıysa +0.6 OVR) liderlik bonusu kazandırır.<br>
-              • <strong>Yanlış Mevki Cezası:</strong> Oyuncuyu kendi mevkisi dışında oynatmak OVR düşürür (Komşu mevki: <strong>-6</strong>, DEF↔FV arası: <strong>-14</strong>, Kaleci↔Saha içi: <strong>-28</strong>).
+              • <strong>Mevki Cezası:</strong> Doğal mevkisinde oynayan oyuncu ceza almaz. Çift mevkili oyuncular ikincil mevkisinde daha düşük ceza alırken; uyumsuz mevkilerde <strong>-8 ile -28</strong> arası OVR düşüşü yaşanır.
             </div>
             <div class="neg-box" style="border-color:#22c55e;">
-              <strong style="color:#86efac;display:block;margin-bottom:6px;">🔋 Kondisyon, Sakatlık ve Cezalar</strong>
-              • Maç oynayan oyuncular yaşlarına göre her maç <strong>7–23 puan</strong> kondisyon kaybeder. Kondisyonu <strong>75'in altına</strong> inen oyuncular performans cezası alır; <strong>50'nin altına</strong> düşenler ise maça çıkamaz.<br>
-              • Maç oynamayan yedekler her hafta dinlenerek kondisyon toplar.<br>
-              • Ligde <strong>4 Sarı Kart</strong> biriktiren veya <strong>Kırmızı Kart</strong> gören oyuncu 1 maç cezalı duruma düşer.
+              <strong style="color:#86efac;display:block;margin-bottom:6px;">🔋 Kondisyon, Sakatlık & Turnuva Bazlı Cezalar</strong>
+              • Maç oynayan oyuncular her maç <strong>7–23 puan</strong> kondisyon kaybeder. Kondisyonu <strong>75'in altına</strong> inenler performans cezası alır; <strong>50'nin altına</strong> düşenler maça çıkamaz.<br>
+              • <strong>Takvim Bazlı Sakatlık İyileşmesi:</strong> Sakatlık süreleri maç sayısına değil <strong>takvimdeki gerçek gün sayısına</strong> bağlıdır (kış tatili ve maçsız haftalarda da iyileşme sürer). Uzun süreli sakatlıklardan (3+ hafta) dönen oyuncular <strong>%60–70</strong>, hafif sakatlıklardan dönenler <strong>%75–85</strong> kondisyonla sahalara döner.<br>
+              • <strong>Turnuva Bazlı Kart Cezaları:</strong> Her kart yalnızca görüldüğü turnuvada geçerlidir (Ligde <strong>4 Sarı</strong>, Kupa/CL/UEFA'da <strong>3 Sarı</strong> veya <strong>Kırmızı Kart</strong> = o turnuvada 1 maç ceza). Şampiyonlar Ligi'nde cezalı olan oyuncu hafta sonu lig maçında oynayabilir.
             </div>`
         },
         {
           id: 'transfer',
-          label: '💼 Transfer, İtibar & Kiralık',
+          label: '💼 Transfer, Fesih & Mali Kurallar',
           html: `
             <div class="neg-box">
-              <strong style="color:var(--gold);display:block;margin-bottom:6px;">🌟 Transferde İtibar (Repütasyon) Neden Önemli?</strong>
-              • Her oyuncunun kendi prestij beklentisi vardır. Kulübünün itibarı (ve liginin UEFA katsayı sırası) oyuncunun seviyesinin çok altındaysa, bütçen yetse bile oyuncu teklifini reddeder.<br>
-              • <strong>Top 5 Lig Kuralı:</strong> UEFA sıralamasında ilk 5'te yer alan liglerdeki 85+ OVR süperstarlar, ilk 5 lig dışındaki kulüplere (itibarı 87+ değilse) transfer olmayı veya kiralık gitmeyi kabul etmez.<br>
-              • <strong>İtibar Artırma:</strong> Lig şampiyonluğu, üst lige yükselme, ulusal kupa zaferi ve Avrupa kupalarında tur atlamak kulüp itibarını kalıcı olarak yükseltir.
+              <strong style="color:var(--gold);display:block;margin-bottom:6px;">🌟 Kadro Sınırları, Kiralık & İnatçı Oyuncular</strong>
+              • <strong>Kadro & Kiralık Kotası:</strong> Kadroda en az <strong>16 bonservisli oyuncu</strong> bulunmalıdır (kiralıklar sayılmaz) ve aynı sezonda en fazla <strong>5 kiralık oyuncu</strong> alınabilir.<br>
+              • <strong>İnatçı / Emekli Oyuncular (🚫):</strong> Yaşı ilerlemiş (33+) veya sezon sonu futbolu bırakacak oyuncuların bir kısmı o sezon boyunca <strong>transfer, kiralık veya sözleşme feshini kesinlikle reddeder</strong>.<br>
+              • <strong>Top 5 Lig & İtibar:</strong> UEFA ilk 5 ligindeki 85+ süperstarlar itibar 87+ olmadıkça ilk 5 lig dışına gitmez.
             </div>
             <div class="neg-box" style="border-color:#38bdf8;">
-              <strong style="color:#7dd3fc;display:block;margin-bottom:6px;">🤝 Kiralık ve Bosman Kuralları</strong>
-              • <strong>Kiralık Türleri:</strong> Kulüpler genç oyuncuları (≤23 yaş) <em>Gelişim Kiralığı</em> (0 € ücret + %50+ maaş) ile kolayca verirken, yüksek maaşlı yedeklerde %85+ maaş paylaşımı, değerli oyuncularda ise kiralama bedeli ister.<br>
-              • <strong>Sezon Sonu Dönüş:</strong> Kiralık oyuncular sezon sonunda asıl kulüplerine döner. Asıl kulübü veritabanında olmayan (<code>EXT</code>) kiralıklar 1 sezon kendi ülkelerinde oynayıp gelişir ve sonraki sezon serbest oyuncu havuzuna katılır.<br>
-              • <strong>Bosman Kuralı:</strong> Ocak ayından itibaren sözleşmesinin son yılındaki oyunculara bonservis ödemeden imza parasıyla ön-sözleşme imzalatabilirsin; oyuncu 1 Temmuz'da kadrona katılır.
+              <strong style="color:#7dd3fc;display:block;margin-bottom:6px;">✂️ Karşılıklı Sözleşme Feshi Pazarlığı</strong>
+              • Finans ekranından sözleşmeli oyunculara fesih tazminatı teklif edebilirsin. Oyuncular kalan toplam maaş alacakları üzerinden pazarlığa başlar: <strong>33+ yaş (%50)</strong>, <strong>30–32 yaş (%33)</strong>, <strong>30 yaş altı (%25)</strong>.<br>
+              • Gizli kabul eşiği üzerinden <strong>3 deneme hakkın</strong> vardır. 3 denemede anlaşma sağlanamazsa oyuncu görüşmeyi sonlandırır ve <strong>4 hafta (1 ay)</strong> boyunca yeniden fesih teklifi yapılamaz.
+            </div>
+            <div class="neg-box" style="border-color:#ef4444;">
+              <strong style="color:#fca5a5;display:block;margin-bottom:6px;">🚨 Borç Durumu, Mali İhlal (-3 Puan) & Kovulma</strong>
+              • Transfer dönemi açıldığında maaş ödemeleri nedeniyle kasa eksiye düşerse simülasyon otomatik durur ve oyuncu satarak/feshederek kasayı artıya geçirmen beklenir.<br>
+              • <strong>Mali Kurtarma Yaptırımı:</strong> Transfer penceresi kapandığında kasa hâlâ eksiyse oyun kilitlenmez; ancak federasyon <strong>-3 Puan Silme</strong> ve <strong>-3 Kulüp İtibarı</strong> cezası keser.<br>
+              • <strong>Yönetim Yaptırımı:</strong> Oluşan mali zarar <em>sezon başı bütçenin</em> <strong>%100'üne ulaşırsa yönetim seni doğrudan kovar</strong>; <strong>%50'si kadarsa</strong> güven kovulma eşiğine iner; <strong>%25 ve altındaysa</strong> zararın oranında yönetim güveni düşer.
             </div>`
         }
       ]
     },
     en: {
       btnGuide: '📖 Rulebook',
-      btnExport: '📤 Export Save',
       btnImport: '📥 Import Save',
-      toastNoSave: 'No saved career found to export!',
-      toastExportOk: '📤 Career Backup Downloaded',
       toastImportOk: '📥 Career Backup Loaded!',
       toastImportErr: '❌ Invalid or corrupted save file!',
       title: '📖 2001–02 European Club League — Rulebook & Guide',
       tabs: [
         {
           id: 'match',
-          label: '⚽ Match, Paddle & Heatseeker',
+          label: '⚽ Match, Stars & Heatseeker',
           html: `
             <div class="neg-box">
               <strong style="color:var(--gold);display:block;margin-bottom:6px;">🕹️ Paddle Physics & Controls</strong>
               • <strong>Width & Speed:</strong> Your paddle width (56–116 px) and top speed scale with your <strong>live team OVR</strong>. Receiving a red card drops live OVR by <strong>-8</strong>, shrinking and slowing your paddle.<br>
-              • <strong>Retreat Speed (GK Impact):</strong> Moving forward uses full speed, while <strong>retreating toward your goal</strong> is capped by your <strong>Starting GK's OVR</strong>. Star keepers (82+ OVR) grant a +20% retreat reflex bonus.<br>
+              • <strong>Retreat Speed (GK Impact):</strong> Moving forward uses full speed, while <strong>retreating toward your goal</strong> is capped by your <strong>Starting GK's OVR</strong>.<br>
               • <strong>Shot Angles:</strong> The center of the paddle hits straight/controlled passes, while the outer edges produce sharp diagonal angles.
+            </div>
+            <div class="neg-box" style="border-color:#a855f7;">
+              <strong style="color:#e9d5ff;display:block;margin-bottom:6px;">⭐ 4-4-2 Star Zone Bonuses (82+ OVR)</strong>
+              Every <strong>82+ OVR</strong> star player in your Starting XI playing in their <strong>natural position</strong> grants a direct physics bonus:<br>
+              • <strong>🧤 Goalkeeper (GK - 1 Slot):</strong> Boosts backward retreat reflex speed by <strong>+20%</strong>.<br>
+              • <strong>🛡️ Defenders (DEF - 4 Slots):</strong> Each star defender extends own-half ball holding time by <strong>+5%</strong> (up to <strong>+20%</strong> with 4 stars).<br>
+              • <strong>⚙️ Midfielders (MID - 4 Slots):</strong> Each star midfielder increases shot curve and angle sharpness by <strong>+25%</strong> (up to <strong>+100%</strong>).<br>
+              • <strong>🔥 Forwards (FWD - 2 Slots):</strong> Each star forward increases ball speed buildup per hit by <strong>+50%</strong> (0.05x → 0.075x → 0.10x with 2 stars, igniting Heatseeker twice as fast).
             </div>
             <div class="neg-box" style="border-color:#facc15;">
               <strong style="color:var(--gold);display:block;margin-bottom:6px;">🔥 Heatseeker Shots</strong>
-              • Every paddle hit increases the ball speed multiplier by <strong>+0.05x</strong>.<br>
               • Reaching <strong>2.00x</strong> (or <strong>1.85x</strong> in Snow) ignites the ball into <strong>Heatseeker</strong> mode with a gold-crimson flame trail.<br>
-              • While active, the ball automatically curves toward the opponent's goal corners once it enters their half or bounces off a side wall. Longer rallies (6+ hits) aim closer to the far corners.
+              • While active, the ball automatically curves toward the opponent's goal corners once it enters their half or bounces off a side wall.
             </div>
             <div class="neg-box" style="border-color:#ef4444;">
               <strong style="color:#fca5a5;display:block;margin-bottom:6px;">🟨🟥 Own-Half Holding Rule (Referee)</strong>
-              • Keeping the ball in your own half fills the <strong>Referee Holding Meter</strong>.<br>
-              • When full, a random outfield player receives a <strong>Yellow Card</strong> (or <strong>Red Card</strong> on a second offense) for time-wasting, and the ball is cleared forward.<br>
-              • <strong>Tier Tolerance:</strong> Tier 1 limit is <strong>1.90s</strong>. Lower tiers grant <strong>+0.15s</strong> per tier (Tier 2: 2.05s, Tier 3: 2.20s, Tier 4: 2.35s).
+              • Keeping the ball in your own half fills the <strong>Referee Holding Meter</strong>. When full, a random outfield player receives a <strong>Yellow Card</strong> (or <strong>Red Card</strong> on a second offense) for time-wasting.<br>
+              • <strong>Tier Tolerance:</strong> Tier 1 base limit is <strong>2.00s</strong>; lower tiers grant <strong>+0.15s</strong> per tier.
             </div>`
         },
         {
@@ -137,7 +145,6 @@ window.FGM = window.FGM || {};
             </div>
             <div class="neg-box" style="border-color:#38bdf8;">
               <strong style="color:#7dd3fc;display:block;margin-bottom:6px;">❄️🌧️☀️ Weather Effects</strong>
-              Weather is generated based on the home country's climate zone and match date:<br>
               • <strong>🌤️ Ideal Weather:</strong> Standard match physics.<br>
               • <strong>❄️ Snow:</strong> Heavy pitch reduces paddle speed (<strong>-7%</strong>), GK retreat (<strong>-5%</strong>), and shot speed (<strong>-5%</strong>), while lowering the Heatseeker threshold to <strong>1.85x</strong> and turning the ball orange.<br>
               • <strong>🌧️ Rain:</strong> Slick turf boosts ball speed (<strong>+6% Shot</strong>) and slightly reduces GK retreat (<strong>-5%</strong>).<br>
@@ -146,35 +153,41 @@ window.FGM = window.FGM || {};
         },
         {
           id: 'squad',
-          label: '📋 Team OVR, Captain & Fitness',
+          label: '📋 Squad, Health & Bans',
           html: `
             <div class="neg-box">
-              <strong style="color:var(--gold);display:block;margin-bottom:6px;">📊 How Team OVR is Calculated</strong>
+              <strong style="color:var(--gold);display:block;margin-bottom:6px;">📊 Team OVR, Captaincy & Secondary Positions</strong>
               • Team OVR combines <strong>88% Starting XI average</strong> + <strong>12% Top 5 Bench players average</strong>.<br>
               • <strong>Captaincy Bonus (©️):</strong> Your designated captain gives a <strong>+1 OVR</strong> leadership boost while on the pitch (+0.6 if under age 25).<br>
-              • <strong>Out-of-Position Penalty:</strong> Playing out of position reduces effective OVR (Adjacent: <strong>-6</strong>, DEF↔FV: <strong>-14</strong>, GK↔Outfield: <strong>-28</strong>).
+              • <strong>Position Penalty:</strong> Natural positions receive 0 penalty. Dual-position players take a reduced penalty in their secondary role, while mismatched roles incur <strong>-8 to -28</strong> OVR penalties.
             </div>
             <div class="neg-box" style="border-color:#22c55e;">
-              <strong style="color:#86efac;display:block;margin-bottom:6px;">🔋 Fitness, Injuries & Bans</strong>
-              • Playing matches drains <strong>7–23 fitness</strong> depending on age. Players below <strong>75 fitness</strong> suffer OVR penalties, and players below <strong>50 fitness</strong> are unavailable.<br>
-              • Benched players recover fitness each week. Accumulating <strong>4 Yellow Cards</strong> in the league or receiving a <strong>Red Card</strong> triggers a 1-match suspension.
+              <strong style="color:#86efac;display:block;margin-bottom:6px;">🔋 Fitness, Injuries & Competition-Specific Bans</strong>
+              • Playing matches drains <strong>7–23 fitness</strong>. Players below <strong>75 fitness</strong> suffer OVR penalties, and players below <strong>50 fitness</strong> cannot play.<br>
+              • <strong>Calendar-Based Injury Recovery:</strong> Injury durations are tracked in <strong>real calendar days</strong> (including winter breaks and bye weeks). Players returning from long injuries (3+ weeks) return at <strong>60–70%</strong> fitness, while minor injuries return at <strong>75–85%</strong>.<br>
+              • <strong>Competition-Specific Suspensions:</strong> Cards apply strictly to the competition where they were earned (<strong>4 Yellows</strong> in League, <strong>3 Yellows</strong> in Cup/CL/UEFA, or any <strong>Red Card</strong> = 1-match ban in that tournament only).
             </div>`
         },
         {
           id: 'transfer',
-          label: '💼 Transfers, Reputation & Loans',
+          label: '💼 Transfers, Termination & Debt Rules',
           html: `
             <div class="neg-box">
-              <strong style="color:var(--gold);display:block;margin-bottom:6px;">🌟 Why Club Reputation Matters</strong>
-              • Every player has a prestige threshold. If your club reputation and league UEFA rank are too low, players will reject offers even if you have the budget.<br>
-              • <strong>Top 5 League Rule:</strong> Superstars (85+ OVR) in UEFA Top 5 leagues refuse transfers or loans outside the Top 5 unless the buyer has 87+ reputation.<br>
-              • <strong>Growing Reputation:</strong> Winning titles, promotions, domestic cups, and European knockout ties permanently boosts your club's reputation.
+              <strong style="color:var(--gold);display:block;margin-bottom:6px;">🌟 Squad Limits, Loans & Stubborn Veterans</strong>
+              • <strong>Owned & Loan Quotas:</strong> You must maintain at least <strong>16 owned players</strong> (loans do not count) and can have at most <strong>5 loaned-in players</strong> per season.<br>
+              • <strong>Refusing Exit (🚫):</strong> Some veterans (33+) or retiring players refuse all <strong>transfers, loans, and contract terminations</strong> for the entire season.<br>
+              • <strong>Top 5 League Rule:</strong> Superstars (85+ OVR) in UEFA Top 5 leagues refuse moves outside the Top 5 unless the buyer has 87+ reputation.
             </div>
             <div class="neg-box" style="border-color:#38bdf8;">
-              <strong style="color:#7dd3fc;display:block;margin-bottom:6px;">🤝 Loans & Bosman Rules</strong>
-              • <strong>Loan Stances:</strong> Clubs loan youth prospects (≤23) for €0 fee + 50%+ wages, expect 85%+ wage cover for high-earners, and demand a loan fee for key squad assets.<br>
-              • <strong>Season-End Returns:</strong> Loaned players return to their parent clubs at season end. External loans (<code>EXT</code>) spend 1 season developing abroad before entering Free Agency.<br>
-              • <strong>Bosman Rule:</strong> Starting in January, sign players in their final contract year for €0 transfer fee plus a signing bonus; they join on July 1st.
+              <strong style="color:#7dd3fc;display:block;margin-bottom:6px;">✂️ Mutual Contract Termination</strong>
+              • In the Finances tab, you can negotiate a mutual termination with contracted players. Initial demands are based on total remaining contract wages: <strong>Age 33+ (50%)</strong>, <strong>Age 30–32 (33%)</strong>, <strong>Under 30 (25%)</strong>.<br>
+              • You get <strong>3 negotiation attempts</strong> against a hidden acceptance threshold. If all 3 fail, talks collapse and termination is locked for <strong>4 weeks (1 month)</strong>.
+            </div>
+            <div class="neg-box" style="border-color:#ef4444;">
+              <strong style="color:#fca5a5;display:block;margin-bottom:6px;">🚨 Debt, Financial Bailout (-3 Pts) & Sacking</strong>
+              • If wage deductions push your balance into debt during a transfer window, calendar simulation automatically stops so you can sell or release players.<br>
+              • <strong>Window-Close Bailout:</strong> If you remain in debt when the transfer window closes, the game prevents a soft-lock by resetting cash to €0, deducting <strong>-3 League Points</strong>, and lowering club reputation by <strong>-3</strong>.<br>
+              • <strong>Board Punishment:</strong> If the debt reaches <strong>100% of your season-start budget</strong>, the board sacks you immediately; at <strong>50%+</strong>, confidence drops to the brink of sacking; at <strong>25% or less</strong>, confidence drops proportionally.
             </div>`
         }
       ]
@@ -211,12 +224,11 @@ window.FGM = window.FGM || {};
       fileInput.onchange = e => this.importSaveFile(e);
 
       btnImport.onclick = async () => {
-        // Modern tarayıcıda dosya seçtirip üzerine yazma yetkisini (_saveFileHandle) de al
         if (window.showOpenFilePicker) {
           try {
             const [handle] = await window.showOpenFilePicker({
               types: [{
-                description: 'FGM Kayıt Dosyası (.json)',
+                description: 'FGM Save File (.json)',
                 accept: { 'application/json': ['.json'] }
               }]
             });
@@ -317,8 +329,7 @@ window.FGM = window.FGM || {};
     }
   };
 
-
-   document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', () => {
     FGM.Guidebook.injectHeaderButtons();
     const langSel = document.getElementById('langSelect');
     if (langSel) {

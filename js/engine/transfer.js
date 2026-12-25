@@ -6,6 +6,110 @@ window.FGM = window.FGM || {};
   FGM.Transfer = {
     MIN_SQUAD: 16,
     MAX_LOANED_IN: 5,
+	
+	 isTerminationLocked(player, state) {
+   return (player.termLockUntilWeek || 0) > state.week;
+ },
+
+ getTerminationCalc(player) {
+   const yrs = Math.max(1, Number(player.contractYears) || 1);
+   const periods = yrs * 2; // 1 yıl = 2 (6 aylık) maaş dönemi
+   const pWage = player.wage || FGM.Rating.calcPeriodWage(player);
+   const totalRemainingWage = +(periods * pWage).toFixed(4);
+
+   const age = Number(player.age) || 25;
+   let basePct = 0.25;
+   if (age >= 33) basePct = 0.50;
+   else if (age >= 30) basePct = 1 / 3;
+
+   // Oyuncunun gizli minimum kabul eşiği (baz talep ile onun %72'si arasında)
+   const initialDemand = +(Math.max(0.002, totalRemainingWage * basePct)).toFixed(4);
+   const hiddenMinAccept = +(Math.max(0.001, initialDemand * 0.72)).toFixed(4);
+
+   return {
+     yrs,
+     periods,
+     pWage,
+     totalRemainingWage,
+     basePct: Math.round(basePct * 100),
+     initialDemand,
+     hiddenMinAccept
+   };
+ },
+
+ evaluateContractTermination(club, player, offeredFeeM, state) {
+   if (player.loanFromClubId) return { ok: false, flatReject: true, reason: FGM.L('errCantListLoan') };
+   if (player.refusesExitThisSeason) return { ok: false, flatReject: true, reason: FGM.L('termRefusesSeason', { player: player.name }) };
+   if (this.getOwnedPlayerCount(club, state) <= this.MIN_SQUAD) return { ok: false, flatReject: true, reason: FGM.L('errMinOwnedSquad', { min: this.MIN_SQUAD }) };
+   if (this.isTerminationLocked(player, state)) return { ok: false, flatReject: true, reason: FGM.L('termLocked1Mo', { player: player.name }) };
+
+   const calc = this.getTerminationCalc(player);
+   const pend = player.termPending && player.termPending.week === state.week
+     ? player.termPending
+     : { week: state.week, attemptsLeft: 3, currentDemand: calc.initialDemand };
+
+   // Arka planda gizli kabul ihtimali hesabı (oyuncuya gösterilmez)
+   const ratio = offeredFeeM / Math.max(0.001, pend.currentDemand);
+   let acceptChance = 0;
+   if (ratio >= 1.0) acceptChance = 100;
+   else if (offeredFeeM >= calc.hiddenMinAccept) {
+     const span = Math.max(0.0005, pend.currentDemand - calc.hiddenMinAccept);
+     const pos = clamp((offeredFeeM - calc.hiddenMinAccept) / span, 0, 1);
+     acceptChance = 25 + pos * 65; // %25 ile %90 arası gizli ihtimal
+   } else {
+     acceptChance = 0;
+   }
+
+   if (Math.random() * 100 < acceptChance) {
+     // Anlaşma sağlandı -> Sözleşme feshedilir, tazminat kasadan düşer, oyuncu serbest kalır
+     player.termPending = null;
+     club.budget = +(club.budget - offeredFeeM).toFixed(4);
+     club.roster = club.roster.filter(id => id !== player.id);
+     club.lineup = (club.lineup || []).filter(id => id !== player.id);
+
+     const oldClubName = club.name;
+     player.clubId = null;
+     player.contractYears = 0;
+     player.listedFor = null;
+     player.wantsTransfer = false;
+     player.wantsRaise = false;
+     player.preContractClubId = null;
+     state.freeAgents.push(player.id);
+
+     FGM.Rating.autoPickXI(club, state.players);
+     if (club.id === state.userClubId) {
+       state.financeLog.unshift({ week: state.week, season: state.season, text: `✂️ Fesih: ${player.name}`, amount: -offeredFeeM });
+     }
+     this.addNews(state, 'TRANSFER', FGM.L('termNewsDone', { club: oldClubName, player: player.name, amt: fmtMoney(offeredFeeM) }), [player.id]);
+     if (FGM.Career.logPlayerHistory) {
+       FGM.Career.logPlayerHistory(player, { type: 'TRANSFER', fromName: oldClubName, toClubId: null, toName: FGM.L('freeWord'), fee: offeredFeeM, mode: 'FREE' });
+     }
+     return { ok: true, fee: offeredFeeM };
+   }
+
+   // Reddedildi -> Deneme hakkını 1 düşür
+   pend.attemptsLeft -= 1;
+   if (pend.attemptsLeft <= 0) {
+     player.termPending = null;
+     player.termLockUntilWeek = state.week + 4; // 1 ay (4 hafta) fesih kilidi
+     return { ok: false, locked: true, reason: FGM.L('termLocked1Mo', { player: player.name }) };
+   }
+
+   // Oyuncu talebini biraz daha yükseltebilir (ya da orta noktaya çekebilir)
+   const bump = ratio < 0.55 ? 1.08 : 1.02;
+   const maxCap = +(calc.totalRemainingWage * 0.85).toFixed(4);
+   pend.currentDemand = +Math.min(maxCap, Math.max(offeredFeeM + 0.001, pend.currentDemand * bump)).toFixed(4);
+   player.termPending = pend;
+
+   return {
+     ok: false,
+     counter: true,
+     attemptsLeft: pend.attemptsLeft,
+     currentDemand: pend.currentDemand,
+     reason: FGM.L('termCounterMsg', { player: player.name, amt: fmtMoney(pend.currentDemand) })
+   };
+ },
+
 
     getOwnedPlayerCount(club, state) {
       if (!club || !club.roster) return 0;
@@ -94,6 +198,9 @@ window.FGM = window.FGM || {};
     },
 
 	getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buyerClub = null) {
+	  if (player.refusesExitThisSeason) {
+		return { willing: false, chance: 0, flatReject: true, minFee: 0, msg: FGM.L('termRefusesSeason', { player: player.name }) };
+	  }
       if (!sellerClub) return { willing: false, chance: 0, flatReject: true, minFee: 0, msg: FGM.L('errClubNotFound') };
       if (this.getOwnedPlayerCount(sellerClub, state) <= this.MIN_SQUAD) return { willing: false, chance: 0, flatReject: true, minFee: 0, msg: FGM.L('errMinSquadLoan', { club: sellerClub.name, min: this.MIN_SQUAD }) };
       if (player.loanFromClubId) return { willing: false, chance: 0, flatReject: true, minFee: 0, msg: FGM.L('errAlreadyLoaned') };
@@ -186,6 +293,9 @@ window.FGM = window.FGM || {};
     },
 
         checkPlayerAcceptance(buyerClub, sellerClub, player, state, isLoan = false) {
+	  if (sellerClub && player.refusesExitThisSeason) {
+		return { ok: false, reason: FGM.L('termRefusesSeason', { player: player.name }) };
+		}
       const buyerEffectiveRep = FGM.Rating.getEffectiveClubRep(buyerClub, state);
       const buyerRank = (FGM.EuroCups && FGM.EuroCups.getCountryRank && buyerClub.countryId)
         ? FGM.EuroCups.getCountryRank(buyerClub.countryId, state) : 10;
@@ -362,6 +472,9 @@ window.FGM = window.FGM || {};
 		if (listType && this.getOwnedPlayerCount(userClub, state) <= this.MIN_SQUAD) return { ok: false, reason: FGM.L('errMinOwnedSquad', { min: this.MIN_SQUAD }) };
 		if (listType && player.loanFromClubId) return { ok: false, reason: FGM.L('errCantListLoan') };
 		if (listType && player.retiringEndOfSeason) return { ok: false, reason: FGM.L('errCantListRetiring') };
+		if (listType && player.refusesExitThisSeason) {
+		return { ok: false, reason: FGM.L('termRefusesSeason', { player: player.name }) };
+		}
 		player.listedFor = listType || null;
 		return { ok: true, listedFor: player.listedFor };
 	  },
@@ -437,6 +550,7 @@ window.FGM = window.FGM || {};
       if (player.ovr >= 72 || fee >= 2.0 || buyerClub.id === state.userClubId || sellerClub.id === state.userClubId || this.isWatched(player.id, state)) {
         this.addNews(state, 'TRANSFER', FGM.L('newsTransferDone', { buyer: buyerClub.name, seller: sellerClub.name, player: player.name, ovr: player.ovr, fee: fmtMoney(fee) }), [player.id]);
       }
+	  if (FGM.Career.logPlayerHistory) FGM.Career.logPlayerHistory(player, { type: 'TRANSFER', fromName: sellerClub.name, toClubId: buyerClub.id, toName: buyerClub.name, fee: fee, mode: 'BUY' });
     },
 
 		  evaluateLoanOffer(buyerClub, sellerClub, player, loanFeeM, wageSharePct, state) {
@@ -495,7 +609,9 @@ window.FGM = window.FGM || {};
       if (buyerClub.id === state.userClubId) state.financeLog.unshift({ week: state.week, season: state.season, text: `${FGM.L('loanTag')} (%${wagePct}): ${player.name}`, amount: -totalCost });
       else if (sellerClub.id === state.userClubId) state.financeLog.unshift({ week: state.week, season: state.season, text: `${FGM.L('finLoanedOut')} (%${wagePct}): ${player.name} → ${buyerClub.short}`, amount: +totalCost });
       this.addNews(state, 'TRANSFER', FGM.L('newsLoanDone', { buyer: buyerClub.name, seller: sellerClub.name, player: player.name, pct: wagePct }), [player.id]);
-    },
+      if (FGM.Career.logPlayerHistory) FGM.Career.logPlayerHistory(player, { type: 'TRANSFER', fromName: sellerClub.name, toClubId: buyerClub.id, toName: buyerClub.name, fee: fee, mode: 'LOAN' });
+
+	},
 
     evaluateSwapOffer(buyerClub, sellerClub, targetPlayer, swapPlayer, cashM, state) {
       if (!this.isWindowOpen(state)) return { ok: false, reason: FGM.L('winClosed') };
@@ -524,6 +640,10 @@ window.FGM = window.FGM || {};
         state.financeLog.unshift({ week: state.week, season: state.season, text: `${FGM.L('finSwap')}: ${swapPlayer.name} ↔ ${targetPlayer.name}`, amount: -cashM });
         this.addNews(state, 'TRANSFER', FGM.L('newsSwapDone', { buyer: buyerClub.name, seller: sellerClub.name, p1: targetPlayer.name, p2: swapPlayer.name }), [targetPlayer.id, swapPlayer.id]);
       }
+		if (FGM.Career.logPlayerHistory) {
+		  FGM.Career.logPlayerHistory(targetPlayer, { type: 'TRANSFER', fromName: sellerClub.name, toClubId: buyerClub.id, toName: buyerClub.name, fee: cashM, mode: 'SWAP' });
+		  FGM.Career.logPlayerHistory(swapPlayer, { type: 'TRANSFER', fromName: buyerClub.name, toClubId: sellerClub.id, toName: sellerClub.name, fee: 0, mode: 'SWAP' });
+		}	  
     },
 
         signFreeAgent(buyerClub, player, years, offeredWage, state, offeredBonus = null, offeredStatus = null) {
@@ -547,6 +667,16 @@ window.FGM = window.FGM || {};
         player.unsettledRoleWeeks = 0;
         if (buyerClub.id === state.userClubId) state.financeLog.unshift({ week: state.week, season: state.season, text: `${FGM.L('finFreeSign')} (${years}${FGM.L('yrShort')}): ${player.name}`, amount: -bonus });
         this.addNews(state, 'TRANSFER', FGM.L('newsFreeSigned', { player: player.name, ovr: player.ovr, club: buyerClub.name, yrs: years }), [player.id]);
+        if (FGM.Career.logPlayerHistory) {
+          FGM.Career.logPlayerHistory(player, {
+            type: 'TRANSFER',
+            fromName: '-',
+            toClubId: buyerClub.id,
+            toName: buyerClub.name,
+            fee: bonus,
+            mode: 'FREE'
+          });
+        }
         return { ok: true };
       }
 

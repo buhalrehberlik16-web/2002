@@ -42,8 +42,11 @@ FGM.UI = FGM.UI || {};
         if (capCand) club.captainId = capCand.id;
       }
 
+      const nextM = FGM.Career.getUserNextMatch();
+      const nextComp = nextM ? (nextM.comp === 'CUP' ? 'CUP' : (nextM.comp === 'CL' ? 'CL' : (nextM.comp === 'UEFA' ? 'UEFA' : 'LEAGUE'))) : null;
+
       const clubOvr = FGM.Rating.calcClubRating(club, s.players);
-      const valid = FGM.Rating.isLineupValid(club, s.players), squadList = FGM.Rating.getClubPlayers(club, s.players);
+      const valid = FGM.Rating.isLineupValid(club, s.players, nextComp), squadList = FGM.Rating.getClubPlayers(club, s.players);
       const injCount = squadList.filter(p => (p.injuredWeeks || 0) > 0).length;
       const capObj = club.captainId ? s.players[club.captainId] : null;
 
@@ -65,12 +68,13 @@ FGM.UI = FGM.UI || {};
         const totPen = posPen + fitPen;
         const fit = p ? Math.round(p.fitness !== undefined ? p.fitness : 100) : 100;
         const fitCol = fit >= 75 ? '#22c55e' : (fit >= 55 ? '#eab308' : (fit >= 50 ? '#ef4444' : '#7f1d1d'));
-        const avail = p ? FGM.Rating.isPlayerAvailable(p) : false;
+        const avail = p ? FGM.Rating.isPlayerAvailable(p, nextComp) : false;
+        const banCnt = p ? FGM.Rating.getCompBanCount(p, nextComp) : 0;
         const isCap = p && club.captainId === p.id;
         const cls = ['xi-slot', this.selectedSlotIdx === idx ? 'selected-slot' : '', posPen > 0 ? 'oop' : '', !avail ? 'invalid' : ''].join(' ');
         const injName = p && p.injuryType ? FGM.L(p.injuryType) : FGM.L('injuredTag');
         const tip = p ? `${FGM.L('fitnessWord')}: ${fit}/100${p.injuredWeeks > 0 ? ` • ${injName} (${p.injuredWeeks}${FGM.L('wkShort')})` : ''}${fit < 50 ? ` • ${FGM.L('tiredCantPlay')}` : ''}` : '';
-        const warnTag = p ? (p.injuredWeeks > 0 ? ` <span style="color:#fca5a5;">🏥${p.injuredWeeks}${FGM.L('wkShort')}</span>` : (p.banMatches > 0 ? ` <span style="color:#fde047;">🟥${p.banMatches}${FGM.L('matchShort')}</span>` : (fit < 50 ? ` <span style="color:#fecaca;">🪫${fit}</span>` : ''))) : '';
+        const warnTag = p ? (p.injuredWeeks > 0 ? ` <span style="color:#fca5a5;">🏥${p.injuredWeeks}${FGM.L('wkShort')}</span>` : (banCnt > 0 ? ` <span style="color:#fde047;">🟥${banCnt}${FGM.L('matchShort')}</span>` : (fit < 50 ? ` <span style="color:#fecaca;">🪫${fit}</span>` : ''))) : '';
         return `<div class="${cls}" data-slot="${idx}" title="${tip}">
           <div class="xi-pos">${isCap ? '©️ ' : ''}${slotPos} ${p && p.pos !== slotPos ? `(${p.pos})` : ''}${warnTag}</div>
           <div class="xi-name">${p ? p.name : '-'}</div>
@@ -90,8 +94,9 @@ FGM.UI = FGM.UI || {};
           : ((p.compStats && p.compStats[csKey]) || { apps: 0, g: 0, a: 0, cs: 0, yc: 0, rc: 0 });
         const statRows = sorted.map(p => {
           const st = getSt(p), csTxt = p.pos === 'KL' ? st.cs : '-';
-          const accBadge = (csKey === 'ALL' || csKey === 'LEAGUE') && (p.leagueYellowAccum || 0) > 0
-            ? ` <small style="color:var(--muted);">(${p.leagueYellowAccum}/4)</small>` : '';
+          const lgYel = (p.yellowAccum && p.yellowAccum.LEAGUE) || 0;
+          const accBadge = (csKey === 'ALL' || csKey === 'LEAGUE') && lgYel > 0
+            ? ` <small style="color:var(--muted);">(${lgYel}/4)</small>` : '';
           return `<tr class="${this.selectedBenchPid === p.id ? 'selected-row' : ''}" data-pid="${p.id}" style="cursor:pointer;">
             <td><strong>${p.name}</strong></td><td>${p.pos}</td><td>${p.age}</td><td><strong style="color:var(--gold);">${p.ovr}</strong></td>
             <td>${st.apps}</td><td><strong>${st.g}</strong></td><td style="color:#7dd3fc;"><strong>${st.a}</strong></td>
@@ -118,7 +123,12 @@ FGM.UI = FGM.UI || {};
           const isCap = club.captainId === p.id, val = FGM.Rating.calcMarketValue(p);
           let stHtml = inXI ? `<strong style="color:#86efac;">XI (${slots[slotIdx]})</strong>` : `<span style="color:var(--muted);">${FGM.L('reserveTag')}</span>`;
           if (inXI) stHtml += isCap ? ` <span class="status-badge" style="background:rgba(245,197,24,0.25);color:var(--gold);">©️</span>` : ` <button class="sm-btn" data-cap="${p.id}" style="padding:1px 5px;font-size:0.65rem;">${FGM.L('makeCaptainBtn')}</button>`;
-          if (p.banMatches > 0) stHtml += ` <span class="status-badge status-ban">🟥 ${p.banMatches}${FGM.L('matchShort')}</span>`;
+          Object.entries(p.bans || {}).forEach(([cKey, cnt]) => {
+            if (cnt > 0) {
+              const cLbl = cKey === 'LEAGUE' ? FGM.L('leagueLabel') : (cKey === 'CUP' ? FGM.L('domCupWord') : cKey);
+              stHtml += ` <span class="status-badge status-ban">🟥 ${cLbl}: ${cnt}${FGM.L('matchShort')}</span>`;
+            }
+          });
           if (p.retiringEndOfSeason) stHtml += ` <span class="status-badge status-inj">${FGM.L('retiringBadge')}</span>`;
           if (p.wantsTransfer) stHtml += ` <span class="status-badge status-ban">${FGM.L('wantsTransferBadge')}</span>`;
           if (p.wantsRaise) stHtml += ` <span class="status-badge status-ban">${FGM.L('wantsRaiseBadge')}</span>`;
@@ -158,7 +168,6 @@ FGM.UI = FGM.UI || {};
           FGM.Career.save(); FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
         };
       });
-      // Mevcut satır sonundaki document.querySelectorAll('#squadTableWrap tbody tr') kısmını bununla değiştirin:
       document.querySelectorAll('#squadTableWrap tbody tr').forEach(tr => {
         tr.onclick = () => this.onSquadRowClick(tr.dataset.pid);
         tr.ondblclick = e => {
@@ -166,7 +175,7 @@ FGM.UI = FGM.UI || {};
           this.openPlayerCardModal(tr.dataset.pid);
         };
       });
-	       // Mevcut render() sonuna ekleyin:
+
       const sb = FGM.Rating.getLineupStarBonuses(club, s.players);
       const bonusItems = [];
       if (sb.gkRetreatPct > 0) bonusItems.push(FGM.L('starBonusGk', { pct: sb.gkRetreatPct }));
@@ -181,8 +190,7 @@ FGM.UI = FGM.UI || {};
             ? `<div style="display:flex;gap:10px;flex-wrap:wrap;font-size:0.82rem;color:#fde047;font-weight:700;">${bonusItems.map(x => `<span>${x}</span>`).join(' • ')}</div>`
             : `<span style="font-size:0.8rem;color:var(--muted);">${FGM.L('starBonusNone')}</span>`);
       }
-    },	
-
+    },
     onPitchSlotClick(slotIdx) {
       const club = FGM.Career.getUserClub();
       if (this.selectedBenchPid) { this.swapWithBench(slotIdx, this.selectedBenchPid); return; }
@@ -208,7 +216,8 @@ FGM.UI = FGM.UI || {};
       this.selectedSlotIdx = null; this.selectedBenchPid = null;
       FGM.Career.save(); FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
     },
-	        openPlayerCardModal(pid) {
+
+    openPlayerCardModal(pid, activeCardTab = 'OVERVIEW') {
       const s = FGM.Career.state;
       const p = s?.players?.[pid];
       if (!p) return;
@@ -240,16 +249,8 @@ FGM.UI = FGM.UI || {};
 
       const statsRows = compDefs.map(cd => {
         const st = cd.key === 'ALL'
-          ? {
-              apps: p.seasonApps || 0,
-              g: p.seasonGoals || 0,
-              a: p.seasonAssists || 0,
-              cs: p.seasonCleanSheets || 0,
-              yc: p.seasonYellows || 0,
-              rc: p.seasonReds || 0
-            }
+          ? { apps: p.seasonApps || 0, g: p.seasonGoals || 0, a: p.seasonAssists || 0, cs: p.seasonCleanSheets || 0, yc: p.seasonYellows || 0, rc: p.seasonReds || 0 }
           : ((p.compStats && p.compStats[cd.key]) || { apps: 0, g: 0, a: 0, cs: 0, yc: 0, rc: 0 });
-
         const isTotal = cd.key === 'ALL';
         return `<tr style="${isTotal ? 'background:rgba(245,197,24,0.12);font-weight:800;' : ''}">
           <td style="text-align:left;">${cd.label}</td>
@@ -263,18 +264,19 @@ FGM.UI = FGM.UI || {};
       }).join('');
 
       let statusLine = `<span style="color:#86efac;">✅ ${FGM.L('healthyBadge')}</span>`;
+      const activeBans = Object.entries(p.bans || {}).filter(([, cnt]) => cnt > 0);
       if ((p.injuredWeeks || 0) > 0) {
         const injName = p.injuryType ? FGM.L(p.injuryType) : FGM.L('injuredTag');
         statusLine = `<span style="color:#fca5a5;">🏥 ${injName} (${p.injuredWeeks}${FGM.L('wkShort')})</span>`;
-      } else if ((p.banMatches || 0) > 0) {
-        statusLine = `<span style="color:#fde047;">🟥 ${FGM.L('pCardBannedTag')} (${p.banMatches}${FGM.L('matchShort')})</span>`;
+      } else if (activeBans.length > 0) {
+        const banDesc = activeBans.map(([cKey, cnt]) => `${cKey === 'LEAGUE' ? FGM.L('leagueLabel') : (cKey === 'CUP' ? FGM.L('domCupWord') : cKey)} (${cnt}${FGM.L('matchShort')})`).join(', ');
+        statusLine = `<span style="color:#fde047;">🟥 ${FGM.L('pCardBannedTag')}: ${banDesc}</span>`;
       }
 
       const contractTxt = p.loanFromClubId
         ? `${FGM.L('loanTag')} (${s.clubs[p.loanFromClubId]?.short || 'EXT'})`
         : (p.retiringEndOfSeason ? FGM.L('retiringBadge') : `${p.contractYears || 1} ${FGM.L('yearsWord')}`);
 
-      // Kendi oyuncumuz için isim düzenleme kutusu
       const ownEditHtml = isOwnPlayer ? `
         <div class="neg-box" style="margin-bottom:10px;">
           <label style="display:block;font-size:0.76rem;color:var(--gold);font-weight:800;margin-bottom:4px;">${FGM.L('pCardEditNameLbl')}</label>
@@ -284,7 +286,120 @@ FGM.UI = FGM.UI || {};
           </div>
         </div>` : '';
 
-      // Rakip / Serbest oyuncu için hızlı transfer & izleme aksiyonları
+      const overviewHtml = `
+        ${ownEditHtml}
+        <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:12px;">
+          <div class="stat-box"><div class="val" style="font-size:0.95rem;">${posDesc}</div><div class="lbl">${FGM.L('tblPos')}</div></div>
+          <div class="stat-box"><div class="val" style="font-size:0.95rem;color:var(--gold);">${fmtMoney(val)}</div><div class="lbl">${FGM.L('tblVal')}</div></div>
+          <div class="stat-box"><div class="val" style="font-size:0.95rem;color:#fca5a5;">${fmtWage(p.wage)}</div><div class="lbl">${FGM.L('tblWage')}</div></div>
+          <div class="stat-box"><div class="val" style="font-size:0.95rem;">${contractTxt}</div><div class="lbl">${FGM.L('colContract')}</div></div>
+          <div class="stat-box"><div class="val" style="font-size:0.9rem;color:#7dd3fc;">${roleLbl}</div><div class="lbl">${FGM.L('colSquadRole')}</div></div>
+          <div class="stat-box"><div class="val" style="font-size:0.9rem;color:${fitCol};">%${fit}</div><div class="lbl">${FGM.L('fitnessWord')}</div></div>
+        </div>
+        <div class="neg-box" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+          <span style="font-size:0.82rem;"><strong>${FGM.L('pCardStatusLbl')}:</strong> ${statusLine}</span>
+          <span style="font-size:0.78rem;color:var(--silver);">${FGM.L('pCardPrevSeason', { apps: p.prevSeasonApps || 0, g: p.prevSeasonGoals || 0, a: p.prevSeasonAssists || 0 })}</span>
+        </div>
+        <h4 style="color:var(--gold);margin:8px 0 6px 0;">${FGM.L('pCardSeasonStatsTitle')}</h4>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align:left;">${FGM.L('pCardCompCol')}</th>
+                <th>${FGM.L('colApps')}</th>
+                <th>${FGM.L('colGoals')}</th>
+                <th>${FGM.L('colAssists')}</th>
+                <th>${FGM.L('colCleanSheets')}</th>
+                <th>${FGM.L('colYellows')}</th>
+                <th>${FGM.L('colReds')}</th>
+              </tr>
+            </thead>
+            <tbody>${statsRows}</tbody>
+          </table>
+        </div>`;
+
+      const hist = Array.isArray(p.history) ? p.history : [];
+      let historyHtml = '';
+      if (!hist.length && (p.seasonApps || 0) === 0) {
+        historyHtml = `<div class="neg-box" style="color:var(--muted);font-size:0.84rem;">${FGM.L('pCardHistEmpty')}</div>`;
+      } else {
+        let totApps = 0, totG = 0, totA = 0, totCs = 0;
+        const hRows = hist.map(h => {
+          if (h.type === 'TRANSFER') {
+            let feeStr = h.fee > 0 ? fmtMoney(h.fee) : FGM.L('pCardHistFree');
+            if (h.mode === 'LOAN') feeStr = `${FGM.L('pCardHistLoan')}${h.fee > 0 ? ` (${fmtMoney(h.fee)})` : ''}`;
+            else if (h.mode === 'SWAP') feeStr = `${FGM.L('pCardHistSwap')}${h.fee > 0 ? ` + ${fmtMoney(h.fee)}` : ''}`;
+            const toCl = h.toClubId ? s.clubs[h.toClubId] : null;
+            return `<tr style="background:rgba(56,189,248,0.08);">
+              <td><strong>${h.yearLabel}</strong></td>
+              <td colspan="2" style="text-align:left;color:#7dd3fc;">
+                🔄 ${h.fromName || '-'} → ${toCl ? FGM.SVG.crest(toCl, 'sm') : ''} <strong>${h.toName}</strong>
+              </td>
+              <td colspan="4" style="text-align:right;color:var(--gold);font-weight:800;">${FGM.L('pCardHistFee')}: ${feeStr}</td>
+            </tr>`;
+          }
+          totApps += (h.apps || 0);
+          totG += (h.g || 0);
+          totA += (h.a || 0);
+          totCs += (h.cs || 0);
+          const cObj = h.clubId ? s.clubs[h.clubId] : null;
+          return `<tr>
+            <td><strong>${h.yearLabel}</strong></td>
+            <td style="text-align:left;">${cObj ? FGM.SVG.crest(cObj, 'sm') : ''} ${h.clubName}${h.isLoan ? ` <small style="color:#7dd3fc;">(${FGM.L('loanTag')})</small>` : ''}</td>
+            <td><strong>${h.ovr || '-'}</strong></td>
+            <td>${h.apps || 0}</td>
+            <td style="color:var(--gold);"><strong>${h.g || 0}</strong></td>
+            <td style="color:#7dd3fc;"><strong>${h.a || 0}</strong></td>
+            <td style="color:#86efac;">${posParts.primary === 'KL' ? (h.cs || 0) : '-'}</td>
+          </tr>`;
+        }).join('');
+
+        let curSeasonRow = '';
+        if (club && !club.isTempEuro) {
+          totApps += (p.seasonApps || 0);
+          totG += (p.seasonGoals || 0);
+          totA += (p.seasonAssists || 0);
+          totCs += (p.seasonCleanSheets || 0);
+          curSeasonRow = `<tr class="player-row">
+            <td><strong>${s.yearLabel}*</strong></td>
+            <td style="text-align:left;">${FGM.SVG.crest(club, 'sm')} ${club.name}${p.loanFromClubId ? ` <small style="color:#7dd3fc;">(${FGM.L('loanTag')})</small>` : ''}</td>
+            <td><strong style="color:var(--gold);">${p.ovr}</strong></td>
+            <td>${p.seasonApps || 0}</td>
+            <td style="color:var(--gold);"><strong>${p.seasonGoals || 0}</strong></td>
+            <td style="color:#7dd3fc;"><strong>${p.seasonAssists || 0}</strong></td>
+            <td style="color:#86efac;">${posParts.primary === 'KL' ? (p.seasonCleanSheets || 0) : '-'}</td>
+          </tr>`;
+        }
+
+        historyHtml = `
+          <div style="max-height:46vh;overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>${FGM.L('seasonWord')}</th>
+                  <th style="text-align:left;">${FGM.L('tblTeam')}</th>
+                  <th>OVR</th>
+                  <th>${FGM.L('colApps')}</th>
+                  <th>${FGM.L('colGoals')}</th>
+                  <th>${FGM.L('colAssists')}</th>
+                  <th>${FGM.L('colCleanSheets')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${hRows}
+                ${curSeasonRow}
+                <tr style="background:rgba(245,197,24,0.16);font-weight:900;">
+                  <td colspan="3" style="text-align:left;color:var(--gold);">${FGM.L('pCardHistTotal')}</td>
+                  <td>${totApps}</td>
+                  <td style="color:var(--gold);">${totG}</td>
+                  <td style="color:#7dd3fc;">${totA}</td>
+                  <td style="color:#86efac;">${posParts.primary === 'KL' ? totCs : '-'}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>`;
+      }
+
       let marketActionsHtml = '';
       if (!isOwnPlayer && FGM.Transfer && FGM.UI.Transfer) {
         const watched = FGM.Transfer.isWatched(p.id, s);
@@ -292,28 +407,22 @@ FGM.UI = FGM.UI || {};
         const locked = FGM.Transfer.isNegotiationLocked(p, s);
         const bosman = FGM.Transfer.isBosmanEligible(p, s);
         const isMyBosman = userClub && p.preContractClubId === userClub.id;
-        const lockedMin = club && club.roster.length <= FGM.Transfer.MIN_SQUAD;
+        const lockedMin = club && FGM.Transfer.getOwnedPlayerCount(club, s) <= FGM.Transfer.MIN_SQUAD;
 
         let dealBtnHtml = '';
         if (!p.retiringEndOfSeason && !locked && !isMyBosman && !p.loanFromClubId) {
           if (!p.clubId) {
             dealBtnHtml = `<button id="btnCardSignFree" class="success">${FGM.L('signFreeBtn')}</button>`;
           } else {
-            if (bosman) {
-              dealBtnHtml += `<button id="btnCardBosman" class="success">${FGM.L('btnBosmanZero')}</button>`;
-            }
-            if (open && !lockedMin) {
-              dealBtnHtml += `<button id="btnCardNegotiate" class="primary">${FGM.L('offerBtn')} (${FGM.L('buyTab')} / ${FGM.L('loanTab')})</button>`;
-            }
+            if (bosman) dealBtnHtml += `<button id="btnCardBosman" class="success">${FGM.L('btnBosmanZero')}</button>`;
+            if (open && !lockedMin) dealBtnHtml += `<button id="btnCardNegotiate" class="primary">${FGM.L('offerBtn')} (${FGM.L('buyTab')} / ${FGM.L('loanTab')})</button>`;
           }
         }
-
         marketActionsHtml = `
           <button id="btnCardWatch" style="${watched ? 'border-color:var(--gold);color:var(--gold);' : ''}">
             ${watched ? FGM.L('btnWatched') : FGM.L('btnWatch')}
           </button>
-          ${dealBtnHtml}
-        `;
+          ${dealBtnHtml}`;
       }
 
       body.innerHTML = `
@@ -336,39 +445,12 @@ FGM.UI = FGM.UI || {};
           </div>
         </div>
 
-        ${ownEditHtml}
-
-        <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:12px;">
-          <div class="stat-box"><div class="val" style="font-size:0.95rem;">${posDesc}</div><div class="lbl">${FGM.L('tblPos')}</div></div>
-          <div class="stat-box"><div class="val" style="font-size:0.95rem;color:var(--gold);">${fmtMoney(val)}</div><div class="lbl">${FGM.L('tblVal')}</div></div>
-          <div class="stat-box"><div class="val" style="font-size:0.95rem;color:#fca5a5;">${fmtWage(p.wage)}</div><div class="lbl">${FGM.L('tblWage')}</div></div>
-          <div class="stat-box"><div class="val" style="font-size:0.95rem;">${contractTxt}</div><div class="lbl">${FGM.L('colContract')}</div></div>
-          <div class="stat-box"><div class="val" style="font-size:0.9rem;color:#7dd3fc;">${roleLbl}</div><div class="lbl">${FGM.L('colSquadRole')}</div></div>
-          <div class="stat-box"><div class="val" style="font-size:0.9rem;color:${fitCol};">%${fit}</div><div class="lbl">${FGM.L('fitnessWord')}</div></div>
+        <div class="pill-tabs" style="margin-bottom:10px;">
+          <button type="button" class="tab-btn ${activeCardTab === 'OVERVIEW' ? 'active' : ''}" data-pcardtab="OVERVIEW">${FGM.L('pCardTabOverview')}</button>
+          <button type="button" class="tab-btn ${activeCardTab === 'HISTORY' ? 'active' : ''}" data-pcardtab="HISTORY">${FGM.L('pCardTabHistory')} (${hist.length})</button>
         </div>
 
-        <div class="neg-box" style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-          <span style="font-size:0.82rem;"><strong>${FGM.L('pCardStatusLbl')}:</strong> ${statusLine}</span>
-          <span style="font-size:0.78rem;color:var(--silver);">${FGM.L('pCardPrevSeason', { apps: p.prevSeasonApps || 0, g: p.prevSeasonGoals || 0, a: p.prevSeasonAssists || 0 })}</span>
-        </div>
-
-        <h4 style="color:var(--gold);margin:8px 0 6px 0;">${FGM.L('pCardSeasonStatsTitle')}</h4>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th style="text-align:left;">${FGM.L('pCardCompCol')}</th>
-                <th>${FGM.L('colApps')}</th>
-                <th>${FGM.L('colGoals')}</th>
-                <th>${FGM.L('colAssists')}</th>
-                <th>${FGM.L('colCleanSheets')}</th>
-                <th>${FGM.L('colYellows')}</th>
-                <th>${FGM.L('colReds')}</th>
-              </tr>
-            </thead>
-            <tbody>${statsRows}</tbody>
-          </table>
-        </div>
+        ${activeCardTab === 'HISTORY' ? historyHtml : overviewHtml}
 
         <div class="modal-actions">
           ${marketActionsHtml}
@@ -378,7 +460,11 @@ FGM.UI = FGM.UI || {};
 
       modal.classList.remove('hidden');
 
-      if (isOwnPlayer) {
+      body.querySelectorAll('button[data-pcardtab]').forEach(btn => {
+        btn.onclick = () => this.openPlayerCardModal(pid, btn.dataset.pcardtab);
+      });
+
+      if (isOwnPlayer && activeCardTab === 'OVERVIEW') {
         const saveName = () => {
           const raw = (document.getElementById('inpEditPlayerName').value || '').trim();
           if (!raw || raw === p.name) return;
@@ -389,12 +475,9 @@ FGM.UI = FGM.UI || {};
           if (FGM.UI.Hub && FGM.UI.Hub.refreshHeaderAndTopBar) FGM.UI.Hub.refreshHeaderAndTopBar();
           FGM.Utils.showToast(FGM.L('pCardSavedTitle'), raw);
         };
-
         document.getElementById('btnSavePlayerName').onclick = saveName;
-        document.getElementById('inpEditPlayerName').onkeydown = e => {
-          if (e.key === 'Enter') saveName();
-        };
-      } else {
+        document.getElementById('inpEditPlayerName').onkeydown = e => { if (e.key === 'Enter') saveName(); };
+      } else if (!isOwnPlayer) {
         const wBtn = document.getElementById('btnCardWatch');
         if (wBtn) {
           wBtn.onclick = () => {
@@ -402,21 +485,18 @@ FGM.UI = FGM.UI || {};
             FGM.Career.save();
             FGM.Utils.showToast(added ? FGM.L('toastWatchAdded') : FGM.L('toastWatchRemoved'), p.name);
             if (FGM.UI.Hub && FGM.UI.Hub.activeTab === 'transfer') FGM.UI.Transfer.render();
-            this.openPlayerCardModal(pid);
+            this.openPlayerCardModal(pid, activeCardTab);
           };
         }
         const freeBtn = document.getElementById('btnCardSignFree');
         if (freeBtn) freeBtn.onclick = () => FGM.UI.Transfer.openFreeOrBosmanModal(p, 'FREE');
-
         const bosBtn = document.getElementById('btnCardBosman');
         if (bosBtn) bosBtn.onclick = () => FGM.UI.Transfer.openFreeOrBosmanModal(p, 'BOSMAN');
-
         const negBtn = document.getElementById('btnCardNegotiate');
         if (negBtn) negBtn.onclick = () => FGM.UI.Transfer.openNegotiationModal(p, 'BUY');
       }
 
       document.getElementById('btnClosePlayerCard').onclick = () => modal.classList.add('hidden');
-    },
-
+    }
   };
 })(window.FGM);

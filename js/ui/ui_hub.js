@@ -351,10 +351,12 @@ FGM.UI = FGM.UI || {};
       document.getElementById('btnWarnProceed').onclick = () => { modal.classList.add('hidden'); onProceed(); };
     },
 
-    renderOverview() {
+        renderOverview() {
       const s = FGM.Career.state, club = FGM.Career.getUserClub(), box = document.getElementById('nextMatchContainer');
       if (s.board && s.board.sacked) { this.openSackedModal(); return; }
-      const inDebt = FGM.Career.isUserInDebt(), xiValid = FGM.Rating.isLineupValid(club, s.players), dateStr = FGM.Career.getWeekDateLabel(s);
+      const next = FGM.Career.getUserNextMatch();
+      const nextComp = next ? (next.comp === 'CUP' ? 'CUP' : (next.comp === 'CL' ? 'CL' : (next.comp === 'UEFA' ? 'UEFA' : 'LEAGUE'))) : null;
+      const inDebt = FGM.Career.isUserInDebt(), xiValid = FGM.Rating.isLineupValid(club, s.players, nextComp), dateStr = FGM.Career.getWeekDateLabel(s);
       const slot = FGM.Career.getCurrentCalendarSlot();
       const quickFixBtnHtml = !xiValid ? `<button id="btnQuickFixXI" class="primary" style="width:100%;margin-top:8px;background:linear-gradient(180deg,#38bdf8,#0284c7);color:#04111d;border-color:#7dd3fc;">${FGM.L('btnQuickFixXI')}</button>` : '';
 	  const tiredXI = (club.lineup || []).map(id => s.players[id]).filter(p => p && FGM.Rating.isPlayerAvailable(p) && (p.fitness !== undefined ? p.fitness : 100) < 68);
@@ -383,7 +385,6 @@ FGM.UI = FGM.UI || {};
         document.getElementById('btnGoTransferPre').onclick = () => this.switchTab('transfer');
         document.getElementById('btnAdvancePreseason').onclick = () => this.confirmBeforeAdvance(() => { FGM.Career.quickSimWeek(); this.refreshHeaderAndTopBar(); this.renderOverview(); });
       } else {
-        const next = FGM.Career.getUserNextMatch();
         if (!next) {
           const isCup = slot && slot.type === 'CUP';
           const cupObj = isCup && s.domesticCups ? s.domesticCups[club.countryId] : null;
@@ -805,16 +806,38 @@ FGM.UI = FGM.UI || {};
             }
             if (p.wantsRaise) conHtml += ` <span class="status-badge status-ban">${FGM.L('wantsRaiseBadge')}</span>`;
 
-            let actHtml = `<span style="color:var(--muted);font-size:0.72rem;">-</span>`;
-            if (p.wantsTransfer) actHtml = `<span class="status-badge status-ban">${FGM.L('wantsTransferBadge')}</span>`;
-            else if (!p.retiringEndOfSeason && !p.loanFromClubId && !p.preContractClubId) {
-              actHtml = locked ? `<span class="status-badge status-ban">🔒 ${p.negotiateLockUntilWeek - s.week}${FGM.L('wkShort')}</span>` : `<button class="${(yrs <= 1 || p.wantsRaise) ? 'primary' : ''} sm-btn" data-renew="${p.id}">${FGM.L('btnRenewContract')}</button>`;
+            const canTerminate = FGM.Transfer.getOwnedPlayerCount(club, s) > FGM.Transfer.MIN_SQUAD;
+            const termLocked = FGM.Transfer.isTerminationLocked(p, s);
+            let termBtnHtml = '';
+            if (!p.loanFromClubId) {
+              if (p.refusesExitThisSeason) {
+                termBtnHtml = `<span class="status-badge status-ban" title="${FGM.L('termRefusesSeason', { player: p.name })}">🚫</span>`;
+              } else if (termLocked) {
+                termBtnHtml = `<span class="status-badge status-ban">${FGM.L('termLockedBadge', { w: p.termLockUntilWeek - s.week })}</span>`;
+              } else if (canTerminate) {
+                termBtnHtml = `<button class="danger sm-btn" data-term="${p.id}">${FGM.L('btnTerminateContract')}</button>`;
+              }
             }
+
+            let actHtml = `<span style="color:var(--muted);font-size:0.72rem;">-</span>`;
+            if (p.wantsTransfer) actHtml = `${termBtnHtml || `<span class="status-badge status-ban">${FGM.L('wantsTransferBadge')}</span>`}`;
+            else if (!p.retiringEndOfSeason && !p.loanFromClubId && !p.preContractClubId) {
+              const renPart = locked ? `<span class="status-badge status-ban">🔒 ${p.negotiateLockUntilWeek - s.week}${FGM.L('wkShort')}</span>` : `<button class="${(yrs <= 1 || p.wantsRaise) ? 'primary' : ''} sm-btn" data-renew="${p.id}">${FGM.L('btnRenewContract')}</button>`;
+              actHtml = `<span style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:center;">${renPart} ${termBtnHtml}</span>`;
+            } else if (termBtnHtml) {
+              actHtml = termBtnHtml;
+            }
+
             return `<tr class="${p.wantsRaise ? 'player-row' : ''}"><td><strong>${p.name}</strong> <small style="color:var(--muted);">(${p.age})</small></td><td>${p.pos}</td><td>${p.ovr}</td><td>${roleHtml}</td><td>${conHtml}</td><td style="color:#fca5a5;"><strong>${fmtWage(p.wage)}</strong></td><td style="color:var(--gold);"><strong>${fmtMoney(val)}</strong></td><td>${actHtml}</td></tr>`;
           }).join('')}
         </tbody></table>`;
-      document.querySelectorAll('#financeWageTable button[data-renew]').forEach(btn => {
-        btn.onclick = () => { const p = s.players[btn.dataset.renew]; if (p) FGM.UI.Transfer.openContractRenewalModal(p, () => { this.refreshHeaderAndTopBar(); this.renderFinances(); }); };
+      document.querySelectorAll('#financeWageTable button[data-term]').forEach(btn => {
+        btn.onclick = () => {
+          const p = s.players[btn.dataset.term];
+          if (p && FGM.UI.Transfer.openTerminationModal) {
+            FGM.UI.Transfer.openTerminationModal(p, () => { this.refreshHeaderAndTopBar(); this.renderFinances(); });
+          }
+        };
       });
     },
 

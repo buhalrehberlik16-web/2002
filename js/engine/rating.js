@@ -480,20 +480,35 @@ window.FGM = window.FGM || {};
 
 
     getClubPlayers(club, playersMap) { return (club.roster || []).map(id => playersMap[id]).filter(Boolean); },
-    isPlayerAvailable(p) {
-      return p && (p.injuredWeeks || 0) <= 0 && (p.banMatches || 0) <= 0 && (p.fitness === undefined || p.fitness >= 50);
+    getCompBanCount(p, compType = null) {
+      if (!p) return 0;
+      if (p.bans && typeof p.bans === 'object') {
+        if (compType) return Number(p.bans[compType]) || 0;
+        return Object.values(p.bans).reduce((s, v) => s + (Number(v) || 0), 0);
+      }
+      return Number(p.banMatches) || 0;
     },
 
-    autoPickXI(club, playersMap) {
+    isPlayerAvailable(p, compType = null) {
+      if (!p || (p.injuredWeeks || 0) > 0) return false;
+      if (p.fitness !== undefined && p.fitness < 50) return false;
+      if (compType) {
+        return this.getCompBanCount(p, compType) <= 0;
+      }
+      return true;
+    },
+
+
+        autoPickXI(club, playersMap, compType = null) {
       const all = this.getClubPlayers(club, playersMap);
-      const avail = all.filter(p => this.isPlayerAvailable(p));
+      const avail = all.filter(p => this.isPlayerAvailable(p, compType));
       const pool = avail.length >= 11 ? avail : all;
       const used = new Set(), xi = new Array(11).fill(null);
 
       FORMATION_442.forEach((slotPos, idx) => {
         const cands = pool
           .filter(p => !used.has(p.id) && (p.pos === slotPos || this.parsePosParts(p.pos).primary === slotPos))
-          .sort((a, b) => (this.isPlayerAvailable(b) ? 1 : 0) - (this.isPlayerAvailable(a) ? 1 : 0) || (this.getEffectiveOvr(b, slotPos) - this.getEffectiveOvr(a, slotPos)));
+          .sort((a, b) => (this.isPlayerAvailable(b, compType) ? 1 : 0) - (this.isPlayerAvailable(a, compType) ? 1 : 0) || (this.getEffectiveOvr(b, slotPos) - this.getEffectiveOvr(a, slotPos)));
         if (cands.length) { xi[idx] = cands[0].id; used.add(cands[0].id); }
       });
 
@@ -501,7 +516,7 @@ window.FGM = window.FGM || {};
         if (xi[idx]) return;
         const cands = pool
           .filter(p => !used.has(p.id))
-          .sort((a, b) => ((this.isPlayerAvailable(b) ? 1 : 0) - (this.isPlayerAvailable(a) ? 1 : 0)) || (this.getEffectiveOvr(b, slotPos) - this.getEffectiveOvr(a, slotPos)));
+          .sort((a, b) => ((this.isPlayerAvailable(b, compType) ? 1 : 0) - (this.isPlayerAvailable(a, compType) ? 1 : 0)) || (this.getEffectiveOvr(b, slotPos) - this.getEffectiveOvr(a, slotPos)));
         if (cands.length) { xi[idx] = cands[0].id; used.add(cands[0].id); }
       });
 
@@ -511,13 +526,13 @@ window.FGM = window.FGM || {};
         for (let idx = 0; idx < FORMATION_442.length; idx++) {
           const slotPos = FORMATION_442[idx];
           const cur = playersMap[xi[idx]];
-          const curAvail = this.isPlayerAvailable(cur) ? 1 : 0;
+          const curAvail = this.isPlayerAvailable(cur, compType) ? 1 : 0;
           const curEff = cur ? this.getEffectiveOvr(cur, slotPos) : 0;
           const bestBench = pool
             .filter(p => !used.has(p.id))
-            .sort((a, b) => ((this.isPlayerAvailable(b) ? 1 : 0) - (this.isPlayerAvailable(a) ? 1 : 0)) || (this.getEffectiveOvr(b, slotPos) - this.getEffectiveOvr(a, slotPos)))[0];
+            .sort((a, b) => ((this.isPlayerAvailable(b, compType) ? 1 : 0) - (this.isPlayerAvailable(a, compType) ? 1 : 0)) || (this.getEffectiveOvr(b, slotPos) - this.getEffectiveOvr(a, slotPos)))[0];
           if (!bestBench) continue;
-          const bAvail = this.isPlayerAvailable(bestBench) ? 1 : 0;
+          const bAvail = this.isPlayerAvailable(bestBench, compType) ? 1 : 0;
           const bEff = this.getEffectiveOvr(bestBench, slotPos);
           if (bAvail > curAvail || (bAvail === curAvail && bEff > curEff)) {
             if (cur) used.delete(cur.id);
@@ -536,17 +551,18 @@ window.FGM = window.FGM || {};
       return club.lineup;
     },
 
-    isLineupValid(club, playersMap) {
+    isLineupValid(club, playersMap, compType = null) {
       if (!club.lineup || club.lineup.length !== 11) return false;
       const seen = new Set();
       for (const pid of club.lineup) {
         if (!pid || seen.has(pid)) return false;
         seen.add(pid);
         const p = playersMap[pid];
-        if (!p || !club.roster.includes(pid) || !this.isPlayerAvailable(p)) return false;
+        if (!p || !club.roster.includes(pid) || !this.isPlayerAvailable(p, compType)) return false;
       }
       return true;
     },
+
 
     calcClubRating(club, playersMap) {
       const squad = this.getClubPlayers(club, playersMap);

@@ -583,6 +583,73 @@ FGM.UI = FGM.UI || {};
         modal.classList.add('hidden'); FGM.Utils.showToast(FGM.L('toastNegFailed'), res.reason); if (onComplete) onComplete();
       };
     },
+	
+	    openTerminationModal(player, onComplete = null) {
+      const s = FGM.Career.state, userClub = FGM.Career.getUserClub();
+      const calc = FGM.Transfer.getTerminationCalc(player);
+      const pend = player.termPending && player.termPending.week === s.week
+        ? player.termPending
+        : { week: s.week, attemptsLeft: 3, currentDemand: calc.initialDemand };
+
+      const modal = document.getElementById('transferModal'), body = document.getElementById('transferModalBody');
+
+      const renderTermBody = (feedbackHtml = '') => {
+        const curDemandEuro = Math.round(pend.currentDemand * 1000000);
+        body.innerHTML = `
+          <h2>${FGM.L('termModalTitle')}</h2>
+          <div class="neg-box">
+            ${FGM.L('termModalDesc', {
+              player: player.name,
+              age: player.age,
+              ovr: player.ovr,
+              yrs: calc.yrs,
+              periods: calc.periods,
+              totalRem: fmtMoney(calc.totalRemainingWage)
+            })}<br>
+            ${FGM.L('termPlayerDemand', { amt: fmtMoney(pend.currentDemand), pct: calc.basePct })}
+          </div>
+          <div style="margin:10px 0;">
+            <label style="font-size:0.82rem;">${FGM.L('termOfferInputLbl')}</label>
+            <input type="number" step="1000" min="0" id="termOfferEuro" value="${curDemandEuro}" style="width:100%;margin-top:5px;" />
+          </div>
+          ${feedbackHtml ? `<div class="counter-box">${feedbackHtml}</div>` : ''}
+          <div class="modal-actions">
+            <button id="btnTermCancel">${FGM.L('cancel')}</button>
+            <button id="btnTermSubmit" class="danger">${FGM.L('termSubmitBtn', { left: pend.attemptsLeft })}</button>
+          </div>`;
+
+        document.getElementById('btnTermCancel').onclick = () => modal.classList.add('hidden');
+        document.getElementById('btnTermSubmit').onclick = () => {
+          const rawEuro = Math.max(0, parseFloat(document.getElementById('termOfferEuro').value) || 0);
+          const offerM = +(rawEuro / 1000000).toFixed(4);
+          const res = FGM.Transfer.evaluateContractTermination(userClub, player, offerM, s);
+          FGM.Career.save();
+
+          if (res.ok) {
+            FGM.Audio.cash();
+            modal.classList.add('hidden');
+            FGM.Utils.showToast(FGM.L('termSuccessToast'), FGM.L('termSuccessSub', { player: player.name, amt: fmtMoney(res.fee) }));
+            if (onComplete) onComplete();
+            return;
+          }
+          if (res.locked || res.flatReject) {
+            modal.classList.add('hidden');
+            FGM.Utils.showToast(FGM.L('toastNegFailed'), res.reason);
+            if (onComplete) onComplete();
+            return;
+          }
+          if (res.counter) {
+            pend.attemptsLeft = res.attemptsLeft;
+            pend.currentDemand = res.currentDemand;
+            renderTermBody(res.reason);
+          }
+        };
+      };
+
+      modal.classList.remove('hidden');
+      renderTermBody();
+    },
+
 
     openFreeOrBosmanModal(player, mode) {
       const s = FGM.Career.state, userClub = FGM.Career.getUserClub(), pref = FGM.Rating.getContractPreference(player), isBosman = mode === 'BOSMAN';
@@ -643,6 +710,16 @@ FGM.UI = FGM.UI || {};
             s.freeAgents = s.freeAgents.filter(id => id !== player.id); userClub.roster.push(player.id);
             player.clubId = userClub.id; player.contractYears = res.counterYears; player.wage = res.counterWage; player.status = cRole; player.unsettledRoleWeeks = 0; player.wageDemandMult = 1.0;
             s.financeLog.unshift({ week: s.week, season: s.season, text: `Free Agent (${res.counterYears}y): ${player.name}`, amount: -cBonus });
+            if (FGM.Career.logPlayerHistory) {
+              FGM.Career.logPlayerHistory(player, {
+                type: 'TRANSFER',
+                fromName: '-',
+                toClubId: userClub.id,
+                toName: userClub.name,
+                fee: cBonus,
+                mode: 'FREE'
+              });
+            }
           }
           FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
           FGM.Utils.showToast(isBosman ? FGM.L('toastBosmanSigned', { date: bosmanJoinDate }) : FGM.L('toastSigned'), `${player.name} (${res.counterYears} ${FGM.L('yearsWord')})`);
@@ -662,6 +739,13 @@ FGM.UI = FGM.UI || {};
           FGM.UI.Hub.refreshHeaderAndTopBar(); this.render(); return;
         }
         if (res.counter) { showCounter(res); return; }
+		if (res.counter) { showCounter(res); return; }
+        if (res.locked) {
+          modal.classList.add('hidden');
+          FGM.Utils.showToast(FGM.L('toastNegFailed'), res.reason);
+          this.render();
+          return;
+        }
         document.getElementById('fbFeedback').textContent = res.reason; this.render();
       };
     },
@@ -725,6 +809,12 @@ FGM.UI = FGM.UI || {};
           FGM.Utils.showToast(FGM.L('toastTransferDone'), `${player.name} (${ev.years} ${FGM.L('yearsWord')})`);
           FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
         } else if (ev.counter) { FGM.Career.save(); showCounter(ev); }
+        else if (ev.locked) {
+          FGM.Career.save();
+          modal.classList.add('hidden');
+          FGM.Utils.showToast(FGM.L('toastNegFailed'), ev.reason);
+          this.render();
+        }
         else { FGM.Career.save(); document.getElementById('bcFeedback').textContent = ev.reason; this.render(); }
       };
     },
@@ -848,6 +938,13 @@ FGM.UI = FGM.UI || {};
           const ev = FGM.Transfer.evaluateClubBuyOffer(userClub, seller, player, amt, s);
           if (ev.ok) { FGM.Career.save(); this.openBuyContractModal(player, ev.fee); return; }
           if (ev.counter) { FGM.Career.save(); showClubBuyCounter(ev); return; }
+          if (ev.locked) {
+            FGM.Career.save();
+            modal.classList.add('hidden');
+            FGM.Utils.showToast(FGM.L('toastNegFailed'), ev.reason);
+            this.render();
+            return;
+          }
           fb.textContent = ev.reason; FGM.Career.save(); this.render(); return;
         }
         if (curType === 'LOAN') {
@@ -861,6 +958,13 @@ FGM.UI = FGM.UI || {};
             FGM.UI.Hub.refreshHeaderAndTopBar(); this.render(); return;
           }
           if (ev.counter) { FGM.Career.save(); showLoanCounter(ev); return; }
+          if (ev.locked) {
+            FGM.Career.save();
+            modal.classList.add('hidden');
+            FGM.Utils.showToast(FGM.L('toastNegFailed'), ev.reason);
+            this.render();
+            return;
+          }
           fb.textContent = ev.reason; FGM.Career.save(); this.render(); return;
         }
         const sp = s.players[document.getElementById('negSwapSelect').value], cash = Math.max(0, parseFloat(document.getElementById('negSwapCash').value) || 0);

@@ -145,7 +145,8 @@ function compactStateForSave(st) {
 		if (p.injuryType) ex.it = p.injuryType;
 		if (p.injurySeverity) ex.is = p.injurySeverity;
 	  };
-      if (p.banMatches) ex.bm = p.banMatches;
+   	  if (p.bans && Object.values(p.bans).some(v => v > 0)) ex.bn = p.bans;
+	  if (p.yellowAccum && Object.values(p.yellowAccum).some(v => v > 0)) ex.ya = p.yellowAccum;
       if (p.seasonGoals) ex.sg = p.seasonGoals;
       if (p.seasonAssists) ex.sa = p.seasonAssists;
       if (p.seasonCleanSheets) ex.sc = p.seasonCleanSheets;
@@ -182,6 +183,7 @@ function compactStateForSave(st) {
       if (p.unsettledRoleWeeks) ex.urw = p.unsettledRoleWeeks;
 	  if (p.nat && Number(p.nat) > 0) ex.nt = Number(p.nat);
 	  if (p.cmId && Number(p.cmId) > 0) ex.cid = Number(p.cmId);
+	  if (Array.isArray(p.history) && p.history.length) ex.hs = p.history;
       const arr = [p.name, p.pos, p.age, p.ovr, p.wage, p.contractYears || 0];
       if (Object.keys(ex).length) arr.push(ex);
       cPlayers[pid] = arr;
@@ -215,6 +217,8 @@ function compactStateForSave(st) {
 			injuryType: ex.it || '',
 			injurySeverity: ex.is || '',
           banMatches: ex.bm || 0,
+		  bans: ex.bn || (ex.bm ? { LEAGUE: ex.bm } : {}),
+		  yellowAccum: ex.ya || (ex.ly ? { LEAGUE: ex.ly } : {}),
           seasonGoals: ex.sg || 0, seasonAssists: ex.sa || 0, seasonCleanSheets: ex.sc || 0, seasonApps: ex.sp || 0,
           seasonYellows: ex.sy || 0, seasonReds: ex.sr || 0, leagueYellowAccum: ex.ly || 0,
           compStats: ex.cs || undefined, trophyBoost: ex.tb || 0,
@@ -233,6 +237,7 @@ function compactStateForSave(st) {
           secPen: ex.spn || 0,
           unsettledRoleWeeks: ex.urw || 0,
 		  nat: ex.nt || 0, cmId: ex.cid || 0,
+		  history: Array.isArray(ex.hs) ? ex.hs : [],
         };
       } else {
         p = rawP;
@@ -242,7 +247,9 @@ function compactStateForSave(st) {
 			p.injuryType = p.injuryType || '';
 			p.injurySeverity = p.injurySeverity || '';
         p.banMatches = p.banMatches || 0; p.seasonGoals = p.seasonGoals || 0; p.seasonAssists = p.seasonAssists || 0;
-        p.seasonCleanSheets = p.seasonCleanSheets || 0; p.seasonApps = p.seasonApps || 0;
+        p.bans = p.bans || (p.banMatches ? { LEAGUE: p.banMatches } : {});
+		p.yellowAccum = p.yellowAccum || (p.leagueYellowAccum ? { LEAGUE: p.leagueYellowAccum } : {});
+		p.seasonCleanSheets = p.seasonCleanSheets || 0; p.seasonApps = p.seasonApps || 0;
         p.seasonYellows = p.seasonYellows || 0; p.seasonReds = p.seasonReds || 0; p.leagueYellowAccum = p.leagueYellowAccum || 0;
         p.contractYears = p.contractYears || 0; p.wageDemandMult = p.wageDemandMult || 1.0;
         p.trophyBoost = p.trophyBoost || 0; p.renewFailCount = p.renewFailCount || 0;
@@ -253,6 +260,7 @@ function compactStateForSave(st) {
         if (p.secPen === undefined || p.secPen === null) p.secPen = 0;
         p.unsettledRoleWeeks = p.unsettledRoleWeeks || 0;
 		p.nat = p.nat || 0; p.cmId = p.cmId || 0;
+		p.history = Array.isArray(p.history) ? p.history : [];
       }
       unpackedPlayers[pid] = p;
     });
@@ -281,6 +289,15 @@ function compactStateForSave(st) {
     state: null,
 		 getNationName(natId) {
    return CM_NATIONS[Number(natId) || 0] || '';
+ },
+
+ logPlayerHistory(player, entry) {
+   if (!player || !this.state) return;
+   player.history = player.history || [];
+   player.history.push(Object.assign({
+     season: this.state.season,
+     yearLabel: this.state.yearLabel
+   }, entry));
  },
 
  getNationIdsByCountryCode(countryId) {
@@ -853,9 +870,17 @@ function compactStateForSave(st) {
       const clubRep = club.reputation || 65, pool = ACAD_NAMES[club.countryId] || ACAD_NAMES.ENG;
       const fn = pool[Math.floor(Math.random() * pool.length)][0], ln = pool[Math.floor(Math.random() * pool.length)][1];
       const pos = ['DEF', 'OS', 'FV', 'KL'][Math.floor(Math.random() * 4)];
-      const isWildcard = Math.random() < 0.07, age = 16 + Math.floor(Math.random() * 2);
-      const ovr = isWildcard ? clamp(Math.round(xiAvg - 2 + Math.random() * 4), 66, 78) : clamp(Math.round(clubRep * 0.72 + (Math.random() * 8 - 3)), 48, 66);
-      const targetOvr = isWildcard ? clamp(Math.max(clubRep + 12, ovr + 10) + Math.floor(Math.random() * 7), 78, 92) : clamp(Math.round(clubRep + (Math.random() * 20 - 10)), 52, 88);
+      const isWildcard = Math.random() < 0.08, age = 16 + Math.floor(Math.random() * 2);
+
+      const refLevel = Math.max(clubRep, Math.round((xiAvg || clubRep) * 0.90));
+      const ovr = isWildcard
+        ? clamp(Math.round(Math.max(xiAvg - 1, refLevel + 4) + Math.random() * 4), 62, 80)
+        : clamp(Math.round(refLevel * 0.84 + (Math.random() * 6 - 2)), 48, 68);
+
+      const targetOvr = isWildcard
+        ? clamp(Math.max(refLevel + 14, ovr + 12) + Math.floor(Math.random() * 6), 76, 93)
+        : clamp(Math.round(refLevel + 4 + Math.random() * 12), ovr + 6, 89);
+
       const cand = { id: FGM.Utils.uid(isAi ? 'aiac' : 'acad'), name: `${fn} ${ln}`, pos, age, ovr, targetOvr, isWildcard };
       cand.wage = FGM.Rating.calcPeriodWage(cand);
       return cand;
@@ -885,7 +910,7 @@ function compactStateForSave(st) {
           contractYears: 4, retiringEndOfSeason: false, negotiateLockUntilWeek: 0, wageDemandMult: 1.0,
           preContractClubId: null, isRegen: false, isAcademy: true, isWildcard: best.isWildcard,
           regenTargetOvr: best.targetOvr, regenSeasonsLeft: 4, wage: best.wage,
-		  status: 5, secPen: 0,
+		  status: 5, secPen: 0, nat: (this.getNationIdsByCountryCode(c.countryId)[0] || 0),
         };
         c.roster.push(best.id);
       });
@@ -907,7 +932,7 @@ function compactStateForSave(st) {
         contractYears: 4, retiringEndOfSeason: false, negotiateLockUntilWeek: 0, wageDemandMult: 1.0,
         preContractClubId: null, isRegen: false, isAcademy: true, isWildcard: cand.isWildcard,
         regenTargetOvr: cand.targetOvr, regenSeasonsLeft: 4, wage: cand.wage,
-		status: 5, secPen: 0,
+		status: 5, secPen: 0, nat: (this.getNationIdsByCountryCode(c.countryId)[0] || 0),
       };
       s.players[p.id] = p; club.roster.push(p.id);
       FGM.Transfer.addNews(s, 'TRANSFER', FGM.L('newsAcadPromoted', { name: p.name, pos: p.pos, age: p.age, ovr: p.ovr, wc: cand.isWildcard ? ' 🌟 WILDCARD' : '', club: club.name }));
@@ -919,6 +944,7 @@ function compactStateForSave(st) {
       const s = this.state, newClub = s.clubs[newClubId];
       if (!newClub) return false;
       s.userClubId = newClubId; s.incomingOffers = [];
+      newClub.seasonStartBudget = Math.max(0.5, Number(newClub.budget) || 0.5);
       FGM.Rating.autoPickXI(newClub, s.players);
       this.assignBoardObjective();
       if (s.seasonFinished) this.finalizeSeasonAndAdvance(); else this.save();
@@ -933,10 +959,14 @@ function compactStateForSave(st) {
         .slice(0, 4);
     },
 
-    decideSeasonRetirements(isInitialSeason = false) {
+        decideSeasonRetirements(isInitialSeason = false) {
       const s = this.state, announced = [];
       Object.values(s.players).forEach(p => {
-        if (!p.clubId || s.clubs[p.clubId]?.isTempEuro || p.age < 34) { p.retiringEndOfSeason = false; return; }
+        if (!p.clubId || s.clubs[p.clubId]?.isTempEuro || p.age < 34) {
+          p.retiringEndOfSeason = false;
+          p.refusesExitThisSeason = false;
+          return;
+        }
         const baseChances = { 34: 0.15, 35: 0.28, 36: 0.42, 37: 0.58, 38: 0.75, 39: 0.90 };
         let chance = p.age >= 40 ? 1.0 : (baseChances[p.age] || 0.90);
         if (isInitialSeason) {
@@ -946,15 +976,21 @@ function compactStateForSave(st) {
           if ((p.prevSeasonApps || 0) < 8) chance += 0.28; else if ((p.prevSeasonApps || 0) >= 22) chance -= 0.16;
         }
         p.retiringEndOfSeason = Math.random() < clamp(chance, 0.05, 1.0);
+
         if (p.retiringEndOfSeason) {
+          p.refusesExitThisSeason = true;
           if (p.clubId === s.userClubId) announced.push(p.name);
           if (p.ovr >= 75 || p.clubId === s.userClubId || (s.watchlist || []).includes(p.id)) {
             FGM.Transfer.addNews(s, 'RETIRE', FGM.L('newsRetiring', { player: p.name, club: s.clubs[p.clubId]?.name, age: p.age }), [p.id]);
           }
+        } else {
+          const refuseChance = p.age >= 36 ? 0.55 : (p.age >= 34 ? 0.35 : 0.20);
+          p.refusesExitThisSeason = Math.random() < refuseChance;
         }
       });
       if (announced.length) FGM.Utils.showToast(FGM.L('toastRetireTitle'), FGM.L('toastRetireSub', { names: announced.join(', ') }));
     },
+
 
     startNewCareer(userClubId) {
       const clubs = {}, players = {}, clubNames = new Set();
@@ -1064,13 +1100,15 @@ function compactStateForSave(st) {
 
       Object.values(s.players).forEach(p => {
         p.prevSeasonApps = p.seasonApps || 0;
-		p.prevSeasonGoals = p.seasonGoals || 0;
+        p.prevSeasonGoals = p.seasonGoals || 0;
         p.prevSeasonAssists = p.seasonAssists || 0;
         p.seasonGoals = 0; p.seasonAssists = 0; p.seasonCleanSheets = 0; p.seasonApps = 0;
         p.seasonYellows = 0; p.seasonReds = 0; p.leagueYellowAccum = 0;
+        p.banMatches = 0; p.bans = {}; p.yellowAccum = {};
         p.compStats = {};
         p.trophyBoost = p.trophyBoost ? Math.max(0, +(p.trophyBoost * 0.45).toFixed(2)) : 0;
-        p.negotiateLockUntilWeek = 0; p.wageDemandMult = 1.0; p.listedFor = null;
+        p.negotiateLockUntilWeek = 0; p.termLockUntilWeek = 0; p.termPending = null;
+        p.wageDemandMult = 1.0; p.listedFor = null;
         p.fitness = 100; p.wantsRaise = false; p.raiseWeeks = 0;
       });
 
@@ -1112,7 +1150,12 @@ function compactStateForSave(st) {
       this.runAiAcademySelections();
       this.decideSeasonRetirements(isInitialSeason);
       this.processWindowWagesIfNeeded();
+
+      Object.values(s.clubs).forEach(c => {
+        if (!c.isTempEuro) c.seasonStartBudget = Math.max(0.5, Number(c.budget) || 0.5);
+      });
     },
+
 
     processWindowWagesIfNeeded() {
       const s = this.state, win = FGM.Transfer.getWindowStatus(s);
@@ -1354,32 +1397,34 @@ function compactStateForSave(st) {
       p.compStats[compType][field] = (p.compStats[compType][field] || 0) + inc;
     },
 
-    awardPlayerCard(p, isRed, compType, club) {
-      if (!p) return;
-      if (isRed) {
-        p.seasonReds = (p.seasonReds || 0) + 1;
-        this.addCompStat(p, compType, 'rc', 1);
-        p.banMatches = (p.banMatches || 0) + 1;
+  awardPlayerCard(p, isRed, compType, club) {
+    if (!p || !compType) return;
+    p.bans = p.bans || {};
+    p.yellowAccum = p.yellowAccum || {};
+
+    if (isRed) {
+      p.seasonReds = (p.seasonReds || 0) + 1;
+      this.addCompStat(p, compType, 'rc', 1);
+      p.bans[compType] = (p.bans[compType] || 0) + 1;
+      if (club && club.id === this.state.userClubId) {
+        FGM.Transfer.addNews(this.state, 'RETIRE', FGM.L('newsRedCard', { player: p.name, club: club.short }), [p.id]);
+        FGM.Utils.showToast(FGM.L('toastRedCardTitle'), FGM.L('toastRedCardSub', { player: p.name }));
+      }
+    } else {
+      p.seasonYellows = (p.seasonYellows || 0) + 1;
+      this.addCompStat(p, compType, 'yc', 1);
+      p.yellowAccum[compType] = (p.yellowAccum[compType] || 0) + 1;
+      const limit = compType === 'LEAGUE' ? 4 : 3;
+      if (p.yellowAccum[compType] >= limit) {
+        p.yellowAccum[compType] -= limit;
+        p.bans[compType] = (p.bans[compType] || 0) + 1;
         if (club && club.id === this.state.userClubId) {
-          FGM.Transfer.addNews(this.state, 'RETIRE', FGM.L('newsRedCard', { player: p.name, club: club.short }), [p.id]);
-          FGM.Utils.showToast(FGM.L('toastRedCardTitle'), FGM.L('toastRedCardSub', { player: p.name }));
-        }
-      } else {
-        p.seasonYellows = (p.seasonYellows || 0) + 1;
-        this.addCompStat(p, compType, 'yc', 1);
-        if (compType === 'LEAGUE') {
-          p.leagueYellowAccum = (p.leagueYellowAccum || 0) + 1;
-          if (p.leagueYellowAccum >= 4) {
-            p.leagueYellowAccum -= 4;
-            p.banMatches = (p.banMatches || 0) + 1;
-            if (club && club.id === this.state.userClubId) {
-              FGM.Transfer.addNews(this.state, 'RETIRE', FGM.L('news4Yellows', { player: p.name, club: club.short }), [p.id]);
-              FGM.Utils.showToast(FGM.L('toast4YellowsTitle'), FGM.L('toast4YellowsSub', { player: p.name }));
-            }
-          }
+          FGM.Transfer.addNews(this.state, 'RETIRE', FGM.L('news4Yellows', { player: p.name, club: club.short }), [p.id]);
+          FGM.Utils.showToast(FGM.L('toast4YellowsTitle'), FGM.L('toast4YellowsSub', { player: p.name }));
         }
       }
-    },
+    }
+  },
 
     maybeAwardAssist(clubId, scorerId = null, compType = 'LEAGUE') {
       const s = this.state, c = s.clubs[clubId];
@@ -1401,16 +1446,17 @@ function compactStateForSave(st) {
       const s = this.state, c = s.clubs[clubId];
       if (!c) return;
       const xiSet = new Set(c.lineup || []), playedIds = [];
-      c.roster.forEach(pid => {
-        const p = s.players[pid]; if (!p) return;
-        if (xiSet.has(pid) && FGM.Rating.isPlayerAvailable(p)) {
-          p.seasonApps = (p.seasonApps || 0) + 1; this.addCompStat(p, compType, 'apps', 1);
-          playedIds.push(pid);
-          if (this._playedThisSlot) this._playedThisSlot.add(pid);
-        } else {
-          if (p.banMatches > 0) p.banMatches--;
-        }
-      });
+    c.roster.forEach(pid => {
+      const p = s.players[pid]; if (!p) return;
+      p.bans = p.bans || {};
+      if (xiSet.has(pid) && FGM.Rating.isPlayerAvailable(p, compType)) {
+        p.seasonApps = (p.seasonApps || 0) + 1; this.addCompStat(p, compType, 'apps', 1);
+        playedIds.push(pid);
+        if (this._playedThisSlot) this._playedThisSlot.add(pid);
+      } else if ((p.bans[compType] || 0) > 0) {
+        p.bans[compType] = Math.max(0, p.bans[compType] - 1);
+      }
+    });
 
       if (goalsAgainst === 0 && c.lineup && c.lineup[0]) {
         const gk = s.players[c.lineup[0]];
@@ -1904,7 +1950,8 @@ function compactStateForSave(st) {
           if (pl) {
             pl.seasonReds = (pl.seasonReds || 0) + 1;
             this.addCompStat(pl, uComp, 'rc', 1);
-            pl.banMatches = (pl.banMatches || 0) + 1;
+            pl.bans = pl.bans || {};
+            pl.bans[uComp] = (pl.bans[uComp] || 0) + 1;
           }
         });
       }
@@ -1920,10 +1967,12 @@ function compactStateForSave(st) {
           if (pl) {
             pl.seasonReds = (pl.seasonReds || 0) + 1;
             this.addCompStat(pl, uComp, 'rc', 1);
-            pl.banMatches = (pl.banMatches || 0) + 1;
+            pl.bans = pl.bans || {};
+            pl.bans[uComp] = (pl.bans[uComp] || 0) + 1;
           }
         });
       }
+
       this._skipCardsForClubId = null;
 	  this._liveExcludedIds = null;
       this.applyWeeklyFitnessRecovery(slot);
@@ -1949,6 +1998,51 @@ function compactStateForSave(st) {
           s.incomingOffers = [];
           FGM.Transfer.addNews(s, 'TRANSFER', FGM.L('newsWinClosed', { n: droppedCount }));
           FGM.Utils.showToast(FGM.L('toastWinClosedTitle'), FGM.L('toastWinClosedSub', { n: droppedCount }));
+        }
+
+        if (this.isUserInDebt()) {
+          const uc = this.getUserClub();
+          const debtAmt = Math.abs(uc.budget);
+          const startBud = Math.max(0.5, Number(uc.seasonStartBudget) || 1.0);
+          const debtRatio = debtAmt / startBud;
+
+          uc.budget = 0;
+          uc.reputation = clamp((uc.reputation || 65) - 3, 40, 97);
+
+          const activeLid = this.getClubActiveLeagueId(uc);
+          const tbl = s.leagueTables[activeLid] || [];
+          const row = tbl.find(r => r.clubId === uc.id);
+          if (row) {
+            row.pts = Math.max(0, row.pts - 3);
+            this.sortLeagueTable(activeLid);
+          }
+
+          s.financeLog.unshift({ week: s.week, season: s.season, text: FGM.L('bailoutLogText'), amount: +debtAmt });
+          FGM.Transfer.addNews(s, 'RETIRE', FGM.L('bailoutNewsText', { club: uc.name }));
+          FGM.Utils.showToast(FGM.L('bailoutToastTitle'), FGM.L('bailoutToastSub'));
+
+          if (s.board) {
+            if (debtRatio >= 1.0) {
+              s.board.confidence = 0;
+              s.board.sacked = true;
+              FGM.Transfer.addNews(s, 'RETIRE', FGM.L('bailoutSackedNews', { club: uc.name }));
+            } else if (debtRatio >= 0.50) {
+              s.board.confidence = Math.min(s.board.confidence, 10);
+              s.board.warningIssued = true;
+              if (s.board.confidence <= 5) {
+                s.board.sacked = true;
+                FGM.Transfer.addNews(s, 'RETIRE', FGM.L('bailoutSackedNews', { club: uc.name }));
+              }
+            } else {
+              const drop = Math.max(12, Math.round(debtRatio * 100));
+              s.board.confidence = clamp((s.board.confidence || 50) - drop, 0, 100);
+              if (s.board.confidence <= 18) s.board.warningIssued = true;
+              if (s.board.confidence <= 5) {
+                s.board.sacked = true;
+                FGM.Transfer.addNews(s, 'RETIRE', FGM.L('bailoutSackedNews', { club: uc.name }));
+              }
+            }
+          }
         }
       }
 
@@ -2102,6 +2196,11 @@ function compactStateForSave(st) {
           summary.stoppedReason = FGM.L('calStopSacked');
           break;
         }
+        if (this.isUserInDebt() && FGM.Transfer.isWindowOpen(s)) {
+          summary.stoppedReason = FGM.L('simDebtStopReason');
+          break;
+        }
+
 
         this.quickFixLineup();
         if (autoRotate) this.rotateTiredLineup(72);
@@ -2441,7 +2540,23 @@ function compactStateForSave(st) {
 
       const retiredPool = [];
       Object.values(s.players).forEach(p => {
-        p.age += 1; p.injuredWeeks = 0; p.injuryType = ''; p.injurySeverity = ''; p.banMatches = 0;
+     // Tamamlanan sezonun istatistiklerini oyuncunun kariyer geçmişine işle
+     if (p.clubId && !s.clubs[p.clubId]?.isTempEuro) {
+       const cObj = s.clubs[p.clubId];
+       this.logPlayerHistory(p, {
+         type: 'SEASON',
+         clubId: p.clubId,
+         clubName: cObj ? cObj.name : '-',
+         isLoan: !!p.loanFromClubId,
+         ovr: p.ovr,
+         apps: p.seasonApps || 0,
+         g: p.seasonGoals || 0,
+         a: p.seasonAssists || 0,
+         cs: p.seasonCleanSheets || 0
+       });
+     }
+
+        p.age += 1; p.injuredWeeks = 0; p.injuryType = ''; p.injurySeverity = ''; p.banMatches = 0; p.bans = {}; p.yellowAccum = {};
         const oldOvr = p.ovr, g = p.seasonGoals || 0, a = p.seasonAssists || 0, cs = p.seasonCleanSheets || 0, apps = p.seasonApps || 0;
 
         if (!p.clubId) {
@@ -2540,7 +2655,15 @@ function compactStateForSave(st) {
             if (p.preContractStatus) { p.status = p.preContractStatus; p.preContractStatus = 0; p.unsettledRoleWeeks = 0; }
 			p.preContractClubId = null; p.preContractYears = 0; p.preContractWage = 0;
             if (newClub.id === s.userClubId && s.watchlist) s.watchlist = s.watchlist.filter(id => id !== p.id);
-            report.bosmanMoves.push({ name: p.name, to: newClub.name });
+			report.bosmanMoves.push({ name: p.name, to: newClub.name });
+            this.logPlayerHistory(p, {
+              type: 'TRANSFER',
+              fromName: oldClub ? oldClub.name : '-',
+              toClubId: newClub.id,
+              toName: newClub.name,
+              fee: 0,
+              mode: 'FREE'
+            });
           } else if (p.clubId !== s.userClubId) {
             const club = s.clubs[p.clubId], mustKeep = club && club.roster.length <= FGM.Transfer.MIN_SQUAD;
             const inXI = club && (club.lineup || []).includes(p.id), clubRep = club ? (club.reputation || 65) : 65;
