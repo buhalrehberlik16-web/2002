@@ -77,7 +77,7 @@
     squadHealthBtn: '📋 Squad & Health',
     squadAcadBtn: '🎓 Youth Trial ({n} Prospects)',
     injCountPill: '🏥 {n} Injured',
-    lineupHint: 'Click a player on the pitch, then click another player on the squad list (or pitch) to swap. Out-of-position players suffer OVR penalties! ©️ Captaincy: Your captain grants a +1 OVR team leadership bonus while playing.',
+    lineupHint: 'Click a player on the pitch, then click another player on the squad list (or pitch) to swap. Out-of-position players suffer OVR penalties! \n©️ Captaincy: Your captain grants a +1 OVR team leadership bonus while playing.',
     xiReady: 'Starting XI Ready',
     xiInvalid: 'Injured/Suspended player in XI! Fix lineup.',
     oopPenalty: 'Out-of-Pos Penalty',
@@ -797,6 +797,15 @@
     toastPromoQualifiedSub: 'You qualified for {league}!',
     toastKlasmanTitle: 'Classification Group',
     toastKlasmanSub: 'You will continue in the Classification Group for the 2nd stage.',
+    errMinOwnedSquad: 'You must keep at least {min} owned players in the squad (loans do not count)!',
+    errMaxLoanedIn: 'You can have at most {max} loaned-in players in your squad at once!',
+    loanQuotaPill: 'Loans: {cur}/{max}',
+    starBonusTitle: '⭐ Star Bonuses (82+ OVR)',
+    starBonusNone: 'No 82+ star players in their natural position in Starting XI.',
+    starBonusGk: '🧤 GK: +%{pct} Retreat Speed',
+    starBonusDef: '🛡️ DEF ({n}/4): +%{pct} Ball Holding Time',
+    starBonusMid: '⚙️ MID ({n}/4): +%{pct} Curve / Shot Angle',
+    starBonusFwd: '🔥 FWD ({n}/2): +%{pct} Faster Shot Buildup',
 
   });
 })(window.FGM);

@@ -77,7 +77,7 @@
     squadHealthBtn: '📋 Kadro & Sağlık',
     squadAcadBtn: '🎓 Altyapı Seçimi ({n} Aday)',
     injCountPill: '🏥 {n} Sakat',
-    lineupHint: 'Değiştirmek istediğin sahadaki bir oyuncuya, ardından kadrodan (veya sahadan) başka bir oyuncuya tıkla. Yanlış mevkide oynayan oyuncu OVR cezası alır! ©️ Kaptanlık: İlk 11\'de seçtiğin kaptan sahada olduğu sürece takıma +1 OVR liderlik bonusu kazandırır.',
+    lineupHint: 'Değiştirmek istediğin sahadaki bir oyuncuya, ardından kadrodan (veya sahadan) başka bir oyuncuya tıkla. Yanlış mevkide oynayan oyuncu OVR cezası alır! \n©️ Kaptanlık: İlk 11\'de seçtiğin kaptan sahada olduğu sürece takıma +1 OVR liderlik bonusu kazandırır.',
     xiReady: 'İlk 11 Hazır',
     xiInvalid: 'Sakat/Cezalı oyuncu var! İlk 11\'i düzelt.',
     oopPenalty: 'Yanlış Mevki Cezası',
@@ -796,5 +796,15 @@
     toastPromoQualifiedSub: '{league} grubuna yükseldiniz!',
     toastKlasmanTitle: 'Klasman Grubu',
     toastKlasmanSub: '2. devrede Klasman Grubu\'nda devam edeceksiniz.',
+	errMinOwnedSquad: 'Kadroda en az {min} bonservisli oyuncu kalmalıdır (kiralıklar sayılmaz)!',
+    errMaxLoanedIn: 'Aynı sezonda kadroda en fazla {max} kiralık oyuncu bulundurabilirsiniz!',
+    loanQuotaPill: 'Kiralık: {cur}/{max}',
+    starBonusTitle: '⭐ Yıldız Bonusları (82+ OVR)',
+    starBonusNone: 'İlk 11\'de kendi mevkisinde oynayan 82+ yıldız oyuncu yok.',
+    starBonusGk: '🧤 KL: +%{pct} Geri Çekilme Hızı',
+    starBonusDef: '🛡️ DEF ({n}/4): +%{pct} Top Tutma Süresi',
+    starBonusMid: '⚙️ OS ({n}/4): +%{pct} Falso / Şut Açısı',
+    starBonusFwd: '🔥 FV ({n}/2): +%{pct} Daha Hızlı Şut İvmesi',
+
   });
 })(window.FGM);
