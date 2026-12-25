@@ -787,7 +787,9 @@ FGM.UI = FGM.UI || {};
         <div class="wallet-chip ${proj < 0 ? 'danger' : ''}"><div class="w-val">${fmtMoney(proj)}</div><div class="w-lbl">${FGM.L('projWithTv', { amt: fmtMoney(sponsorEst) })}</div></div>
         <div class="wallet-chip"><div class="w-val">${fmtMoney(squadVal)}</div><div class="w-lbl">${FGM.L('squadVal')}</div></div>`;
 
+      const canTerminate = FGM.Transfer.getOwnedPlayerCount(club, s) > FGM.Transfer.MIN_SQUAD;
       const ps = FGM.Rating.getClubPlayers(club, s.players).sort((a, b) => (b.wantsRaise ? 1 : 0) - (a.wantsRaise ? 1 : 0) || (a.contractYears || 1) - (b.contractYears || 1) || b.wage - a.wage);
+
       document.getElementById('financeWageTable').innerHTML = `
         <table><thead><tr><th>${FGM.L('tblPlayer')}</th><th>${FGM.L('tblPos')}</th><th>OVR</th><th>${FGM.L('colSquadRole')}</th><th>${FGM.L('colContractLong')}</th><th>${FGM.L('tblWage')}</th><th>${FGM.L('tblVal')}</th><th>${FGM.L('tblAction')}</th></tr></thead><tbody>
           ${ps.map(p => {
@@ -806,8 +808,7 @@ FGM.UI = FGM.UI || {};
             }
             if (p.wantsRaise) conHtml += ` <span class="status-badge status-ban">${FGM.L('wantsRaiseBadge')}</span>`;
 
-            const canTerminate = FGM.Transfer.getOwnedPlayerCount(club, s) > FGM.Transfer.MIN_SQUAD;
-            const termLocked = FGM.Transfer.isTerminationLocked(p, s);
+            const termLocked = FGM.Transfer.isTerminationLocked ? FGM.Transfer.isTerminationLocked(p, s) : false;
             let termBtnHtml = '';
             if (!p.loanFromClubId) {
               if (p.refusesExitThisSeason) {
@@ -815,31 +816,54 @@ FGM.UI = FGM.UI || {};
               } else if (termLocked) {
                 termBtnHtml = `<span class="status-badge status-ban">${FGM.L('termLockedBadge', { w: p.termLockUntilWeek - s.week })}</span>`;
               } else if (canTerminate) {
-                termBtnHtml = `<button class="danger sm-btn" data-term="${p.id}">${FGM.L('btnTerminateContract')}</button>`;
+                termBtnHtml = `<button type="button" class="danger sm-btn" data-term="${p.id}">${FGM.L('btnTerminateContract')}</button>`;
               }
             }
 
             let actHtml = `<span style="color:var(--muted);font-size:0.72rem;">-</span>`;
-            if (p.wantsTransfer) actHtml = `${termBtnHtml || `<span class="status-badge status-ban">${FGM.L('wantsTransferBadge')}</span>`}`;
-            else if (!p.retiringEndOfSeason && !p.loanFromClubId && !p.preContractClubId) {
-              const renPart = locked ? `<span class="status-badge status-ban">🔒 ${p.negotiateLockUntilWeek - s.week}${FGM.L('wkShort')}</span>` : `<button class="${(yrs <= 1 || p.wantsRaise) ? 'primary' : ''} sm-btn" data-renew="${p.id}">${FGM.L('btnRenewContract')}</button>`;
+            if (p.wantsTransfer) {
+              actHtml = `<span style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:center;"><span class="status-badge status-ban">${FGM.L('wantsTransferBadge')}</span> ${termBtnHtml}</span>`;
+            } else if (!p.retiringEndOfSeason && !p.loanFromClubId && !p.preContractClubId) {
+              const renPart = locked
+                ? `<span class="status-badge status-ban">🔒 ${p.negotiateLockUntilWeek - s.week}${FGM.L('wkShort')}</span>`
+                : `<button type="button" class="${(yrs <= 1 || p.wantsRaise) ? 'primary' : ''} sm-btn" data-renew="${p.id}">${FGM.L('btnRenewContract')}</button>`;
               actHtml = `<span style="display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:center;">${renPart} ${termBtnHtml}</span>`;
             } else if (termBtnHtml) {
               actHtml = termBtnHtml;
             }
 
-            return `<tr class="${p.wantsRaise ? 'player-row' : ''}"><td><strong>${p.name}</strong> <small style="color:var(--muted);">(${p.age})</small></td><td>${p.pos}</td><td>${p.ovr}</td><td>${roleHtml}</td><td>${conHtml}</td><td style="color:#fca5a5;"><strong>${fmtWage(p.wage)}</strong></td><td style="color:var(--gold);"><strong>${fmtMoney(val)}</strong></td><td>${actHtml}</td></tr>`;
+            return `<tr class="${p.wantsRaise ? 'player-row' : ''}"><td><strong data-pcard="${p.id}">${p.name}</strong> <small style="color:var(--muted);">(${p.age})</small></td><td>${p.pos}</td><td>${p.ovr}</td><td>${roleHtml}</td><td>${conHtml}</td><td style="color:#fca5a5;"><strong>${fmtWage(p.wage)}</strong></td><td style="color:var(--gold);"><strong>${fmtMoney(val)}</strong></td><td>${actHtml}</td></tr>`;
           }).join('')}
         </tbody></table>`;
+
+      document.querySelectorAll('#financeWageTable button[data-renew]').forEach(btn => {
+        btn.onclick = () => {
+          const p = s.players[btn.dataset.renew];
+          if (p && FGM.UI.Transfer && FGM.UI.Transfer.openContractRenewalModal) {
+            FGM.UI.Transfer.openContractRenewalModal(p, () => { this.refreshHeaderAndTopBar(); this.renderFinances(); });
+          }
+        };
+      });
+
       document.querySelectorAll('#financeWageTable button[data-term]').forEach(btn => {
         btn.onclick = () => {
           const p = s.players[btn.dataset.term];
-          if (p && FGM.UI.Transfer.openTerminationModal) {
+          if (p && FGM.UI.Transfer && FGM.UI.Transfer.openTerminationModal) {
             FGM.UI.Transfer.openTerminationModal(p, () => { this.refreshHeaderAndTopBar(); this.renderFinances(); });
           }
         };
       });
+
+      document.querySelectorAll('#financeWageTable [data-pcard]').forEach(el => {
+        el.onclick = e => {
+          e.stopPropagation();
+          if (FGM.UI.Squad && FGM.UI.Squad.openPlayerCardModal) {
+            FGM.UI.Squad.openPlayerCardModal(el.dataset.pcard);
+          }
+        };
+      });
     },
+
 
     renderNewsTab() {
       const s = FGM.Career.state, list = (s.news || []).filter(n => this.newsFilter === 'ALL' || n.type === this.newsFilter);
