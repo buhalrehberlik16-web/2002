@@ -832,6 +832,20 @@
     bailoutToastTitle: '🚨 Mali Kurtarma (-3 Puan)',
     bailoutToastSub: 'Kasa sıfırlandı, -3 puan silindi ve yönetim güveni düştü!',
     bailoutSackedNews: '💥 {club} yönetimi, bütçe sınırını aşan ağır mali zarar nedeniyle menajeri görevden aldı!',
+    lblSwapChance: 'Takas Kabul İhtimali:',
+    errSwapOwnRefuses: '🚫 {player} bu sezon kulüpten ayrılmayı kesinlikle reddediyor!',
+    errSwapPlayerRejectsDest: '❌ {player}, {club} kulübüne gitmeyi kabul etmiyor!',
+    errSwapBelowQuality: '❌ {club}, {player} (OVR {ovr}) seviyesini kadro kalitesinin altında buluyor!',
+    swapHintSamePos: '✅ Aynı mevki takası (+%18 bonus)',
+    swapHintPosNeed: '✅ {club} bu mevkide takviye arıyor (+%12 bonus)',
+    swapHintPosFull: '⚠️ {club} bu mevkide yeterli oyuncuya sahip (-%22)',
+    swapHintValueLow: '⚠️ Paket değeri ({pkg}) beklentinin ({ask}) altında',
+    lblLoanDuration: 'Kiralama Süresi:',
+    loanDur6Mo: '6 Ay (1 Dönem • Kış Tatiline Kadar)',
+    loanDur1Yr: '1 Yıl (2 Dönem • Sezon Sonuna Kadar)',
+    loanShort6MoTag: '6 Ay',
+    loanShort1YrTag: '1 Yıl',
+    newsLoanReturnedWinter: '🤝 6 aylık kiralık süresi dolan {player}, {toClub} kulübüne geri döndü.',
 
   });
 })(window.FGM);

@@ -833,6 +833,20 @@
     bailoutToastTitle: '🚨 Financial Bailout (-3 Pts)',
     bailoutToastSub: 'Balance reset to €0, -3 points deducted and board confidence dropped!',
     bailoutSackedNews: '💥 {club} board sacked the manager due to severe financial losses exceeding season budget!',
+    lblSwapChance: 'Swap Acceptance Chance:',
+    errSwapOwnRefuses: '🚫 {player} refuses to leave your club this season!',
+    errSwapPlayerRejectsDest: '❌ {player} refuses to join {club}!',
+    errSwapBelowQuality: '❌ {club} considers {player} (OVR {ovr}) below their squad standard!',
+    swapHintSamePos: '✅ Direct position replacement (+18% bonus)',
+    swapHintPosNeed: '✅ {club} needs reinforcement in this position (+12% bonus)',
+    swapHintPosFull: '⚠️ {club} is already stacked in this position (-22%)',
+    swapHintValueLow: '⚠️ Package value ({pkg}) is below asking price ({ask})',
+    lblLoanDuration: 'Loan Duration:',
+    loanDur6Mo: '6 Months (1 Period • Until Winter Break)',
+    loanDur1Yr: '1 Year (2 Periods • Until Season End)',
+    loanShort6MoTag: '6 Mo',
+    loanShort1YrTag: '1 Yr',
+    newsLoanReturnedWinter: '🤝 {player} returned to {toClub} following the end of his 6-month loan spell.',
 
   });
 })(window.FGM);
