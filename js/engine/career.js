@@ -940,13 +940,14 @@ function compactStateForSave(st) {
         contractYears: 4, retiringEndOfSeason: false, negotiateLockUntilWeek: 0, wageDemandMult: 1.0,
         preContractClubId: null, isRegen: false, isAcademy: true, isWildcard: cand.isWildcard,
         regenTargetOvr: cand.targetOvr, regenSeasonsLeft: 4, wage: cand.wage,
-		status: 5, secPen: 0, nat: (this.getNationIdsByCountryCode(c.countryId)[0] || 0),
+        status: 5, secPen: 0, nat: cand.nat || (this.getNationIdsByCountryCode(club.countryId)[0] || 0),
       };
       s.players[p.id] = p; club.roster.push(p.id);
       FGM.Transfer.addNews(s, 'TRANSFER', FGM.L('newsAcadPromoted', { name: p.name, pos: p.pos, age: p.age, ovr: p.ovr, wc: cand.isWildcard ? ' 🌟 WILDCARD' : '', club: club.name }));
       this.save();
       return { ok: true, player: p, isWildcard: cand.isWildcard };
     },
+
 
     acceptJobOffer(newClubId) {
       const s = this.state, newClub = s.clubs[newClubId];
