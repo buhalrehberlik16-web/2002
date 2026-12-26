@@ -170,9 +170,12 @@ async function renderMenu() {
 
     document.getElementById('btnAutoPickXI').onclick = () => {
       const club = FGM.Career.getUserClub();
-      FGM.Rating.autoPickXI(club, FGM.Career.state.players);
+      const next = FGM.Career.getUserNextMatch();
+      const nextComp = next ? (next.comp === 'CUP' ? 'CUP' : (next.comp === 'CL' ? 'CL' : (next.comp === 'UEFA' ? 'UEFA' : 'LEAGUE'))) : null;
+      FGM.Rating.autoPickXI(club, FGM.Career.state.players, nextComp);
       FGM.Career.save(); FGM.UI.Hub.refreshHeaderAndTopBar(); FGM.UI.Squad.render();
     };
+
 
     document.getElementById('btnSquadStatsView').onclick = () => {
       FGM.UI.Squad.toggleStatsMode();

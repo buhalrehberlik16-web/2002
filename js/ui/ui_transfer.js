@@ -564,7 +564,7 @@ FGM.UI = FGM.UI || {};
         cb.innerHTML = `<strong>💬 ${res.reason}</strong><br>${FGM.L('lblCounterOffer')}: <strong>+${res.counterAddYears} ${FGM.L('yearsWord')} (${FGM.L('totalWord')} ${res.counterTotalYears} ${FGM.L('yearsWord')})</strong> • ${FGM.L('tblWage')}: <strong>${fmtWage(res.counterWage)}</strong> • ${FGM.L('squadRoleLbl')}: <strong>${FGM.Rating.getRoleLabel(cRole, true)}</strong><br><button id="btnAcceptRenCounter" class="primary sm-btn" style="margin-top:8px;">${FGM.L('btnAcceptCounter')}</button>`;
         document.getElementById('btnRenSubmit').textContent = FGM.L('btnSecondOffer');
         document.getElementById('btnAcceptRenCounter').onclick = () => {
-          player.wantsRaise = false; player.raiseWeeks = 0; player.unsettledRoleWeeks = 0;
+          player.wantsRaise = false; player.raiseWeeks = 0;  player.raiseResolvedSeason = s.season; player.unsettledRoleWeeks = 0;
           player.contractYears = res.counterTotalYears; player.wage = res.counterWage; player.status = cRole; player.wageDemandMult = 1.0; player.preContractClubId = null; player.negotiateLockUntilWeek = 0; player.negPending = null;
           FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
           FGM.Utils.showToast(FGM.L('toastDealDone'), `${player.name} (${res.counterTotalYears} ${FGM.L('yearsWord')})`);
@@ -849,18 +849,43 @@ FGM.UI = FGM.UI || {};
           <input type="number" step="0.25" min="0.1" id="negBuyAmount" value="${initBuyFee}" style="width:100%;margin-top:4px;margin-bottom:8px;" />
           <div id="negBuyChanceBox" class="neg-box"></div><div id="negBuyCounterBox" class="counter-box ${clubPend ? '' : 'hidden'}"></div>
         </div>
-        <div id="negLoanPane" class="${initialTab !== 'LOAN' ? 'hidden' : ''}">
+		<div id="negLoanPane" class="${initialTab !== 'LOAN' ? 'hidden' : ''}">
+          <div style="margin-bottom:10px;">
+            <label style="font-size:0.8rem;color:var(--gold);font-weight:800;">${FGM.L('lblLoanDuration')}</label>
+            <select id="negLoanDuration" style="width:100%;margin-top:4px;">
+              <option value="6">${FGM.L('loanDur6Mo')}</option>
+              <option value="12" selected>${FGM.L('loanDur1Yr')}</option>
+            </select>
+          </div>
           <label style="font-size:0.8rem;">${FGM.L('lblLoanFeeInput')}</label>
           <input type="number" step="0.05" min="0" id="negLoanAmount" value="${initLoanFee}" style="width:100%;margin-top:4px;margin-bottom:10px;" />
           <div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;font-size:0.8rem;font-weight:800;"><span>${FGM.L('lblWageCoverPct')}</span><strong id="negLoanWagePctLbl" style="color:var(--gold);">%${initLoanWagePct} (${fmtWage(pWage * (initLoanWagePct / 100))})</strong></div>
             <input type="range" id="negLoanWageSlider" min="0" max="100" step="5" value="${initLoanWagePct}" style="width:100%;margin-top:5px;" /></div>
           <div id="negLoanPolicyBox" class="neg-box"></div><div id="negLoanCounterBox" class="counter-box ${loanPend ? '' : 'hidden'}"></div>
         </div>
-        <div id="negSwapPane" class="${initialTab !== 'SWAP' ? 'hidden' : ''}"><label style="font-size:0.8rem;">${FGM.L('swapPlayer')}</label><select id="negSwapSelect" style="width:100%;margin-top:5px;margin-bottom:8px;">${swapOpts}</select><label style="font-size:0.8rem;">${FGM.L('lblPlusCash')}</label><input type="number" step="0.25" id="negSwapCash" value="0" style="width:100%;margin-top:5px;" /></div>
+        <div id="negSwapPane" class="${initialTab !== 'SWAP' ? 'hidden' : ''}"><label style="font-size:0.8rem;">${FGM.L('swapPlayer')}</label><select id="negSwapSelect" style="width:100%;margin-top:5px;margin-bottom:8px;">${swapOpts}</select><label style="font-size:0.8rem;">${FGM.L('lblPlusCash')}</label><input type="number" step="0.25" id="negSwapCash" value="0" style="width:100%;margin-top:5px;margin-bottom:8px;" /><div id="negSwapChanceBox" class="neg-box"></div></div>
         <div id="negFeedback" style="margin-top:10px;font-size:0.83rem;font-weight:800;color:#fca5a5;"></div>
         <div class="modal-actions"><button id="btnNegCancel">${FGM.L('cancel')}</button><button id="btnNegSubmit" class="success">${((initialTab === 'BUY' && clubPend) || (initialTab === 'LOAN' && loanPend)) ? FGM.L('btnSecondOffer') : FGM.L('sendOffer')}</button></div>`;
 
       modal.classList.remove('hidden');
+	  
+	    const updSwapChance = () => {
+        const boxEl = document.getElementById('negSwapChanceBox');
+        if (!boxEl) return;
+        const sp = s.players[document.getElementById('negSwapSelect').value];
+        const cash = Math.max(0, parseFloat(document.getElementById('negSwapCash').value) || 0);
+        if (!sp) { boxEl.innerHTML = ''; return; }
+        const ev = FGM.Transfer.calcSwapAcceptanceChance(userClub, seller, player, sp, cash, s);
+        const col = ev.chance >= 75 ? '#4ade80' : (ev.chance >= 40 ? '#facc15' : '#f87171');
+        boxEl.innerHTML = `
+          <div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:900;margin-bottom:4px;"><span>${FGM.L('lblSwapChance')}</span><span style="color:${col};">%${ev.chance}</span></div>
+          <div class="hold-bar-bg"><div style="width:${ev.chance}%;height:100%;background:${col};transition:width 0.15s;"></div></div>
+          ${ev.reason ? `<small style="color:${ev.chance >= 40 ? '#7dd3fc' : '#fca5a5'};display:block;margin-top:5px;font-weight:700;">${ev.reason}</small>` : ''}`;
+      };
+      document.getElementById('negSwapSelect').onchange = updSwapChance;
+      document.getElementById('negSwapCash').oninput = updSwapChance;
+      updSwapChance();
+
 
       const updBuyFee = () => {
         const amt = Math.max(0.05, parseFloat(document.getElementById('negBuyAmount').value) || 0.05);
@@ -886,34 +911,44 @@ FGM.UI = FGM.UI || {};
       if (clubPend) showClubBuyCounter(clubPend);
 
       const updLoanPolicy = () => {
+        const dur = Number(document.getElementById('negLoanDuration').value) || 12;
         const rawFee = parseFloat(document.getElementById('negLoanAmount').value), fee = Math.max(0, isNaN(rawFee) ? 0 : rawFee);
-        const wagePct = Number(document.getElementById('negLoanWageSlider').value), wageCost = +(pWage * (wagePct / 100)).toFixed(4);
-        document.getElementById('negLoanWagePctLbl').textContent = `%${wagePct} (${fmtWage(wageCost)})`;
-        const pol = FGM.Transfer.getLoanPolicy(seller, player, s, fee, wagePct, userClub);
+        const wagePct = Number(document.getElementById('negLoanWageSlider').value);
+        const periodWageCost = +(pWage * (wagePct / 100)).toFixed(4);
+        const totalPeriodOrYear = dur === 6 ? +(fee + periodWageCost).toFixed(4) : +(fee + periodWageCost * 2).toFixed(4);
+        document.getElementById('negLoanWagePctLbl').textContent = `%${wagePct} (${fmtWage(periodWageCost)})`;
+        const pol = FGM.Transfer.getLoanPolicy(seller, player, s, fee, wagePct, userClub, dur);
         const col = pol.chance >= 65 ? '#4ade80' : (pol.chance >= 30 ? '#facc15' : '#f87171');
+        const costDetail = dur === 6
+          ? `${FGM.L('lblTotalPeriodCost')}: <strong>${fmtMoney(fee + periodWageCost)}</strong> (${FGM.L('loanShort6MoTag')})`
+          : `${FGM.L('lblTotalPeriodCost')}: <strong>${fmtMoney(fee + periodWageCost)}</strong> (1 Yıl Toplam: ~${fmtMoney(totalPeriodOrYear)})`;
         document.getElementById('negLoanPolicyBox').innerHTML = `
           <div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:900;margin-bottom:4px;"><span>${FGM.L('lblLoanChance')}</span><span style="color:${col};">%${pol.chance}</span></div>
           <div class="hold-bar-bg"><div style="width:${pol.chance}%;height:100%;background:${col};transition:width 0.15s;"></div></div>
           <small style="color:${col};display:block;margin-top:6px;font-weight:800;">${pol.msg}</small>
-          <small style="color:var(--silver);display:block;margin-top:4px;">${FGM.L('lblTotalPeriodCost')}: <strong>${fmtMoney(fee + wageCost)}</strong></small>`;
+          <small style="color:var(--silver);display:block;margin-top:4px;">${costDetail}</small>`;
       };
+      document.getElementById('negLoanDuration').onchange = updLoanPolicy;
       document.getElementById('negLoanAmount').oninput = updLoanPolicy;
       document.getElementById('negLoanWageSlider').oninput = updLoanPolicy;
       updLoanPolicy();
 
+
       const showLoanCounter = ev => {
+        const dur = Number(document.getElementById('negLoanDuration').value) || 12;
         const cb = document.getElementById('negLoanCounterBox'); cb.classList.remove('hidden');
         const cCost = +(ev.counterFee + pWage * (ev.counterWagePct / 100)).toFixed(4);
         cb.innerHTML = `<strong>💬 ${ev.reason}</strong><br>${FGM.L('lblCounterOffer')}: <strong>${FGM.L('lblFeeWord')} ${fmtMoney(ev.counterFee)}</strong> + <strong>%${ev.counterWagePct} ${FGM.L('tblWage')}</strong> (${FGM.L('totalWord')}: ${fmtMoney(cCost)})<br><button id="btnAccLoanCounter" class="primary sm-btn" style="margin-top:8px;">${FGM.L('btnAcceptCounter')}</button>`;
         document.getElementById('btnNegSubmit').textContent = FGM.L('btnSecondOffer');
         document.getElementById('btnAccLoanCounter').onclick = () => {
           if (userClub.budget < cCost) { document.getElementById('negFeedback').textContent = FGM.L('errNoBudget'); return; }
-          FGM.Transfer.executeLoan(userClub, seller, player, ev.counterFee, s, ev.counterWagePct);
+          FGM.Transfer.executeLoan(userClub, seller, player, ev.counterFee, s, ev.counterWagePct, dur);
           FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
           FGM.Utils.showToast(FGM.L('toastLoanDone'), `${player.name} (%${ev.counterWagePct} ${FGM.L('tblWage')})`);
           FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
         };
       };
+
       if (loanPend) showLoanCounter(loanPend);
 
       let curType = initialTab;
@@ -948,11 +983,12 @@ FGM.UI = FGM.UI || {};
           fb.textContent = ev.reason; FGM.Career.save(); this.render(); return;
         }
         if (curType === 'LOAN') {
+          const dur = Number(document.getElementById('negLoanDuration').value) || 12;
           const rawFee = parseFloat(document.getElementById('negLoanAmount').value), fee = Math.max(0, isNaN(rawFee) ? 0 : rawFee);
           const wagePct = Number(document.getElementById('negLoanWageSlider').value);
-          const ev = FGM.Transfer.evaluateLoanOffer(userClub, seller, player, fee, wagePct, s);
+          const ev = FGM.Transfer.evaluateLoanOffer(userClub, seller, player, fee, wagePct, s, dur);
           if (ev.ok) {
-            FGM.Transfer.executeLoan(userClub, seller, player, ev.fee, s, ev.wagePct);
+            FGM.Transfer.executeLoan(userClub, seller, player, ev.fee, s, ev.wagePct, dur);
             FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
             FGM.Utils.showToast(FGM.L('toastLoanDone'), `${player.name} (%${ev.wagePct} ${FGM.L('tblWage')})`);
             FGM.UI.Hub.refreshHeaderAndTopBar(); this.render(); return;
@@ -970,7 +1006,17 @@ FGM.UI = FGM.UI || {};
         const sp = s.players[document.getElementById('negSwapSelect').value], cash = Math.max(0, parseFloat(document.getElementById('negSwapCash').value) || 0);
         if (!sp) return;
         const ev = FGM.Transfer.evaluateSwapOffer(userClub, seller, player, sp, cash, s);
-        if (!ev.ok) { fb.textContent = ev.reason; return; }
+        if (!ev.ok) {
+          if (ev.locked) {
+            FGM.Career.save();
+            modal.classList.add('hidden');
+            FGM.Utils.showToast(FGM.L('toastNegFailed'), ev.reason);
+            this.render();
+            return;
+          }
+          fb.textContent = ev.reason;
+          return;
+        }
         FGM.Transfer.executeSwap(userClub, seller, player, sp, cash, s);
         FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
         FGM.Utils.showToast(FGM.L('toastSwapDone'), FGM.L('toastSwapSub', { player: player.name }));
