@@ -1137,12 +1137,24 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
         const fa = sortedFree[Math.floor(Math.random() * poolLimit)];
         if (!fa || fa.clubId) continue;
 
-        const signBonus = FGM.Rating.calcSigningBonus(fa, 'FREE');
-        const fitBuyers = clubs.filter(c =>
-          c.roster.length < 26 &&
-          c.budget >= signBonus &&
-          this.checkPlayerAcceptance(c, null, fa, state, false).ok
-        );
+          const signBonus = FGM.Rating.calcSigningBonus(fa, 'FREE');
+          const faPos = FGM.Rating.parsePosParts(fa.pos).primary;
+          const posCap = faPos === 'KL' ? 3 : (faPos === 'FV' ? 5 : 8);
+
+          const fitBuyers = clubs.filter(c => {
+            if (c.roster.length >= 26 || c.budget < signBonus) return false;
+            const cRep = c.reputation || 65;
+            const minOvr = Math.max(48, cRep - 9);
+            const isTopYouth = fa.age <= 20 && (fa.pot || fa.ovr) >= cRep - 2 && fa.ovr >= cRep - 16;
+            if ((fa.ovr || 50) < minOvr && !isTopYouth) return false;
+
+            const samePosCnt = FGM.Rating.getClubPlayers(c, state.players)
+              .filter(p => FGM.Rating.parsePosParts(p.pos).primary === faPos).length;
+            if (samePosCnt >= posCap) return false;
+
+            return this.checkPlayerAcceptance(c, null, fa, state, false).ok;
+          });
+
         if (!fitBuyers.length) continue;
 
         fitBuyers.sort((a, b) => Math.abs((b.reputation || 60) - fa.ovr) - Math.abs((a.reputation || 60) - fa.ovr));

@@ -212,32 +212,22 @@ FGM.UI = FGM.UI || {};
         if (affordSub === 'BUY') {
           modeNote = `<div class="neg-box" style="border-color:#22c55e;">${FGM.L('noteAffordBuy', { rep: userClub.reputation, budget: fmtMoney(userClub.budget) })}</div>`;
           Object.values(s.players).forEach(p => {
-            if (p.retiringEndOfSeason || p.clubId === userClub.id || !passesQuickFilter(p)) return;
-            if (!p.clubId) {
-              if (leagueF === 'ALL' && FGM.Transfer.checkPlayerAcceptance(userClub, null, p, s, false).ok) {
-                const signCost = FGM.Rating.calcSigningBonus(p, 'FREE');
-                const expW = FGM.Rating.getExpectedWage(p, 'FREE', userClub);
-                if (userClub.budget >= signCost && userClub.budget >= expW * 0.5) list.push(p);
-              }
-              return;
-            }
-
+            if (!p.clubId || p.retiringEndOfSeason || p.clubId === userClub.id || !passesQuickFilter(p)) return;
             const c = s.clubs[p.clubId];
             if (!c || c.isTempEuro || (leagueF !== 'ALL' && c.leagueId !== leagueF)) return;
-            const isBos = FGM.Transfer.isBosmanEligible(p, s)
-              && userClub.budget >= FGM.Rating.calcSigningBonus(p, 'BOSMAN')
-              && FGM.Transfer.checkPlayerAcceptance(userClub, c, p, s, false).ok;
-            const canBuy = open && c.roster.length > FGM.Transfer.MIN_SQUAD && FGM.Transfer.getAskingPrice(c, p) <= userClub.budget && FGM.Transfer.checkPlayerAcceptance(userClub, c, p, s, false).ok;
-            if (isBos || canBuy) list.push(p);
+            if (!open || c.roster.length <= FGM.Transfer.MIN_SQUAD) return;
+            if (FGM.Transfer.getAskingPrice(c, p) <= userClub.budget && FGM.Transfer.checkPlayerAcceptance(userClub, c, p, s, false).ok) {
+              list.push(p);
+            }
           });
-        } else {
+        } else if (affordSub === 'LOAN') {
           modeNote = `<div class="neg-box" style="border-color:#38bdf8;">${FGM.L('noteAffordLoan', { budget: fmtMoney(userClub.budget) })}</div>`;
           if (open) {
             Object.values(s.players).forEach(p => {
               if (!p.clubId || p.clubId === userClub.id || p.retiringEndOfSeason || p.loanFromClubId || !passesQuickFilter(p)) return;
               const c = s.clubs[p.clubId];
               if (!c || c.isTempEuro || c.roster.length <= FGM.Transfer.MIN_SQUAD || (leagueF !== 'ALL' && c.leagueId !== leagueF)) return;
-              if ((c.lineup || []).includes(p.id)) return; // İlk 11 oyuncusu zaten kiralanmaz, hızlı ele
+              if ((c.lineup || []).includes(p.id)) return;
               if (!FGM.Transfer.checkPlayerAcceptance(userClub, c, p, s, true).ok) return;
               const wCost = +(p.wage || FGM.Rating.calcPeriodWage(p)).toFixed(4);
               const polMax = FGM.Transfer.getLoanPolicy(c, p, s, 0, 100, userClub);
@@ -246,6 +236,29 @@ FGM.UI = FGM.UI || {};
               if (minLoanNeed <= userClub.budget) list.push(p);
             });
           }
+        } else if (affordSub === 'FREE') {
+          modeNote = `<div class="neg-box" style="border-color:#a3e635;">${FGM.L('noteAffordFree', { rep: userClub.reputation, budget: fmtMoney(userClub.budget) })}</div>`;
+          (s.freeAgents || []).forEach(id => {
+            const p = s.players[id];
+            if (!p || p.retiringEndOfSeason || !passesQuickFilter(p)) return;
+            if (!FGM.Transfer.checkPlayerAcceptance(userClub, null, p, s, false).ok) return;
+            const signCost = FGM.Rating.calcSigningBonus(p, 'FREE');
+            const expW = FGM.Rating.getExpectedWage(p, 'FREE', userClub);
+            if (userClub.budget >= signCost && userClub.budget >= expW * 0.5) list.push(p);
+          });
+        } else if (affordSub === 'BOSMAN') {
+          modeNote = `<div class="neg-box" style="border-color:var(--gold);">${FGM.L('noteAffordBosman', { budget: fmtMoney(userClub.budget) })}</div>`;
+          if (!bosmanOn) modeNote += `<div class="neg-box" style="border-color:var(--gold);">${FGM.L('noteBosmanInactive')}</div>`;
+          Object.values(s.players).forEach(p => {
+            if (!p.clubId || p.clubId === userClub.id || p.loanFromClubId || p.retiringEndOfSeason || p.preContractClubId || !passesQuickFilter(p)) return;
+            if ((p.contractYears || 1) > 1) return;
+            const c = s.clubs[p.clubId];
+            if (!c || c.isTempEuro || (leagueF !== 'ALL' && c.leagueId !== leagueF)) return;
+            const signCost = FGM.Rating.calcSigningBonus(p, 'BOSMAN');
+            if (userClub.budget >= signCost && FGM.Transfer.checkPlayerAcceptance(userClub, c, p, s, false).ok) {
+              list.push(p);
+            }
+          });
         }
 
       } else if (mode === 'LOAN_LIST') {
