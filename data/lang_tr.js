@@ -846,6 +846,10 @@
     loanShort6MoTag: '6 Ay',
     loanShort1YrTag: '1 Yıl',
     newsLoanReturnedWinter: '🤝 6 aylık kiralık süresi dolan {player}, {toClub} kulübüne geri döndü.',
+  trAffordFreeOpt: 'Serbest (Uygun)',
+  trAffordBosmanOpt: 'Bosman (Uygun)',
+  noteAffordFree: '🟢 Bütçenize ({budget}) ve kulüp itibarınıza ({rep}) uygun serbest oyuncular listeleniyor.',
+  noteAffordBosman: '📜 Sözleşmesi biten ve kulübünüze gelmeyi kabul eden Bosman fırsatları ({budget}) listeleniyor.',
 
   });
 })(window.FGM);

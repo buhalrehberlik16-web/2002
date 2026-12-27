@@ -847,6 +847,10 @@
     loanShort6MoTag: '6 Mo',
     loanShort1YrTag: '1 Yr',
     newsLoanReturnedWinter: '🤝 {player} returned to {toClub} following the end of his 6-month loan spell.',
+  trAffordFreeOpt: 'Free Agents (Affordable)',
+  trAffordBosmanOpt: 'Bosman (Affordable)',
+  noteAffordFree: '🟢 Showing free agents matching your budget ({budget}) and club reputation ({rep}).',
+  noteAffordBosman: '📜 Showing Bosman pre-contract targets within your budget ({budget}) and reputation.',
 
   });
 })(window.FGM);
