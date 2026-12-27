@@ -598,7 +598,11 @@ FGM.UI = FGM.UI || {};
     },
 
     openSackedModal() {
-      const s = FGM.Career.state, club = FGM.Career.getUserClub(), offers = FGM.Career.getJobOffersForSackedUser();
+      const s = FGM.Career.state, club = FGM.Career.getUserClub();
+      let offers = FGM.Career.getJobOffersForSackedUser();
+      if (!offers.length) {
+        offers = Object.values(s.clubs).filter(c => c.id !== s.userClubId && !c.isTempEuro).slice(0, 4);
+      }
       const objLabel = s.board?.labelKey ? FGM.L(s.board.labelKey) : (s.board?.label ? FGM.L(s.board.label) : '-');
       const modal = document.getElementById('transferModal'), body = document.getElementById('transferModalBody');
       body.innerHTML = `

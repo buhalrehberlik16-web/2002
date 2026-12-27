@@ -36,6 +36,8 @@ window.FGM = window.FGM || {};
       if (canvas) return;
       canvas = document.getElementById('pitch');
       ctx = canvas.getContext('2d');
+	  canvas.width = W;
+	  canvas.height = H;
 
       const setTargetFromClient = (clientX, clientY, offsetY = 0) => {
         const r = canvas.getBoundingClientRect();
@@ -242,6 +244,9 @@ window.FGM = window.FGM || {};
     },
 
     startMatch(matchInfo) {
+	  if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
+   	  this.active = false;
+	  this.state = 'IDLE';
       this.initDom();
       const s = FGM.Career.state;
       this.matchInfo = matchInfo;
@@ -303,6 +308,7 @@ window.FGM = window.FGM || {};
       this.active = true; this.lastTime = performance.now();
       FGM.Audio.whistle();
       if (this.rafId) cancelAnimationFrame(this.rafId);
+	  this.render();
       this.loop(this.lastTime);
     },
 

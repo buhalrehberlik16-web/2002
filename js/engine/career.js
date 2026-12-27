@@ -1640,6 +1640,7 @@ function compactStateForSave(st) {
 
     recordLeagueResult(leagueId, idA, idB, sA, sB, countScorers = true, lr = null) {
       const s = this.state, tbl = s.leagueTables[leagueId];
+	  if (!tbl) return;
       const rA = tbl.find(r => r.clubId === idA), rB = tbl.find(r => r.clubId === idB);
       if (rA && rB) {
         rA.o++; rB.o++; rA.gf += sA; rA.ga += sB; rB.gf += sB; rB.ga += sA;
@@ -2278,10 +2279,12 @@ function compactStateForSave(st) {
       return list;
     },
 
-    simulateUntilWeek(targetWeek, autoRotate = true) {
+        simulateUntilWeek(targetWeek, autoRotate = true) {
       const s = this.state;
       if (!s || s.seasonFinished) return null;
-      const maxW = Math.min(s.calendar.length, Math.max(s.week, Number(targetWeek) || s.week));
+
+      const targetIdx = Math.min(s.calendar.length - 1, Math.max(0, (Number(targetWeek) || s.week) - 1));
+      const targetDayOffset = s.calendar[targetIdx]?.dayOffset ?? (targetIdx * 7);
 
       const summary = {
         weeksSimulated: 0,
@@ -2297,7 +2300,11 @@ function compactStateForSave(st) {
       const seenRaise = new Set();
       const seenTransfer = new Set();
 
-      while (s.week <= maxW && !s.seasonFinished) {
+      while (s.week <= s.calendar.length && !s.seasonFinished) {
+        const curSlot = s.calendar[s.week - 1];
+        if (!curSlot || (curSlot.dayOffset !== undefined && curSlot.dayOffset > targetDayOffset && summary.weeksSimulated > 0)) {
+          break;
+        }
         if (s.board && s.board.sacked) {
           summary.stoppedReason = FGM.L('calStopSacked');
           break;
@@ -2306,7 +2313,6 @@ function compactStateForSave(st) {
           summary.stoppedReason = FGM.L('simDebtStopReason');
           break;
         }
-
 
         this.quickFixLineup();
         if (autoRotate) this.rotateTiredLineup(72);
@@ -2371,8 +2377,6 @@ function compactStateForSave(st) {
       this.save();
       return summary;
     },
-
-
 
     finalizeSeasonAndAdvance() {
       const s = this.state;
