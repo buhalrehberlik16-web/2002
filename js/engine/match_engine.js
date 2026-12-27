@@ -334,6 +334,7 @@ window.FGM = window.FGM || {};
       this.kickoffPending = true;
       this.player.x = W / 2; this.player.y = H - 175;
       this.player.targetX = W / 2; this.player.targetY = H - 175;
+	  this.player.y = H - 220; this.player.targetY = H - 220;
       this.ai.x = W / 2; this.ai.y = 175;
 
       // AI santra yapacaksa sabit bir vuruş açısı seçsin (Sol çapraz, Sağ çapraz veya Hafif merkez)
@@ -548,7 +549,7 @@ window.FGM = window.FGM || {};
 
     computePlayerStep(dt) {
       const p = this.player, hw = p.w / 2, hh = p.h / 2, liveOvr = this.getLiveUserOvr();
-      const minY = (this.kickoffPending && this.kickoffSide === 'AI') ? (H / 2 + 150) : (H / 2 + hh + 2);
+      const minY = (this.kickoffPending && this.kickoffSide === 'AI') ? (H / 2 + 300) : (H / 2 + hh + 2);
       const tx = clamp(p.targetX, WALL_PAD + hw, W - WALL_PAD - hw);
       const ty = clamp(p.targetY, minY, GOAL_BOT_Y - hh - 4);
       const rawDx = tx - p.x, rawDy = ty - p.y, dist = Math.hypot(rawDx, rawDy);
