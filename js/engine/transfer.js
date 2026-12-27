@@ -566,7 +566,7 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
       sellerClub.roster = sellerClub.roster.filter(id => id !== player.id);
       sellerClub.lineup = (sellerClub.lineup || []).filter(id => id !== player.id);
       buyerClub.roster.push(player.id);
-      player.clubId = buyerClub.id; player.loanFromClubId = null; player.loanWagePct = null;
+      player.clubId = buyerClub.id; player.freeSeasons = 0; player.loanFromClubId = null; player.loanWagePct = null;
       player.preContractClubId = null; player.listedFor = null; player.wantsTransfer = false; player.renewFailCount = 0;
       player.contractYears = years || 3; player.wageDemandMult = 1.0;
       player.wantsRaise = false; player.raiseWeeks = 0;
@@ -805,7 +805,7 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
         buyerClub.budget = +(buyerClub.budget - bonus).toFixed(4);
         state.freeAgents = state.freeAgents.filter(id => id !== player.id);
         buyerClub.roster.push(player.id);
-        player.clubId = buyerClub.id; player.contractYears = years; player.listedFor = null;
+        player.clubId = buyerClub.id; player.freeSeasons = 0; player.contractYears = years; player.listedFor = null;
         player.wage = +offeredWage.toFixed(4); player.wageDemandMult = 1.0;
         player.status = (offeredStatus !== null && Number(offeredStatus) > 0) ? Number(offeredStatus) : evalRes.expectedRole;
         player.unsettledRoleWeeks = 0;
@@ -1185,6 +1185,7 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
 
         buyer.roster.push(fa.id);
         fa.clubId = buyer.id;
+		fa.freeSeasons = 0;
         fa.contractYears = FGM.Rating.getContractPreference(fa).idealYears;
         fa.status = FGM.Rating.getExpectedSquadRole(fa, buyer, 'FREE');
         FGM.Rating.autoPickXI(buyer, state.players);

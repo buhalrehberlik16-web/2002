@@ -721,7 +721,7 @@ FGM.UI = FGM.UI || {};
             FGM.Transfer.addNews(s, 'BOSMAN', `📜 Bosman: ${player.name} → ${userClub.name} (${bosmanJoinDate})`, [player.id]);
           } else {
             s.freeAgents = s.freeAgents.filter(id => id !== player.id); userClub.roster.push(player.id);
-            player.clubId = userClub.id; player.contractYears = res.counterYears; player.wage = res.counterWage; player.status = cRole; player.unsettledRoleWeeks = 0; player.wageDemandMult = 1.0;
+            player.clubId = userClub.id; player.freeSeasons = 0; player.contractYears = res.counterYears; player.wage = res.counterWage; player.status = cRole; player.unsettledRoleWeeks = 0; player.wageDemandMult = 1.0;
             s.financeLog.unshift({ week: s.week, season: s.season, text: `Free Agent (${res.counterYears}y): ${player.name}`, amount: -cBonus });
             if (FGM.Career.logPlayerHistory) {
               FGM.Career.logPlayerHistory(player, {

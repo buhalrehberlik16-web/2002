@@ -185,6 +185,7 @@ function compactStateForSave(st) {
 	  if (p.cmId && Number(p.cmId) > 0) ex.cid = Number(p.cmId);
 	  if (p.raiseResolvedSeason) ex.rrs = p.raiseResolvedSeason;
 	  if (p.loanReturnWindow === 'WINTER') ex.lrw = 1;
+	  if (p.freeSeasons) ex.fs = p.freeSeasons;
 	  if (Array.isArray(p.history) && p.history.length) ex.hs = p.history;
       const arr = [p.name, p.pos, p.age, p.ovr, p.wage, p.contractYears || 0];
       if (Object.keys(ex).length) arr.push(ex);
@@ -241,6 +242,7 @@ function compactStateForSave(st) {
 		  nat: ex.nt || 0, cmId: ex.cid || 0,
 		  raiseResolvedSeason: ex.rrs || 0,
 		  loanReturnWindow: ex.lrw ? 'WINTER' : null,
+		  freeSeasons: ex.fs || 0,
 		  history: Array.isArray(ex.hs) ? ex.hs : [],
         };
       } else {
@@ -1814,11 +1816,13 @@ function compactStateForSave(st) {
           }
         });
         FGM.EuroCups.advanceCountryCupIfNeeded(cup, s);
-        if (cup.phase === 'DONE' && cup.championId && s.clubs[cup.championId]) {
+                if (cup.phase === 'DONE' && cup.championId && s.clubs[cup.championId]) {
           const champ = s.clubs[cup.championId], rUp = cup.runnerUpId ? s.clubs[cup.runnerUpId] : null;
           const mult = FGM.EuroCups.getCountryEconMult(cup.countryId, s), cPrize = +(1.4 * mult).toFixed(2), rPrize = +(0.6 * mult).toFixed(2);
           champ.budget = +(champ.budget + cPrize).toFixed(2);
-          champ.reputation = clamp((champ.reputation || 65) + ((champ.reputation || 65) < 72 ? 2 : 1), 40, 97);
+          if ((champ.reputation || 65) < 80) {
+            champ.reputation = clamp((champ.reputation || 65) + ((champ.reputation || 65) < 72 ? 2 : 1), 40, 80);
+          }
           (champ.roster || []).forEach(pid => { if (s.players[pid]) s.players[pid].trophyBoost = clamp((s.players[pid].trophyBoost || 0) + 0.06, 0, 0.35); });
           if (champ.id === s.userClubId) s.financeLog.unshift({ week: s.week, season: s.season, text: `🏆 ${cup.name} ${FGM.L('championWord')}`, amount: +cPrize });
           if (rUp) {

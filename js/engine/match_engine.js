@@ -335,6 +335,13 @@ window.FGM = window.FGM || {};
       this.player.x = W / 2; this.player.y = H - 175;
       this.player.targetX = W / 2; this.player.targetY = H - 175;
       this.ai.x = W / 2; this.ai.y = 175;
+
+      // AI santra yapacaksa sabit bir vuruş açısı seçsin (Sol çapraz, Sağ çapraz veya Hafif merkez)
+      const kRoll = Math.random();
+      if (kRoll < 0.40) this.aiKickoffOffset = -(24 + Math.random() * 12);      // Sol köşe kesme
+      else if (kRoll < 0.80) this.aiKickoffOffset = (24 + Math.random() * 12);  // Sağ köşe kesme
+      else this.aiKickoffOffset = (Math.random() * 16) - 8;                     // Kontrollü merkez
+
       this.ball.x = W / 2;
       this.ball.y = this.kickoffSide === 'PLAYER' ? (H / 2 + 44) : (H / 2 - 44);
       this.ball.vx = 0; this.ball.vy = 0;
@@ -347,6 +354,7 @@ window.FGM = window.FGM || {};
       this.bannerColor = '#f5c518';
       this.updateHud();
     },
+
 
     launchServe() { this.state = 'PLAYING'; this.bannerText = ''; },
 
@@ -586,11 +594,19 @@ window.FGM = window.FGM || {};
 
       const b = this.ball;
       if (this.kickoffPending) {
-        let tx = W / 2, ty = 190;
-        if (this.kickoffSide === 'AI') { tx = b.x + (Math.random() < 0.5 ? -18 : 18); ty = Math.min(maxY, b.y - 6); }
+        let tx = W / 2, ty = 175;
+        if (this.kickoffSide === 'AI') {
+          tx = b.x + (this.aiKickoffOffset || 0);
+          // Önce yatay hizalanıp sonra topa insin ki seçilen köşe açısını tam tutturabilsin
+          if (Math.abs(ai.x - tx) > 5) {
+            ty = Math.min(maxY, b.y - 36);
+          } else {
+            ty = Math.min(maxY, b.y - 6);
+          }
+        }
         const dx = tx - ai.x, dy = ty - ai.y, dist = Math.hypot(dx, dy);
         if (dist <= 1) return { dx: 0, dy: 0 };
-        const step = Math.min(dist, maxSpeed * 0.85 * dt);
+        const step = Math.min(dist, maxSpeed * 0.90 * dt);
         return { dx: (dx / dist) * step, dy: (dy / dist) * step };
       }
 
