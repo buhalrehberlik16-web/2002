@@ -334,11 +334,11 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
         return { ok: false, reason: FGM.L('accSuperstarTop5', { player: player.name, ovr: player.ovr }) };
       }
 
-      if (!sellerClub) {
-        const margin = pPrestige >= 84 ? 4 : (pPrestige >= 80 ? 6 : (pPrestige >= 76 ? 7 : 10));
-        if (buyerEffectiveRep >= pPrestige - margin) return { ok: true };
-        return { ok: false, reason: FGM.L('accFreeLowRep', { player: player.name, ovr: player.ovr, rep: buyerClub.reputation }) };
-      }
+    if (!sellerClub) {
+      const margin = pPrestige >= 85 ? 7 : 12;
+      if (buyerEffectiveRep >= pPrestige - margin || (player.ovr <= 68 && player.ovr <= (buyerClub.reputation || 45) + 6)) return { ok: true };
+      return { ok: false, reason: FGM.L('accFreeLowRep', { player: player.name, ovr: player.ovr, rep: buyerClub.reputation }) };
+    }
 
       if (sellerRank <= 5 && buyerRank > 5 && pPrestige >= 78 && (buyerClub.reputation || 65) < (sellerClub.reputation || 65) - 2) {
         return { ok: false, reason: FGM.L('accTop5Reluctant', { player: player.name, ovr: player.ovr }) };
@@ -1030,27 +1030,51 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
 
       if (this.isBosmanActive(state)) {
         const clubs = Object.values(state.clubs).filter(c => !c.isTempEuro);
-        const bosmanPool = Object.values(state.players).filter(p => this.isBosmanEligible(p, state));
-        for (let k = 0; k < 5; k++) {
-          if (clubs.length && bosmanPool.length && Math.random() < 0.6) {
-            const tp = bosmanPool[Math.floor(Math.random() * bosmanPool.length)];
-            const aiBuyers = clubs.filter(c => c.id !== state.userClubId && c.id !== tp.clubId && !tp.preContractClubId);
-            const buyer = aiBuyers[Math.floor(Math.random() * aiBuyers.length)], seller = state.clubs[tp.clubId];
-            const bosmanBonus = FGM.Rating.calcSigningBonus(tp, 'BOSMAN');
-            if (buyer && seller && buyer.budget >= bosmanBonus && this.checkPlayerAcceptance(buyer, seller, tp, state, false).ok) {
-              buyer.budget = +(buyer.budget - bosmanBonus).toFixed(2);
-              const prefY = FGM.Rating.getContractPreference(tp).idealYears;
-              if (tp.clubId === state.userClubId) {
-                tp.wageDemandMult = clamp(+((tp.wageDemandMult || 1.0) + 0.14).toFixed(2), 0.85, 1.45);
-                if (Math.random() < 0.50) {
-                  tp.preContractClubId = buyer.id; tp.preContractYears = prefY; tp.preContractWage = tp.wage;
-                  this.addNews(state, 'BOSMAN', FGM.L('newsBosmanPoached', { club: buyer.name, player: tp.name }), [tp.id]);
-                  FGM.Utils.showToast(FGM.L('toastBosmanPoached'), FGM.L('toastBosmanPoachedSub', { player: tp.name, club: buyer.name }));
-                } else this.addNews(state, 'INTEREST', FGM.L('newsBosmanInterest', { club: buyer.name, player: tp.name }), [tp.id]);
-              } else {
+        // Bosman havuzunu OVR ve sezon performansına göre en iyiden sırala
+        const bosmanPool = Object.values(state.players)
+          .filter(p => this.isBosmanEligible(p, state))
+          .sort((a, b) => {
+            const perfA = (a.ovr || 50) + ((a.seasonGoals || 0) + (a.seasonAssists || 0)) * 0.35;
+            const perfB = (b.ovr || 50) + ((b.seasonGoals || 0) + (b.seasonAssists || 0)) * 0.35;
+            return perfB - perfA;
+          });
+
+        for (let k = 0; k < 6; k++) {
+          if (!clubs.length || !bosmanPool.length || Math.random() > 0.78) continue;
+          // İlk 30 yıldız/formda Bosman oyuncusundan veya genel havuzdan aday seç
+          const topSlice = Math.min(bosmanPool.length, k < 4 ? 30 : bosmanPool.length);
+          const tp = bosmanPool[Math.floor(Math.random() * topSlice)];
+          if (!tp || tp.preContractClubId) continue;
+
+          const seller = state.clubs[tp.clubId];
+          const bosmanBonus = FGM.Rating.calcSigningBonus(tp, 'BOSMAN');
+          const aiBuyers = clubs.filter(c =>
+            c.id !== state.userClubId &&
+            c.id !== tp.clubId &&
+            c.roster.length < 27 &&
+            c.budget >= bosmanBonus &&
+            this.checkPlayerAcceptance(c, seller, tp, state, false).ok
+          );
+          if (!aiBuyers.length) continue;
+
+          aiBuyers.sort((a, b) => Math.abs((b.reputation || 65) - tp.ovr) - Math.abs((a.reputation || 65) - tp.ovr));
+          const buyer = aiBuyers[Math.floor(Math.random() * Math.min(4, aiBuyers.length))];
+
+          if (buyer && seller) {
+            buyer.budget = +(buyer.budget - bosmanBonus).toFixed(4);
+            const prefY = FGM.Rating.getContractPreference(tp).idealYears;
+            if (tp.clubId === state.userClubId) {
+              tp.wageDemandMult = clamp(+((tp.wageDemandMult || 1.0) + 0.14).toFixed(2), 0.85, 1.45);
+              if (Math.random() < 0.50) {
                 tp.preContractClubId = buyer.id; tp.preContractYears = prefY; tp.preContractWage = tp.wage;
-                this.addNews(state, 'BOSMAN', FGM.L('newsBosmanDone', { player: tp.name, seller: seller.short, buyer: buyer.name }), [tp.id]);
-              }
+                this.addNews(state, 'BOSMAN', FGM.L('newsBosmanPoached', { club: buyer.name, player: tp.name }), [tp.id]);
+                FGM.Utils.showToast(FGM.L('toastBosmanPoached'), FGM.L('toastBosmanPoachedSub', { player: tp.name, club: buyer.name }));
+              } else this.addNews(state, 'INTEREST', FGM.L('newsBosmanInterest', { club: buyer.name, player: tp.name }), [tp.id]);
+            } else {
+              tp.preContractClubId = buyer.id; tp.preContractYears = prefY; tp.preContractWage = tp.wage;
+              const bIdx = bosmanPool.indexOf(tp);
+              if (bIdx !== -1) bosmanPool.splice(bIdx, 1);
+              this.addNews(state, 'BOSMAN', FGM.L('newsBosmanDone', { player: tp.name, seller: seller.short, buyer: buyer.name }), [tp.id]);
             }
           }
         }
@@ -1096,21 +1120,50 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
         }
       }
 
-		for (let f = 0; f < 3; f++) {
-		  if (state.freeAgents.length && Math.random() < 0.65) {
-			const buyer = clubs[Math.floor(Math.random() * clubs.length)];
-			if (buyer.roster.length < 25 && buyer.budget >= 0.25) {
-			  const fa = state.players[state.freeAgents[Math.floor(Math.random() * state.freeAgents.length)]];
-			  if (fa && this.checkPlayerAcceptance(buyer, null, fa, state, false).ok) {
-				state.freeAgents = state.freeAgents.filter(id => id !== fa.id);
-				buyer.roster.push(fa.id); fa.clubId = buyer.id;
-				fa.contractYears = FGM.Rating.getContractPreference(fa).idealYears;
-				FGM.Rating.autoPickXI(buyer, state.players);
-				this.addNews(state, 'TRANSFER', FGM.L('newsAiFreeSigned', { club: buyer.name, player: fa.name, ovr: fa.ovr }), [fa.id]);
-			  }
-			}
-		  }
-		}
+    if (state.freeAgents.length) {
+        const sortedFree = state.freeAgents
+          .map(id => state.players[id])
+          .filter(Boolean)
+          .sort((a, b) => {
+            const scoreA = (a.ovr || 50) + ((a.prevSeasonGoals || 0) + (a.prevSeasonAssists || 0)) * 0.4;
+            const scoreB = (b.ovr || 50) + ((b.prevSeasonGoals || 0) + (b.prevSeasonAssists || 0)) * 0.4;
+            return scoreB - scoreA;
+          });
+
+      for (let f = 0; f < 8; f++) {
+        if (!sortedFree.length || Math.random() > 0.78) continue;
+        // İlk 40 en kaliteli serbest oyuncu arasından veya havuzdan aday seç
+        const poolLimit = Math.min(sortedFree.length, f < 4 ? 35 : sortedFree.length);
+        const fa = sortedFree[Math.floor(Math.random() * poolLimit)];
+        if (!fa || fa.clubId) continue;
+
+        const signBonus = FGM.Rating.calcSigningBonus(fa, 'FREE');
+        const fitBuyers = clubs.filter(c =>
+          c.roster.length < 26 &&
+          c.budget >= signBonus &&
+          this.checkPlayerAcceptance(c, null, fa, state, false).ok
+        );
+        if (!fitBuyers.length) continue;
+
+        fitBuyers.sort((a, b) => Math.abs((b.reputation || 60) - fa.ovr) - Math.abs((a.reputation || 60) - fa.ovr));
+        const buyer = fitBuyers[Math.floor(Math.random() * Math.min(4, fitBuyers.length))];
+
+        buyer.budget = +(buyer.budget - signBonus).toFixed(4);
+        state.freeAgents = state.freeAgents.filter(id => id !== fa.id);
+        const sIdx = sortedFree.indexOf(fa);
+        if (sIdx !== -1) sortedFree.splice(sIdx, 1);
+
+        buyer.roster.push(fa.id);
+        fa.clubId = buyer.id;
+        fa.contractYears = FGM.Rating.getContractPreference(fa).idealYears;
+        fa.status = FGM.Rating.getExpectedSquadRole(fa, buyer, 'FREE');
+        FGM.Rating.autoPickXI(buyer, state.players);
+        if (FGM.Career.logPlayerHistory) {
+          FGM.Career.logPlayerHistory(fa, { type: 'TRANSFER', fromName: '-', toClubId: buyer.id, toName: buyer.name, fee: signBonus, mode: 'FREE' });
+        }
+        this.addNews(state, 'TRANSFER', FGM.L('newsAiFreeSigned', { club: buyer.name, player: fa.name, ovr: fa.ovr }), [fa.id]);
+      }
+    }
     }
   };
 })(window.FGM);

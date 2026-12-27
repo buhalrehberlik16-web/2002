@@ -362,9 +362,17 @@ window.FGM = window.FGM || {};
       const normExp = (expectedRole === 5 || expectedRole === 6) ? (player.age <= 22 ? 2.5 : 3.5) : expectedRole;
       const roleGap = normChosen - normExp; // Negatif = daha iyi rol teklifi, Pozitif = daha düşük rol teklifi
 
-      if (roleGap < -0.2) {
-        // Beklentisinden yüksek rol seçildi (Örn: As Takım bekleyene Vazgeçilmez dendi) -> ikna artar
-        chance += Math.min(20, Math.abs(roleGap) * 11);
+      // Oyuncunun mevcut kulübündeki gerçek rolüne kıyasla daha önemli bir rol teklif ediliyor mu?
+      const rawCurStatus = Number(player.status) || 0;
+      const normCur = rawCurStatus > 0
+        ? ((rawCurStatus === 5 || rawCurStatus === 6) ? (player.age <= 22 ? 2.5 : 3.5) : rawCurStatus)
+        : normExp;
+      const currentUpgradeGap = (mode !== 'RENEW') ? (normCur - normChosen) : 0; // Pozitif = mevcut kulübündeki rolünden daha iyi rol
+
+      if (roleGap < -0.2 || currentUpgradeGap > 0.2) {
+        const expBonus = roleGap < -0.2 ? Math.abs(roleGap) * 11 : 0;
+        const curUpgradeBonus = currentUpgradeGap > 0.2 ? currentUpgradeGap * 12 : 0;
+        chance += Math.min(28, Math.max(expBonus, curUpgradeBonus));
       } else if (roleGap > 0.2) {
         // Kilit oyuncu (1) statüsündeki 82+ yıldız oyuncu kendi takımında rolünün düşürülmesini kabul etmez
         if (expectedRole === 1 && player.ovr >= 82 && chosenRole > 1) {
@@ -416,8 +424,11 @@ window.FGM = window.FGM || {};
 
       let flatReject = false;
       if (mode === 'FREE' || mode === 'BOSMAN') {
-        const margin = pPrestige >= 84 ? 4 : (pPrestige >= 80 ? 6 : (pPrestige >= 76 ? 7 : 10));
-        if (effRep < pPrestige - margin || (player.ovr >= 85 && (player.worldRep || 60) >= 75 && buyerRank > 5 && (club.reputation || 65) < 87)) {
+        const isBos = mode === 'BOSMAN';
+        const roleMarginBonus = currentUpgradeGap > 0.2 ? Math.min(4, Math.round(currentUpgradeGap * 2)) : 0;
+        const margin = (isBos ? (pPrestige >= 85 ? 6 : 11) : (pPrestige >= 85 ? 7 : 12)) + roleMarginBonus;
+        const domesticAltLigOk = !isBos && player.ovr <= 68 && player.ovr <= (club.reputation || 45) + 6;
+        if (!domesticAltLigOk && (effRep < pPrestige - margin || (player.ovr >= 85 && (player.worldRep || 60) >= 75 && buyerRank > 5 && (club.reputation || 65) < 87))) {
           flatReject = true; chance = 0;
           reasons.push(FGM.L('reasonRepTooLow'));
         }
