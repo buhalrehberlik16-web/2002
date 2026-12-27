@@ -846,10 +846,12 @@
     loanShort6MoTag: '6 Ay',
     loanShort1YrTag: '1 Yıl',
     newsLoanReturnedWinter: '🤝 6 aylık kiralık süresi dolan {player}, {toClub} kulübüne geri döndü.',
-  trAffordFreeOpt: 'Serbest (Uygun)',
-  trAffordBosmanOpt: 'Bosman (Uygun)',
-  noteAffordFree: '🟢 Bütçenize ({budget}) ve kulüp itibarınıza ({rep}) uygun serbest oyuncular listeleniyor.',
-  noteAffordBosman: '📜 Sözleşmesi biten ve kulübünüze gelmeyi kabul eden Bosman fırsatları ({budget}) listeleniyor.',
+    trAffordFreeOpt: 'Serbest (Uygun)',
+    trAffordBosmanOpt: 'Bosman (Uygun)',
+    noteAffordFree: '🟢 Bütçenize ({budget}) ve kulüp itibarınıza ({rep}) uygun serbest oyuncular listeleniyor.',
+    noteAffordBosman: '📜 Sözleşmesi biten ve kulübünüze gelmeyi kabul eden Bosman fırsatları ({budget}) listeleniyor.',
+    boardOutPromoGroupMade: '🎉 Yönetim memnun: İlk devreyi üst sırada tamamlayıp Yükselme Ligi\'ne kaldınız!',
+    boardOutPromoGroupMissed: '⚠️ Yönetim hayal kırıklığı yaşıyor: Yükselme Ligi\'ne kalamayıp Klasman Grubu\'na düştünüz.',
 
   });
 })(window.FGM);

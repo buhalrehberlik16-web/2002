@@ -851,6 +851,8 @@
   trAffordBosmanOpt: 'Bosman (Affordable)',
   noteAffordFree: '🟢 Showing free agents matching your budget ({budget}) and club reputation ({rep}).',
   noteAffordBosman: '📜 Showing Bosman pre-contract targets within your budget ({budget}) and reputation.',
+    boardOutPromoGroupMade: '🎉 The board is pleased: You finished near the top of the first stage and qualified for the Promotion Group!',
+    boardOutPromoGroupMissed: '⚠️ The board is disappointed: You missed out on the Promotion Group and dropped into the Classification Group.',
 
   });
 })(window.FGM);
