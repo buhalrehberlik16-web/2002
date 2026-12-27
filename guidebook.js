@@ -35,7 +35,7 @@ window.FGM = window.FGM || {};
             <div class="neg-box" style="border-color:#ef4444;">
               <strong style="color:#fca5a5;display:block;margin-bottom:6px;">🟨🟥 Yarı Sahada Top Tutma Kuralı (Hakem)</strong>
               • Top kendi yarı sahanda kaldığı sürece sağ paneldeki <strong>Hakem Sayacı</strong> dolar. Süre dolduğunda hakem zaman geçirme nedeniyle rastgele bir oyuncuna <strong>Sarı Kart</strong> (ikinci kez denk gelirse <strong>Kırmızı Kart</strong>) verir.<br>
-              • <strong>Lig Kademesi Toleransı:</strong> 1. Lig'de baz limit <strong>2.00 sn</strong>'dir; alt liglerde her kademe için <strong>+0.15 sn</strong> ek tolerans tanınır.
+              • <strong>Lig Kademesi Toleransı:</strong> 1. Lig'de baz limit <strong>2.20 sn</strong>'dir; alt liglerde her kademe için <strong>+0.15 sn</strong> ek tolerans tanınır.
             </div>`
         },
         {
@@ -130,7 +130,7 @@ window.FGM = window.FGM || {};
             <div class="neg-box" style="border-color:#ef4444;">
               <strong style="color:#fca5a5;display:block;margin-bottom:6px;">🟨🟥 Own-Half Holding Rule (Referee)</strong>
               • Keeping the ball in your own half fills the <strong>Referee Holding Meter</strong>. When full, a random outfield player receives a <strong>Yellow Card</strong> (or <strong>Red Card</strong> on a second offense) for time-wasting.<br>
-              • <strong>Tier Tolerance:</strong> Tier 1 base limit is <strong>2.00s</strong>; lower tiers grant <strong>+0.15s</strong> per tier.
+              • <strong>Tier Tolerance:</strong> Tier 1 base limit is <strong>2.20s</strong>; lower tiers grant <strong>+0.15s</strong> per tier.
             </div>`
         },
         {

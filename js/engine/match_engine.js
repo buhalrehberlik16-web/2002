@@ -276,8 +276,8 @@ window.FGM = window.FGM || {};
 	   this.userStarBonuses = FGM.Rating.getLineupStarBonuses(this.userClub, s.players);
 	   this.oppStarBonuses = FGM.Rating.getLineupStarBonuses(this.oppClub, s.players);
 
-	   const baseUserHold = +(2.0 + (uTier - 1) * 0.15).toFixed(2);
-	   const baseAiHold = +(2.3 + (oTier - 1) * 0.15).toFixed(2);
+	   const baseUserHold = +(2.2 + (uTier - 1) * 0.15).toFixed(2);
+	   const baseAiHold = +(2.5 + (oTier - 1) * 0.15).toFixed(2);
 	   this.holdLimit = +(baseUserHold * (1 + (this.userStarBonuses.defHoldPct || 0) / 100)).toFixed(2);
 	   this.aiHoldLimit = +(baseAiHold * (1 + (this.oppStarBonuses.defHoldPct || 0) / 100)).toFixed(2);
 
@@ -298,10 +298,16 @@ window.FGM = window.FGM || {};
       document.getElementById('penaltyHudCard').classList.add('hidden');
       document.getElementById('matchOverlay').classList.add('hidden');
 
+      const lgMeta = matchInfo.comp === 'LEAGUE'
+        ? (FGM.Career.getLeagueMeta(matchInfo.leagueId) || FGM.Registry.getLeague(matchInfo.leagueId))
+        : null;
       const compLbl = matchInfo.comp === 'LEAGUE'
-        ? FGM.T(FGM.Registry.getLeague(matchInfo.leagueId).name)
-        : (matchInfo.comp === 'CL' ? FGM.L('clLabel') : FGM.L('uefaLabel'));
+        ? (lgMeta ? FGM.T(lgMeta.name) : FGM.L('leagueLabel'))
+        : (matchInfo.comp === 'CUP'
+          ? (matchInfo.stageLabel || FGM.L('domCupWord'))
+          : (matchInfo.comp === 'CL' ? FGM.L('clLabel') : FGM.L('uefaLabel')));
       document.getElementById('matchStageInfo').textContent = `${compLbl} | ${homeClub.name} vs ${awayClub.name}`;
+
 
       this.resetKickoff(matchInfo.isHome ? 'PLAYER' : 'AI');
       this.renderLiveScores(1);

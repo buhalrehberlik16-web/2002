@@ -1087,6 +1087,24 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
       if (clubs.length < 2) return;
       const allMarket = Object.values(state.players).filter(p => p.clubId && p.clubId !== state.userClubId && !p.loanFromClubId && !p.retiringEndOfSeason && !state.clubs[p.clubId]?.isTempEuro);
 
+	  	      // Zengin kulüplerin astronomik süperstar (Galácticos) transfer hamlesi
+      const megaBuyers = clubs.filter(c => c.budget >= 35 && (c.reputation || 65) >= 82 && c.roster.length < 27);
+      const superstarTargets = allMarket.filter(p => (p.ovr || 50) >= 84 && p.age <= 31);
+      for (let g = 0; g < 3; g++) {
+        if (!megaBuyers.length || !superstarTargets.length || Math.random() > 0.45) continue;
+        const mBuyer = megaBuyers[Math.floor(Math.random() * megaBuyers.length)];
+        const stCand = superstarTargets[Math.floor(Math.random() * superstarTargets.length)];
+        const stSeller = state.clubs[stCand.clubId];
+        if (!stSeller || stSeller.id === mBuyer.id || stSeller.roster.length <= this.MIN_SQUAD) continue;
+        if (!this.checkPlayerAcceptance(mBuyer, stSeller, stCand, state, false).ok) continue;
+
+        const baseAsk = this.getAskingPrice(stSeller, stCand);
+        const megaFee = +(baseAsk * (1.20 + Math.random() * 0.25)).toFixed(2); // Ederinin %20-%45 fazlası astronomik teklif
+        if (mBuyer.budget >= megaFee) {
+          this.executeBuy(mBuyer, stSeller, stCand, megaFee, state, FGM.Rating.getContractPreference(stCand).idealYears, FGM.Rating.getExpectedWage(stCand, 'BUY', mBuyer));
+        }
+      }
+		
       for (let i = 0; i < 55; i++) {
         const buyer = clubs[Math.floor(Math.random() * clubs.length)];
         if (buyer.roster.length >= 27 || buyer.budget < 0.25) continue;
