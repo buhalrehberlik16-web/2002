@@ -147,7 +147,7 @@
     signFreeBtn: 'İmza Attır',
     negotiateTitle: 'Transfer Pazarlığı',
     buyTab: 'Bonservis',
-    loanTab: 'Kiralama (1 Sezon)',
+    loanTab: 'Kiralama',
     swapTab: 'Takas + Nakit',
     offerPrice: 'Teklif Tutarı (M€)',
     loanFee: 'Kiralama Bedeli + Maaş Üstlenme',
@@ -852,6 +852,7 @@
     noteAffordBosman: '📜 Sözleşmesi biten ve kulübünüze gelmeyi kabul eden Bosman fırsatları ({budget}) listeleniyor.',
     boardOutPromoGroupMade: '🎉 Yönetim memnun: İlk devreyi üst sırada tamamlayıp Yükselme Ligi\'ne kaldınız!',
     boardOutPromoGroupMissed: '⚠️ Yönetim hayal kırıklığı yaşıyor: Yükselme Ligi\'ne kalamayıp Klasman Grubu\'na düştünüz.',
-
+    errForeignTierBan: '🚫 3. ve 4. Lig statüsü gereği kulübünüz yabancı uyruklu oyuncu transfer edemez veya kiralayamaz!',
+  unsettledRoleBadge: '⚠️ Rol Huzursuzluğu',
   });
 })(window.FGM);

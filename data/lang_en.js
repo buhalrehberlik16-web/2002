@@ -147,7 +147,7 @@
     signFreeBtn: 'Sign Free',
     negotiateTitle: 'Transfer Negotiation',
     buyTab: 'Permanent Transfer',
-    loanTab: '1-Season Loan',
+    loanTab: 'Loan',
     swapTab: 'Player Swap + Cash',
     offerPrice: 'Offer Amount (€M)',
     loanFee: 'Loan Fee + Wage Cover',
@@ -853,6 +853,8 @@
   noteAffordBosman: '📜 Showing Bosman pre-contract targets within your budget ({budget}) and reputation.',
     boardOutPromoGroupMade: '🎉 The board is pleased: You finished near the top of the first stage and qualified for the Promotion Group!',
     boardOutPromoGroupMissed: '⚠️ The board is disappointed: You missed out on the Promotion Group and dropped into the Classification Group.',
+    errForeignTierBan: '🚫 Tier 3 and Tier 4 clubs are not allowed to sign or loan foreign players!',
+   unsettledRoleBadge: '⚠️ Role Unhappy',
 
   });
 })(window.FGM);
