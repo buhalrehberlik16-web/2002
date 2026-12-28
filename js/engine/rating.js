@@ -181,7 +181,7 @@ window.FGM = window.FGM || {};
     },
 
 	
-	getExpectedSquadRole(player, buyerClub = null, mode = 'RENEW') {
+    getExpectedSquadRole(player, buyerClub = null, mode = 'RENEW') {
       const st = (FGM.Career && FGM.Career.state) || null;
       const sellerClub = (st && player.clubId) ? st.clubs[player.clubId] : null;
       const buyerRep = buyerClub ? (buyerClub.reputation || 65) : 65;
@@ -192,52 +192,85 @@ window.FGM = window.FGM || {};
       const apps = Math.max(player.seasonApps || 0, player.prevSeasonApps || 0);
       const isHighPerformer = apps >= 18 || g >= 10 || a >= 8;
 
+      const targetClub = buyerClub || sellerClub;
+      const primPos = this.parsePosParts(player.pos).primary;
+      const slotCap = primPos === 'KL' ? 1 : (primPos === 'FV' ? 2 : 4);
+
+      // Takımın kendi iç OVR ortalamasını hesapla (82+ sabit rakam yerine takımın kendi ölçeği)
+      let squadAvgOvr = buyerRep;
+      let posRank = 1;
+      if (targetClub && st && st.players) {
+        const squadAll = this.getClubPlayers(targetClub, st.players);
+        if (squadAll.length) {
+          squadAvgOvr = squadAll.reduce((sum, x) => sum + (x.ovr || 50), 0) / squadAll.length;
+        }
+        // Önündeki bonservisli oyuncular 1.0, kiralık oyuncular geçici olduğu için 0.5 ağırlıkla sayılır
+        const aheadWeight = squadAll
+          .filter(x => x.id !== player.id && this.parsePosParts(x.pos).primary === primPos && (x.ovr || 50) > (player.ovr || 50))
+          .reduce((sum, x) => sum + (x.loanFromClubId ? 0.5 : 1.0), 0);
+        posRank = 1 + aheadWeight;
+      }
+
+      const isClubStarLevel = (player.ovr || 50) >= Math.max(squadAvgOvr + 3, buyerRep + 1);
+
+      // Takım içi OVR dengesine göre doğal rol seviyesi
+      let naturalRole = 4;
+      if (posRank <= Math.max(1, Math.floor(slotCap / 2)) && isClubStarLevel) {
+        naturalRole = 1; // Takımın kendi seviyesine göre gerçek Kilit Oyuncu
+      } else if (posRank <= slotCap) {
+        naturalRole = 2; // As Takım Oyuncusu
+      } else if (posRank <= slotCap + 2) {
+        naturalRole = 3; // Rotasyon
+      } else {
+        naturalRole = 4; // Yedek
+      }
+
       let curStatus = Number(player.status) || 0;
       if (curStatus === 0 || curStatus === 7) {
-        if (player.age <= 21 && (player.pot || player.ovr) >= buyerRep + 4) return 5;
-        if (player.ovr >= buyerRep + 3 || player.ovr >= 82) return 1;
-        if (player.ovr >= buyerRep - 2) return 2;
-        if (player.ovr >= buyerRep - 7) return 3;
-        return 4;
+        if (player.age <= 21 && (player.pot || player.ovr) >= squadAvgOvr + 6 && posRank > slotCap) return 5;
+        return naturalRole;
       }
 
       if (mode === 'RENEW') {
-        const inXI = !!(buyerClub && (buyerClub.lineup || []).includes(player.id));
-        // 82+ Kilit Oyuncu ilk 11 oynuyorsa veya iyi performans gösteriyorsa kesinlikle Kilit Oyuncu (1) ister
-        if (curStatus === 1) {
-          if (player.ovr >= 82 && (inXI || isHighPerformer)) return 1;
-          if (player.ovr < buyerRep - 6 && !inXI && !isHighPerformer) return 2;
-          return 1;
+        const inXI = !!(targetClub && (targetClub.lineup || []).includes(player.id));
+
+        // 1. Önünde kendi mevkisinde daha iyi oyuncular varsa ve oynamıyorsa eski Kilit/As statüsünde diretmez
+        if (posRank > slotCap + 2.5) {
+          return apps >= 16 ? 3 : 4;
         }
-        // As Takım oyuncusu (2) çok yüksek performans sergilediyse Kilit Oyuncu (1) isteyebilir
+        if (posRank > slotCap + 0.8 && !inXI && apps < 14) {
+          return Math.max(3, naturalRole);
+        }
+
+        // 2. Düzenli ilk 11 oynayan veya yüksek katkı veren oyuncu rol yükseltmesi ister
+        if (inXI || apps >= 20 || isHighPerformer) {
+          if (naturalRole === 1 && (isClubStarLevel || g >= 12 || a >= 9)) return 1;
+          if (curStatus >= 3) return 2;
+          if (curStatus === 2 && naturalRole === 1 && isClubStarLevel) return 1;
+        }
+
+        // 3. Eski statü ile mevcut kadro gerçekliği arasında yumuşak geçiş
+        if (curStatus === 1) {
+          if (posRank <= Math.max(1, Math.floor(slotCap / 2)) && (inXI || isHighPerformer || isClubStarLevel)) return 1;
+          if (posRank <= slotCap) return 2;
+          return 3;
+        }
         if (curStatus === 2) {
-          if (player.ovr >= 82 && inXI && (g >= 14 || a >= 10 || apps >= 26)) return 1;
-          if (player.ovr < buyerRep - 8 && !inXI) return 3;
+          if (posRank > slotCap && !inXI && apps < 15) return 3;
           return 2;
         }
-        // Rotasyon (3) oyuncusu ilk 11'in vazgeçilmezi olduysa As Takım (2) ister
-        if (curStatus === 3 && inXI && apps >= 22 && player.ovr >= buyerRep - 3) return 2;
-        return curStatus;
+        return clamp(Math.round((curStatus + naturalRole) / 2), 1, 4);
       }
 
       // Transfer / Bosman görüşmesi
+      if (player.age <= 21 && (player.pot || player.ovr) >= squadAvgOvr + 6 && posRank > slotCap) return 5;
       const repDiff = buyerRep - sellerRep;
-      if (repDiff >= 10) {
-        if (curStatus === 1) return (player.ovr >= buyerRep + 2 || player.ovr >= 85) ? 1 : 2;
-        if (curStatus === 2) return (player.ovr >= buyerRep) ? 2 : 3;
-        if (curStatus === 3) return 4;
-      } else if (repDiff >= 5) {
-        if (curStatus === 1 && player.ovr < buyerRep && player.ovr < 83) return 2;
-        if (curStatus === 2 && player.ovr < buyerRep - 3) return 3;
-      } else if (repDiff <= -4) {
-        if (curStatus === 2 && player.ovr >= buyerRep + 2) return 1;
-        if (curStatus === 3 && player.ovr >= buyerRep - 2) return 2;
-        if (curStatus === 4 && player.ovr >= buyerRep - 5) return 3;
+      if (repDiff >= 8) {
+        return clamp(Math.max(naturalRole, curStatus === 1 ? 2 : curStatus), 1, 4);
       }
-      return curStatus;
+      return naturalRole;
     },
-
-
+	
         getExpectedWage(player, mode = 'RENEW', buyerClub = null, offeredStatus = null) {
       const curWage = player.wage || this.calcPeriodWage(player);
       const ovrWage = this.calcPeriodWage(player);
@@ -283,15 +316,17 @@ window.FGM = window.FGM || {};
         const expRole = this.getExpectedSquadRole(player, buyerClub, mode);
         const effOffered = (Number(offeredStatus) === 5 || Number(offeredStatus) === 6) ? 3 : Number(offeredStatus);
         const effExpected = (expRole === 5 || expRole === 6) ? 3 : expRole;
-        const roleDiff = effOffered - effExpected;
+        const roleDiff = effOffered - effExpected; // Pozitif = beklediğinden düşük rol (daha çok maaş ister)
         if (roleDiff > 0) {
-          roleWageMult = 1.0 + Math.min(0.45, roleDiff * 0.14);
+          roleWageMult = 1.0 + Math.min(0.65, roleDiff * 0.22);
+        } else if (roleDiff < 0) {
+          // Beklentisinden yüksek rol verildiyse maaş talebi biraz yumuşar
+          roleWageMult = Math.max(0.88, 1.0 + roleDiff * 0.05);
         }
       }
 
       return +Math.max(0.002, base * (player.wageDemandMult || 1.0) * perfMult * trophyMult * modeMult * starLastYearMult * roleWageMult).toFixed(3);
     },
-
 
     calcSigningBonus(player, mode = 'FREE') {
       const val = this.calcMarketValue(player);
@@ -301,8 +336,12 @@ window.FGM = window.FGM || {};
     },
 
     calcWindowSponsorIncome(club) {
-      const rep = clamp(club.reputation || 65, 42, 96);
-      return +Math.max(0.18, Math.pow(Math.max(1, rep - 42) / 10, 2.15) * 0.23).toFixed(2);
+      const rep = clamp(club.reputation || 65, 40, 96);
+      const lg = FGM.Registry && FGM.Registry.getLeague ? FGM.Registry.getLeague(club.leagueId) : null;
+      const tier = lg ? lg.tier : 1;
+      const tierMult = tier === 1 ? 1.0 : (tier === 2 ? 0.35 : (tier === 3 ? 0.18 : 0.10));
+      const base = Math.max(0.35, Math.pow(Math.max(1, rep - 40) / 10, 2.05) * 0.24);
+      return +Math.max(0.04, base * tierMult).toFixed(3);
     },
 
     getContractPreference(player) {
@@ -355,38 +394,35 @@ window.FGM = window.FGM || {};
       if (mode === 'BOSMAN') chance -= 8;
 
       // Kadro Rolü (Status) Etkisi
+      // Kadro Rolü (Status) Etkisi — Keskin %0 kilitleri yerine yumuşak rol-maaş dengesi
       if (chosenRole === 7) {
         return { chance: 0, flatReject: true, reasons: [FGM.L('rolePenaltyLow')], expectedRole };
       }
       const normChosen = (chosenRole === 5 || chosenRole === 6) ? (player.age <= 22 ? 2.5 : 3.5) : chosenRole;
       const normExp = (expectedRole === 5 || expectedRole === 6) ? (player.age <= 22 ? 2.5 : 3.5) : expectedRole;
-      const roleGap = normChosen - normExp; // Negatif = daha iyi rol teklifi, Pozitif = daha düşük rol teklifi
+      const roleGap = normChosen - normExp; // Negatif = daha yüksek rol teklifi, Pozitif = daha düşük rol teklifi
 
-      // Oyuncunun mevcut kulübündeki gerçek rolüne kıyasla daha önemli bir rol teklif ediliyor mu?
       const rawCurStatus = Number(player.status) || 0;
       const normCur = rawCurStatus > 0
         ? ((rawCurStatus === 5 || rawCurStatus === 6) ? (player.age <= 22 ? 2.5 : 3.5) : rawCurStatus)
         : normExp;
-      const currentUpgradeGap = (mode !== 'RENEW') ? (normCur - normChosen) : 0; // Pozitif = mevcut kulübündeki rolünden daha iyi rol
+      const currentUpgradeGap = (mode !== 'RENEW') ? (normCur - normChosen) : 0;
 
       if (roleGap < -0.2 || currentUpgradeGap > 0.2) {
-        const expBonus = roleGap < -0.2 ? Math.abs(roleGap) * 11 : 0;
-        const curUpgradeBonus = currentUpgradeGap > 0.2 ? currentUpgradeGap * 12 : 0;
-        chance += Math.min(28, Math.max(expBonus, curUpgradeBonus));
+        const expBonus = roleGap < -0.2 ? Math.abs(roleGap) * 14 : 0;
+        const curUpgradeBonus = currentUpgradeGap > 0.2 ? currentUpgradeGap * 14 : 0;
+        chance += Math.min(34, Math.max(expBonus, curUpgradeBonus));
       } else if (roleGap > 0.2) {
-        // Kilit oyuncu (1) statüsündeki 82+ yıldız oyuncu kendi takımında rolünün düşürülmesini kabul etmez
-        if (expectedRole === 1 && player.ovr >= 82 && chosenRole > 1) {
+        // Sadece takımın mutlak Kilit Oyuncusu (1) bir anda Yedek (4) yapılırsa (3 kademe düşüş) reddeder; 1-2 kademe düşüşler maaşla telafi edilebilir
+        if (expectedRole === 1 && chosenRole >= 4) {
           return { chance: 0, flatReject: true, reasons: [FGM.L('rolePenaltyLow')], expectedRole };
         }
-        if (roleGap >= 2.5 && mode !== 'RENEW') {
-          return { chance: 0, flatReject: true, reasons: [FGM.L('rolePenaltyLow')], expectedRole };
-        }
-        chance -= roleGap * 20;
+        chance -= roleGap * 14;
         reasons.push(FGM.L('rolePenaltyLow'));
       }
 
       if (wageRatio >= 1.0) {
-        chance += 8 + Math.min(32, (wageRatio - 1.0) * 68);
+        chance += 8 + Math.min(34, (wageRatio - 1.0) * 68);
       } else {
         const deficit = 1.0 - wageRatio;
         chance -= Math.pow(deficit * 10, 1.32) * 3.8;
@@ -425,10 +461,28 @@ window.FGM = window.FGM || {};
       let flatReject = false;
       if (mode === 'FREE' || mode === 'BOSMAN') {
         const isBos = mode === 'BOSMAN';
-        const roleMarginBonus = currentUpgradeGap > 0.2 ? Math.min(4, Math.round(currentUpgradeGap * 2)) : 0;
-        const margin = (isBos ? (pPrestige >= 85 ? 6 : 11) : (pPrestige >= 85 ? 7 : 12)) + roleMarginBonus;
-        const domesticAltLigOk = !isBos && player.ovr <= 68 && player.ovr <= (club.reputation || 45) + 6;
-        if (!domesticAltLigOk && (effRep < pPrestige - margin || (player.ovr >= 85 && (player.worldRep || 60) >= 75 && buyerRank > 5 && (club.reputation || 65) < 87))) {
+        const buyerLg = FGM.Registry && FGM.Registry.getLeague ? FGM.Registry.getLeague(club.leagueId) : null;
+        const sellerLg = (sellerClub && FGM.Registry && FGM.Registry.getLeague) ? FGM.Registry.getLeague(sellerClub.leagueId) : null;
+        const bTier = buyerLg ? buyerLg.tier : 1;
+        const sTier = sellerLg ? sellerLg.tier : 1;
+
+        if (bTier >= 3 && st && FGM.Career && FGM.Career.getNationIdsByCountryCode) {
+          const domNats = FGM.Career.getNationIdsByCountryCode(club.countryId);
+          const pNat = Number(player.nat) || 0;
+          if (domNats.length > 0 && pNat > 0 && !domNats.includes(pNat)) {
+            return { chance: 0, flatReject: true, reasons: [FGM.L('errForeignTierBan')], expectedRole };
+          }
+        }
+
+        // Mevcut kulübündeki rolünden daha iyi bir rol vaat ediliyorsa prestij toleransı genişler
+        const roleMarginBonus = currentUpgradeGap > 0.2 ? Math.min(6, Math.round(currentUpgradeGap * 2.5)) : 0;
+        const margin = (isBos ? (pPrestige >= 85 ? 6 : 12) : (pPrestige >= 85 ? 7 : 12)) + roleMarginBonus;
+
+        const sameTierLocalOk = isBos && isDomestic && bTier === sTier && player.ovr <= 65 && (Number(player.status) || 0) !== 1;
+        const veteranElevatorOk = isBos && isDomestic && age >= 30 && sTier === bTier - 1 && (Number(player.status) || 0) >= 3 && player.ovr <= 74;
+        const domesticAltLigOk = isDomestic ? (player.ovr <= 68 && player.ovr <= (club.reputation || 45) + 7) : (!isBos && player.ovr <= 66 && player.ovr <= (club.reputation || 45) + 6);
+
+        if (!sameTierLocalOk && !veteranElevatorOk && !domesticAltLigOk && (effRep < pPrestige - margin || (player.ovr >= 85 && (player.worldRep || 60) >= 75 && buyerRank > 5 && (club.reputation || 65) < 87))) {
           flatReject = true; chance = 0;
           reasons.push(FGM.L('reasonRepTooLow'));
         }

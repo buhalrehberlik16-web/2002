@@ -296,6 +296,17 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
       if (sellerClub && player.refusesExitThisSeason) {
         return { ok: false, reason: FGM.L('termRefusesSeason', { player: player.name }) };
       }
+      // 3. ve 4. Liglerde (tier >= 3) yabancı oyuncu transferi/kiralaması yasaktır
+      const buyerLgCheck = FGM.Registry.getLeague(buyerClub.leagueId);
+      if (buyerLgCheck && buyerLgCheck.tier >= 3) {
+        const domNats = (FGM.Career && FGM.Career.getNationIdsByCountryCode)
+          ? FGM.Career.getNationIdsByCountryCode(buyerClub.countryId)
+          : [];
+        const pNat = Number(player.nat) || 0;
+        if (domNats.length > 0 && pNat > 0 && !domNats.includes(pNat)) {
+          return { ok: false, reason: FGM.L('errForeignTierBan') };
+        }
+      }
       const buyerEffectiveRep = FGM.Rating.getEffectiveClubRep(buyerClub, state);
       const buyerRank = (FGM.EuroCups && FGM.EuroCups.getCountryRank && buyerClub.countryId)
         ? FGM.EuroCups.getCountryRank(buyerClub.countryId, state) : 10;
@@ -415,7 +426,7 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
       return +(Math.max(0.08, baseVal * statusMult * debtDiscount * contractMult)).toFixed(2);
     },
 
-	calcClubSellFeeChance(buyerClub, sellerClub, player, offerM, state) {
+    calcClubSellFeeChance(buyerClub, sellerClub, player, offerM, state) {
       if (player.loanFromClubId) return { chance: 0, flatReject: true, reason: FGM.L('errAlreadyLoaned') };
       if (this.getOwnedPlayerCount(sellerClub, state) <= this.MIN_SQUAD) return { chance: 0, flatReject: true, reason: FGM.L('errMinSquadSell', { club: sellerClub.name, min: this.MIN_SQUAD }) };
       if (buyerClub.budget < offerM) return { chance: 0, flatReject: true, reason: FGM.L('errBudgetInsufficient') };
@@ -423,7 +434,7 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
       if (!repCheck.ok) return { chance: 0, flatReject: true, reason: repCheck.reason };
 
       const ask = this.getAskingPrice(sellerClub, player);
-      const ratio = offerM / Math.max(0.1, ask);
+      const ratio = offerM / Math.max(0.02, ask);
       if (ratio < 0.55) return { chance: 0, flatReject: true, reason: FGM.L('errFeeTooLow', { club: sellerClub.name, ask: fmtMoney(ask) }) };
 
       let chance = 0;
@@ -431,7 +442,10 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
       else if (ratio >= 1.0) chance = 82 + (ratio - 1.0) * 120;
       else chance = Math.pow((ratio - 0.55) / 0.45, 1.45) * 82;
 
-      const counterFee = +(Math.max(ask * 0.96, (ask + offerM) / 2)).toFixed(2);
+      let counterFee = +(Math.max(ask * 0.96, (ask + offerM) / 2)).toFixed(2);
+      if (counterFee <= offerM) {
+        counterFee = +(offerM + 0.01).toFixed(2); // Asla aynı rakamı geri yollamasın (en az +10.000 € fark)
+      }
       return { chance: Math.round(clamp(chance, 0, 100)), flatReject: false, ask, counterFee, reason: ratio < 0.95 ? FGM.L('lblClubExpectation', { ask: fmtMoney(ask) }) : '' };
     },
 
@@ -1048,13 +1062,22 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
 
           const seller = state.clubs[tp.clubId];
           const bosmanBonus = FGM.Rating.calcSigningBonus(tp, 'BOSMAN');
-          const aiBuyers = clubs.filter(c =>
-            c.id !== state.userClubId &&
-            c.id !== tp.clubId &&
-            c.roster.length < 27 &&
-            c.budget >= bosmanBonus &&
-            this.checkPlayerAcceptance(c, seller, tp, state, false).ok
-          );
+          const tpPos = FGM.Rating.parsePosParts(tp.pos).primary;
+          const posCap = tpPos === 'KL' ? 3 : (tpPos === 'FV' ? 5 : 8);
+
+          const aiBuyers = clubs.filter(c => {
+            if (c.id === state.userClubId || c.id === tp.clubId || c.roster.length >= 27 || c.budget < bosmanBonus) return false;
+            const cRep = c.reputation || 65;
+            const minOvr = Math.max(48, cRep - 9);
+            const isTopYouth = tp.age <= 20 && (tp.pot || tp.ovr) >= cRep - 2 && tp.ovr >= cRep - 16;
+            if ((tp.ovr || 50) < minOvr && !isTopYouth) return false;
+
+            const samePosCnt = FGM.Rating.getClubPlayers(c, state.players)
+              .filter(p => FGM.Rating.parsePosParts(p.pos).primary === tpPos).length;
+            if (samePosCnt >= posCap) return false;
+
+            return this.checkPlayerAcceptance(c, seller, tp, state, false).ok;
+          });
           if (!aiBuyers.length) continue;
 
           aiBuyers.sort((a, b) => Math.abs((b.reputation || 65) - tp.ovr) - Math.abs((a.reputation || 65) - tp.ovr));

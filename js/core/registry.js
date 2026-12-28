@@ -95,19 +95,17 @@ window.FGM = window.FGM || {};
     fmtMoney(millions) {
       const sign = millions < 0 ? '-' : '';
       const abs = Math.abs(millions || 0);
-      const loc = (FGM.getLocale && FGM.getLocale()) || 'en-US';
       if (abs < 1) {
         const exact = Math.round(abs * 1000000);
-        return `${sign}${exact.toLocaleString(loc)} €`;
+        return `${sign}${exact.toLocaleString('tr-TR')} €`;
       }
-      return `${sign}€${abs.toFixed(2)}M`;
+      return `${sign}${abs.toFixed(2)}M €`;
     },
 
     fmtWage(millions) {
       const sign = millions < 0 ? '-' : '';
       const exact = Math.round(Math.abs(millions || 0) * 1000000);
-      const loc = (FGM.getLocale && FGM.getLocale()) || 'en-US';
-      return `${sign}${exact.toLocaleString(loc)} €`;
+      return `${sign}${exact.toLocaleString('tr-TR')} €`;
     },
 
     showToast(title, sub = '') {

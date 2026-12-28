@@ -792,7 +792,11 @@ FGM.UI = FGM.UI || {};
         <div class="wallet-chip"><div class="w-val">${fmtMoney(squadVal)}</div><div class="w-lbl">${FGM.L('squadVal')}</div></div>`;
 
       const canTerminate = FGM.Transfer.getOwnedPlayerCount(club, s) > FGM.Transfer.MIN_SQUAD;
-      const ps = FGM.Rating.getClubPlayers(club, s.players).sort((a, b) => (b.wantsRaise ? 1 : 0) - (a.wantsRaise ? 1 : 0) || (a.contractYears || 1) - (b.contractYears || 1) || b.wage - a.wage);
+      const ps = FGM.Rating.getClubPlayers(club, s.players).sort((a, b) =>
+        ((b.wantsRaise || (b.unsettledRoleWeeks || 0) >= 4) ? 1 : 0) - ((a.wantsRaise || (a.unsettledRoleWeeks || 0) >= 4) ? 1 : 0) ||
+        (a.contractYears || 1) - (b.contractYears || 1) ||
+        b.wage - a.wage
+      );
 
       document.getElementById('financeWageTable').innerHTML = `
         <table><thead><tr><th>${FGM.L('tblPlayer')}</th><th>${FGM.L('tblPos')}</th><th>OVR</th><th>${FGM.L('colSquadRole')}</th><th>${FGM.L('colContractLong')}</th><th>${FGM.L('tblWage')}</th><th>${FGM.L('tblVal')}</th><th>${FGM.L('tblAction')}</th></tr></thead><tbody>
@@ -810,8 +814,10 @@ FGM.UI = FGM.UI || {};
               const lp = s.clubs[p.loanFromClubId] ? ` (${s.clubs[p.loanFromClubId].short})` : '';
               conHtml = `<span class="status-badge status-bosman">🤝 ${FGM.L('loanTag')}${lp} (%${p.loanWagePct ?? 100})</span>`;
             }
+            const isRoleUnhappy = (p.unsettledRoleWeeks || 0) >= 4 && !p.wantsTransfer;
             if (p.wantsRaise) conHtml += ` <span class="status-badge status-ban">${FGM.L('wantsRaiseBadge')}</span>`;
-
+            if (isRoleUnhappy) conHtml += ` <span class="status-badge status-ban">${FGM.L('unsettledRoleBadge')}</span>`;
+			
             const termLocked = FGM.Transfer.isTerminationLocked ? FGM.Transfer.isTerminationLocked(p, s) : false;
             let termBtnHtml = '';
             if (!p.loanFromClubId) {
@@ -836,7 +842,7 @@ FGM.UI = FGM.UI || {};
               actHtml = termBtnHtml;
             }
 
-            return `<tr class="${p.wantsRaise ? 'player-row' : ''}"><td><strong data-pcard="${p.id}">${p.name}</strong> <small style="color:var(--muted);">(${p.age})</small></td><td>${p.pos}</td><td>${p.ovr}</td><td>${roleHtml}</td><td>${conHtml}</td><td style="color:#fca5a5;"><strong>${fmtWage(p.wage)}</strong></td><td style="color:var(--gold);"><strong>${fmtMoney(val)}</strong></td><td>${actHtml}</td></tr>`;
+            return `<tr class="${(p.wantsRaise || isRoleUnhappy) ? 'player-row' : ''}"><td><strong data-pcard="${p.id}">${p.name}</strong> <small style="color:var(--muted);">(${p.age})</small></td><td>${p.pos}</td><td>${p.ovr}</td><td>${roleHtml}</td><td>${conHtml}</td><td style="color:#fca5a5;"><strong>${fmtWage(p.wage)}</strong></td><td style="color:var(--gold);"><strong>${fmtMoney(val)}</strong></td><td>${actHtml}</td></tr>`;
           }).join('')}
         </tbody></table>`;
 
