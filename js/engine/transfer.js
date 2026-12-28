@@ -158,7 +158,7 @@ window.FGM = window.FGM || {};
         && (player.contractYears || 1) <= 1 && !player.retiringEndOfSeason && !player.preContractClubId;
     },
 
-    isNegotiationLocked(player, state) { return (player.negotiateLockUntilWeek || 0) > state.week; },
+    isNegotiationLocked() { return false; },
 
     getPendingNegotiation(player, mode, state) {
       const pend = player.negPending;
@@ -409,21 +409,35 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
 
 
 
-     getAskingPrice(sellerClub, player) {
+    getAskingPrice(sellerClub, player) {
       const baseVal = FGM.Rating.calcMarketValue(player);
       const st = Number(player.status) || 0;
       let statusMult = 1.0;
-      if (st === 1) statusMult = 1.50;         // Vazgeçilmez (Kilit Oyuncu): 1.40x - 1.65x bandı
-      else if (st === 2) statusMult = 1.22;    // As Takım Oyuncusu: 1.15x - 1.30x bandı
-      else if (st === 3) statusMult = 1.02;    // Rotasyon: ~1.0x
-      else if (st === 4) statusMult = 0.96;    // Yedek: ~0.95x
-      else if (st === 5 || st === 6) statusMult = 1.20; // Genç Yetenekler: potansiyel primi
-      else if (st === 7) statusMult = 0.72;    // Kulüpte İstenmiyor (Gereksiz): 0.65x - 0.80x indirimi
+      if (st === 1) statusMult = 1.50;
+      else if (st === 2) statusMult = 1.22;
+      else if (st === 3) statusMult = 1.02;
+      else if (st === 4) statusMult = 0.96;
+      else if (st === 5 || st === 6) statusMult = 1.20;
+      else if (st === 7) statusMult = 0.72;
       else statusMult = player.ovr >= 82 ? 1.25 : 1.02;
 
-      const debtDiscount = sellerClub && sellerClub.budget < 0 ? 0.85 : 1.0;
+      const s = (FGM.Career && FGM.Career.state) || null;
+      let situationMult = 1.0;
+      if (sellerClub && s && s.players) {
+        const wageBill = FGM.Rating.calcClubWageBill(sellerClub, s.players);
+        const inXI = (sellerClub.lineup || []).includes(player.id);
+        if (sellerClub.budget < 0) situationMult = 0.80;
+        else if (sellerClub.budget < wageBill) situationMult = 0.85;
+        else if ((sellerClub.roster || []).length >= 25 && !inXI) situationMult = 0.85;
+
+        if (inXI && s.leagueTables && s.leagueTables[sellerClub.leagueId]) {
+          const rankIdx = s.leagueTables[sellerClub.leagueId].findIndex(r => r.clubId === sellerClub.id);
+          if (rankIdx >= 0 && rankIdx <= 1) situationMult *= 1.25;
+        }
+      }
+
       const contractMult = (player.contractYears || 2) <= 1 ? 0.72 : 1.05;
-      return +(Math.max(0.08, baseVal * statusMult * debtDiscount * contractMult)).toFixed(2);
+      return +(Math.max(0.08, baseVal * statusMult * situationMult * contractMult)).toFixed(2);
     },
 
     calcClubSellFeeChance(buyerClub, sellerClub, player, offerM, state) {
@@ -447,6 +461,145 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
         counterFee = +(offerM + 0.01).toFixed(2); // Asla aynı rakamı geri yollamasın (en az +10.000 € fark)
       }
       return { chance: Math.round(clamp(chance, 0, 100)), flatReject: false, ask, counterFee, reason: ratio < 0.95 ? FGM.L('lblClubExpectation', { ask: fmtMoney(ask) }) : '' };
+    },
+
+    submitOutgoingOffer(buyerClub, sellerClub, player, offerObj, state) {
+      if (!this.isWindowOpen(state)) return { ok: false, reason: FGM.L('winClosed') };
+      state.outgoingOffers = state.outgoingOffers || [];
+      // Aynı oyuncu için bekleyen eski teklif varsa güncelle
+      state.outgoingOffers = state.outgoingOffers.filter(o => o.playerId !== player.id);
+
+      const entry = Object.assign({
+        id: uid('out'),
+        playerId: player.id,
+        sellerClubId: sellerClub.id,
+        submittedWeek: state.week,
+        resolveWeek: state.week + 1,
+        status: 'PENDING', // PENDING | ACCEPTED | COUNTER
+        counterFee: 0,
+        counterWagePct: 100,
+        reason: ''
+      }, offerObj);
+
+      state.outgoingOffers.push(entry);
+      return { ok: true, offer: entry };
+    },
+
+        processOutgoingOffers(state) {
+      state.outgoingOffers = state.outgoingOffers || [];
+      const userClub = state.clubs[state.userClubId];
+      if (!userClub || !state.outgoingOffers.length) return;
+
+      const remaining = [];
+      state.outgoingOffers.forEach(off => {
+		const player = state.players[off.playerId];
+        const seller = state.clubs[off.sellerClubId];
+        if (!player || !seller || player.clubId !== seller.id || player.loanFromClubId) return;
+        if (off.status !== 'PENDING' || state.week < off.resolveWeek) {
+          remaining.push(off);
+          return;
+        }
+
+        // Bu hafta aynı oyuncuya başka bir AI kulüp de teklif verdi mi? (Bidding War)
+        const rivalAi = Object.values(state.clubs).find(c =>
+          !c.isTempEuro && c.id !== userClub.id && c.id !== seller.id &&
+          c.budget >= (off.fee || 0) * 1.05 && Math.abs((c.reputation || 65) - (player.ovr || 60)) <= 8 &&
+          Math.random() < 0.22
+        );
+
+        if (off.type === 'BUY') {
+          const ev = this.calcClubSellFeeChance(userClub, seller, player, off.fee, state);
+          if (ev.flatReject) {
+            this.addNews(state, 'TRANSFER', FGM.L('newsOutOfferRejected', { club: seller.name, player: player.name }), [player.id]);
+            return;
+          }
+          if (rivalAi && Math.random() < 0.55) {
+            const rivalBid = +(Math.max(ev.counterFee, off.fee * 1.15)).toFixed(2);
+            off.status = 'COUNTER';
+            off.counterFee = rivalBid;
+            off.reason = FGM.L('newsOutOfferCounter', { club: seller.name, player: player.name, amt: fmtMoney(rivalBid) });
+            this.addNews(state, 'INTEREST', off.reason, [player.id]);
+            remaining.push(off);
+            return;
+          }
+          if (Math.random() * 100 < ev.chance) {
+            off.status = 'ACCEPTED';
+            off.agreedFee = off.fee;
+            player.clubNegAgreed = { week: state.week, fee: off.fee, allowNextWindow: true };
+            this.addNews(state, 'TRANSFER', FGM.L('newsOutOfferAccepted', { club: seller.name, player: player.name }), [player.id]);
+            FGM.Utils.showToast(FGM.L('statusClubAccepted'), `${seller.short}: ${player.name}`);
+            remaining.push(off);
+          } else {
+            off.status = 'COUNTER';
+            off.counterFee = ev.counterFee;
+            off.reason = FGM.L('newsOutOfferCounter', { club: seller.name, player: player.name, amt: fmtMoney(ev.counterFee) });
+            this.addNews(state, 'INTEREST', off.reason, [player.id]);
+            remaining.push(off);
+          }
+        } else if (off.type === 'LOAN') {
+          const pol = this.getLoanPolicy(seller, player, state, off.fee, off.wagePct, userClub, off.loanMonths || 12);
+          if (pol.flatReject) {
+            this.addNews(state, 'TRANSFER', FGM.L('newsOutOfferRejected', { club: seller.name, player: player.name }), [player.id]);
+            return;
+          }
+          if (Math.random() * 100 < pol.chance) {
+            off.status = 'ACCEPTED';
+            const durLbl = (off.loanMonths || 12) === 6 ? FGM.L('loanShort6MoTag') : FGM.L('loanShort1YrTag');
+            off.reason = `${durLbl} • ${FGM.L('lblFeeWord')}: ${fmtMoney(off.fee)} • %${off.wagePct ?? 100} ${FGM.L('tblWage')}`;
+            this.addNews(state, 'TRANSFER', FGM.L('newsOutOfferAccepted', { club: seller.name, player: player.name }), [player.id]);
+            FGM.Utils.showToast(FGM.L('statusClubAccepted'), `${seller.short}: ${player.name}`);
+            remaining.push(off);
+          } else {
+            off.status = 'COUNTER';
+            off.counterFee = pol.counterFee;
+            off.counterWagePct = pol.counterWagePct;
+            off.reason = pol.msg;
+            this.addNews(state, 'INTEREST', FGM.L('newsOutOfferCounter', { club: seller.name, player: player.name, amt: fmtMoney(pol.counterFee) }), [player.id]);
+            remaining.push(off);
+          }
+        } else if (off.type === 'SWAP') {
+          const sp = state.players[off.swapPlayerId];
+          const ev = this.calcSwapAcceptanceChance(userClub, seller, player, sp, off.cash, state);
+          if (!ev.flatReject && Math.random() * 100 < ev.chance) {
+            off.status = 'ACCEPTED';
+            this.addNews(state, 'TRANSFER', FGM.L('newsOutOfferAccepted', { club: seller.name, player: player.name }), [player.id]);
+            remaining.push(off);
+          } else {
+            this.addNews(state, 'TRANSFER', FGM.L('newsOutOfferRejected', { club: seller.name, player: player.name }), [player.id]);
+          }
+        }
+      });
+      state.outgoingOffers = remaining;
+    },
+
+    generateAgentOffers(state) {
+      state.agentOffers = [];
+      if (!this.isWindowOpen(state)) return;
+      const userClub = state.clubs[state.userClubId];
+      if (!userClub) return;
+
+      const need = this.analyzeClubTransferNeed(userClub, state.players);
+      const userRep = userClub.reputation || 60;
+      const userLg = FGM.Registry.getLeague(userClub.leagueId);
+      const userTier = userLg ? userLg.tier : 1;
+      const domNats = (FGM.Career && FGM.Career.getNationIdsByCountryCode) ? FGM.Career.getNationIdsByCountryCode(userClub.countryId) : [];
+
+      // 2. sezonundaki serbest oyuncular (freeSeasons >= 1) beklentilerini düşürüp menajer önerisiyle gelir
+      const cands = (state.freeAgents || [])
+        .map(id => state.players[id])
+        .filter(p => {
+          if (!p || p.retiringEndOfSeason || (p.freeSeasons || 0) < 1) return false;
+          if (userTier >= 3 && domNats.length > 0 && Number(p.nat) > 0 && !domNats.includes(Number(p.nat))) return false;
+          if ((p.ovr || 50) < userRep - 8 || (p.ovr || 50) > userRep + 9) return false;
+          return this.checkPlayerAcceptance(userClub, null, p, state, false).ok;
+        })
+        .sort((a, b) => {
+          const aMatch = FGM.Rating.parsePosParts(a.pos).primary === need.pos ? 10 : 0;
+          const bMatch = FGM.Rating.parsePosParts(b.pos).primary === need.pos ? 10 : 0;
+          return (b.ovr + bMatch) - (a.ovr + aMatch);
+        });
+
+      state.agentOffers = cands.slice(0, 8).map(p => p.id);
     },
 
     evaluateClubBuyOffer(buyerClub, sellerClub, player, offerM, state) {
@@ -473,26 +626,44 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
       return { ok: false, locked: true, reason: FGM.L('clubFeeLocked', { club: sellerClub.name }) };
     },
 
+buildCounterDislikeReason(player, evalRes, offeredWage, offeredYears, offeredStatus, offeredBonus = null, expectedBonus = 0) {
+      const issues = [];
+      if (offeredWage < evalRes.counterWage * 0.98) issues.push(FGM.L('negDislikeWage'));
+      const chosenR = (offeredStatus !== null && Number(offeredStatus) > 0) ? Number(offeredStatus) : evalRes.expectedRole;
+      if (chosenR > evalRes.expectedRole) issues.push(FGM.L('negDislikeRole'));
+      if (offeredYears !== evalRes.counterYears) issues.push(FGM.L('negDislikeYears'));
+      if (offeredBonus !== null && expectedBonus > 0 && offeredBonus < expectedBonus * 0.98) issues.push(FGM.L('negDislikeBonus'));
+      const issueText = issues.length ? issues.join(', ') : FGM.L('negDislikeGeneral');
+      return FGM.L('negSpecificCounterMsg', { player: player.name, issues: issueText, ch: evalRes.chance });
+    },
+
     evaluatePlayerBuyContract(buyerClub, player, years, offeredWage, state, offeredStatus = null) {
-      if (this.isNegotiationLocked(player, state)) return { ok: false, flatReject: true, reason: FGM.L('errPlayerNegLocked', { player: player.name, w: player.negotiateLockUntilWeek - state.week }) };
       const evalRes = FGM.Rating.calcContractAcceptanceChance(buyerClub, player, years, offeredWage, 'BUY', null, offeredStatus);
       if (evalRes.flatReject) return { ok: false, flatReject: true, reason: evalRes.reasons[0] || FGM.L('errPlayerRejected') };
 
       const finalRole = (offeredStatus !== null && Number(offeredStatus) > 0) ? Number(offeredStatus) : evalRes.expectedRole;
       if (Math.random() * 100 < evalRes.chance) {
         player.negPending = null;
+        player.negPatiencePenalty = 0;
         return { ok: true, years, wage: +offeredWage.toFixed(4), status: finalRole };
       }
 
-      const existing = this.getPendingNegotiation(player, 'BUY_CONTRACT', state);
-      if (!existing) {
-        const pend = { mode: 'BUY_CONTRACT', week: state.week, counterYears: evalRes.counterYears, counterWage: evalRes.counterWage, counterStatus: evalRes.expectedRole, reason: FGM.L('playerContractCounter', { player: player.name, ch: evalRes.chance }) };
-        player.negPending = pend;
-        return { ok: false, counter: true, ...pend };
+      player.negPatiencePenalty = (player.negPatiencePenalty || 0) + 12;
+      if (player.negPatiencePenalty >= 48) {
+        player.negPending = null;
+        player.clubNegAgreed = null;
+        player.negPatiencePenalty = 0;
+        return { ok: false, locked: true, reason: FGM.L('playerContractLocked', { player: player.name }) };
       }
-      player.negPending = null; player.clubNegAgreed = null;
-      player.negotiateLockUntilWeek = state.week + 2;
-      return { ok: false, locked: true, reason: FGM.L('playerContractLocked', { player: player.name }) };
+
+      const attemptNum = Math.round((player.negPatiencePenalty || 12) / 12) + 1;
+      const pend = {
+        mode: 'BUY_CONTRACT', week: state.week, attemptNum,
+        counterYears: evalRes.counterYears, counterWage: evalRes.counterWage, counterStatus: evalRes.expectedRole,
+        reason: this.buildCounterDislikeReason(player, evalRes, offeredWage, years, offeredStatus)
+      };
+      player.negPending = pend;
+      return { ok: false, counter: true, ...pend };
     },
 
     findRealisticBuyer(target, sellerClub, isLoan, offerAmt, state) {
@@ -521,6 +692,9 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
 		if (listType && this.getOwnedPlayerCount(userClub, state) <= this.MIN_SQUAD) return { ok: false, reason: FGM.L('errMinOwnedSquad', { min: this.MIN_SQUAD }) };
 		if (listType && player.loanFromClubId) return { ok: false, reason: FGM.L('errCantListLoan') };
 		if (listType && player.retiringEndOfSeason) return { ok: false, reason: FGM.L('errCantListRetiring') };
+		if (!listType && player.forcedList) {
+		return { ok: false, reason: FGM.L('errLockedForcedList') };
+		}
 		if (listType && player.refusesExitThisSeason) {
 		return { ok: false, reason: FGM.L('termRefusesSeason', { player: player.name }) };
 		}
@@ -804,8 +978,7 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
     },
 
 
-        signFreeAgent(buyerClub, player, years, offeredWage, state, offeredBonus = null, offeredStatus = null) {
-      if (this.isNegotiationLocked(player, state)) return { ok: false, flatReject: true, reason: FGM.L('errPlayerNegLocked', { player: player.name, w: player.negotiateLockUntilWeek - state.week }) };
+signFreeAgent(buyerClub, player, years, offeredWage, state, offeredBonus = null, offeredStatus = null) {
       const repCheck = this.checkPlayerAcceptance(buyerClub, null, player, state, false);
       if (!repCheck.ok) return { ok: false, flatReject: true, reason: repCheck.reason };
       const bonus = offeredBonus !== null ? Math.max(0, offeredBonus) : FGM.Rating.calcSigningBonus(player, 'FREE');
@@ -816,10 +989,12 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
 
       if (Math.random() * 100 < evalRes.chance) {
         player.negPending = null;
+        player.negPatiencePenalty = 0;
+        player.freeSeasons = 0;
         buyerClub.budget = +(buyerClub.budget - bonus).toFixed(4);
         state.freeAgents = state.freeAgents.filter(id => id !== player.id);
         buyerClub.roster.push(player.id);
-        player.clubId = buyerClub.id; player.freeSeasons = 0; player.contractYears = years; player.listedFor = null;
+        player.clubId = buyerClub.id; player.contractYears = years; player.listedFor = null;
         player.wage = +offeredWage.toFixed(4); player.wageDemandMult = 1.0;
         player.status = (offeredStatus !== null && Number(offeredStatus) > 0) ? Number(offeredStatus) : evalRes.expectedRole;
         player.unsettledRoleWeeks = 0;
@@ -827,29 +1002,118 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
         this.addNews(state, 'TRANSFER', FGM.L('newsFreeSigned', { player: player.name, ovr: player.ovr, club: buyerClub.name, yrs: years }), [player.id]);
         if (FGM.Career.logPlayerHistory) {
           FGM.Career.logPlayerHistory(player, {
-            type: 'TRANSFER',
-            fromName: '-',
-            toClubId: buyerClub.id,
-            toName: buyerClub.name,
-            fee: bonus,
-            mode: 'FREE'
+            type: 'TRANSFER', fromName: '-', toClubId: buyerClub.id, toName: buyerClub.name, fee: bonus, mode: 'FREE'
           });
         }
         return { ok: true };
       }
 
-      const existing = this.getPendingNegotiation(player, 'FREE', state);
-      if (!existing) {
-        const pend = { mode: 'FREE', week: state.week, counterYears: evalRes.counterYears, counterWage: evalRes.counterWage, counterBonus: evalRes.counterBonus, counterStatus: evalRes.expectedRole, reason: FGM.L('freeCounterReason', { player: player.name, ch: evalRes.chance }) };
-        player.negPending = pend; return { ok: false, counter: true, ...pend };
+      player.negPatiencePenalty = (player.negPatiencePenalty || 0) + 12;
+      if (player.negPatiencePenalty >= 48) {
+        player.negPending = null;
+        player.negPatiencePenalty = 0;
+        return { ok: false, locked: true, reason: FGM.L('player2ndLocked', { player: player.name }) };
       }
-      player.negPending = null; player.negotiateLockUntilWeek = state.week + 2;
-      return { ok: false, locked: true, reason: FGM.L('player2ndLocked', { player: player.name }) };
+
+      const attemptNum = Math.round((player.negPatiencePenalty || 12) / 12) + 1;
+      const pend = {
+        mode: 'FREE', week: state.week, attemptNum,
+        counterYears: evalRes.counterYears, counterWage: evalRes.counterWage, counterBonus: evalRes.counterBonus, counterStatus: evalRes.expectedRole,
+        reason: this.buildCounterDislikeReason(player, evalRes, offeredWage, years, offeredStatus, bonus, evalRes.counterBonus)
+      };
+      player.negPending = pend;
+      return { ok: false, counter: true, ...pend };
+    },
+
+    buildCounterDislikeReason(player, evalRes, offeredWage, offeredYears, offeredStatus, offeredBonus = null, expectedBonus = 0) {
+      const issues = [];
+      if (offeredWage < evalRes.counterWage * 0.98) issues.push(FGM.L('negDislikeWage'));
+      const chosenR = (offeredStatus !== null && Number(offeredStatus) > 0) ? Number(offeredStatus) : evalRes.expectedRole;
+      if (chosenR > evalRes.expectedRole) issues.push(FGM.L('negDislikeRole'));
+      if (offeredYears !== evalRes.counterYears) issues.push(FGM.L('negDislikeYears'));
+      if (offeredBonus !== null && expectedBonus > 0 && offeredBonus < expectedBonus * 0.98) issues.push(FGM.L('negDislikeBonus'));
+      const issueText = issues.length ? issues.join(', ') : FGM.L('negDislikeGeneral');
+      return FGM.L('negSpecificCounterMsg', { player: player.name, issues: issueText, ch: evalRes.chance });
+    },
+
+    evaluatePlayerBuyContract(buyerClub, player, years, offeredWage, state, offeredStatus = null) {
+      const evalRes = FGM.Rating.calcContractAcceptanceChance(buyerClub, player, years, offeredWage, 'BUY', null, offeredStatus);
+      if (evalRes.flatReject) return { ok: false, flatReject: true, reason: evalRes.reasons[0] || FGM.L('errPlayerRejected') };
+
+      const finalRole = (offeredStatus !== null && Number(offeredStatus) > 0) ? Number(offeredStatus) : evalRes.expectedRole;
+      if (Math.random() * 100 < evalRes.chance) {
+        player.negPending = null;
+        player.negPatiencePenalty = 0;
+        return { ok: true, years, wage: +offeredWage.toFixed(4), status: finalRole };
+      }
+
+      player.negPatiencePenalty = (player.negPatiencePenalty || 0) + 12;
+      if (player.negPatiencePenalty >= 48) {
+        player.negPending = null;
+        player.clubNegAgreed = null;
+        player.negPatiencePenalty = 0;
+        return { ok: false, locked: true, reason: FGM.L('playerContractLocked', { player: player.name }) };
+      }
+
+      const attemptNum = Math.round((player.negPatiencePenalty || 12) / 12) + 1;
+      const pend = {
+        mode: 'BUY_CONTRACT', week: state.week, attemptNum,
+        counterYears: evalRes.counterYears, counterWage: evalRes.counterWage, counterStatus: evalRes.expectedRole,
+        reason: this.buildCounterDislikeReason(player, evalRes, offeredWage, years, offeredStatus)
+      };
+      player.negPending = pend;
+      return { ok: false, counter: true, ...pend };
+    },
+
+    signFreeAgent(buyerClub, player, years, offeredWage, state, offeredBonus = null, offeredStatus = null) {
+      const repCheck = this.checkPlayerAcceptance(buyerClub, null, player, state, false);
+      if (!repCheck.ok) return { ok: false, flatReject: true, reason: repCheck.reason };
+      const bonus = offeredBonus !== null ? Math.max(0, offeredBonus) : FGM.Rating.calcSigningBonus(player, 'FREE');
+      if (buyerClub.budget < bonus) return { ok: false, flatReject: true, reason: FGM.L('errBonusBudget', { amt: fmtMoney(bonus) }) };
+
+      const evalRes = FGM.Rating.calcContractAcceptanceChance(buyerClub, player, years, offeredWage, 'FREE', bonus, offeredStatus);
+      if (evalRes.flatReject) return { ok: false, flatReject: true, reason: evalRes.reasons[0] || FGM.L('errPlayerRejected') };
+
+      if (Math.random() * 100 < evalRes.chance) {
+        player.negPending = null;
+        player.negPatiencePenalty = 0;
+        player.freeSeasons = 0;
+        buyerClub.budget = +(buyerClub.budget - bonus).toFixed(4);
+        state.freeAgents = state.freeAgents.filter(id => id !== player.id);
+        buyerClub.roster.push(player.id);
+        player.clubId = buyerClub.id; player.contractYears = years; player.listedFor = null;
+        player.wage = +offeredWage.toFixed(4); player.wageDemandMult = 1.0;
+        player.status = (offeredStatus !== null && Number(offeredStatus) > 0) ? Number(offeredStatus) : evalRes.expectedRole;
+        player.unsettledRoleWeeks = 0;
+        if (buyerClub.id === state.userClubId) state.financeLog.unshift({ week: state.week, season: state.season, text: `${FGM.L('finFreeSign')} (${years}${FGM.L('yrShort')}): ${player.name}`, amount: -bonus });
+        this.addNews(state, 'TRANSFER', FGM.L('newsFreeSigned', { player: player.name, ovr: player.ovr, club: buyerClub.name, yrs: years }), [player.id]);
+        if (FGM.Career.logPlayerHistory) {
+          FGM.Career.logPlayerHistory(player, {
+            type: 'TRANSFER', fromName: '-', toClubId: buyerClub.id, toName: buyerClub.name, fee: bonus, mode: 'FREE'
+          });
+        }
+        return { ok: true };
+      }
+
+      player.negPatiencePenalty = (player.negPatiencePenalty || 0) + 12;
+      if (player.negPatiencePenalty >= 48) {
+        player.negPending = null;
+        player.negPatiencePenalty = 0;
+        return { ok: false, locked: true, reason: FGM.L('player2ndLocked', { player: player.name }) };
+      }
+
+      const attemptNum = Math.round((player.negPatiencePenalty || 12) / 12) + 1;
+      const pend = {
+        mode: 'FREE', week: state.week, attemptNum,
+        counterYears: evalRes.counterYears, counterWage: evalRes.counterWage, counterBonus: evalRes.counterBonus, counterStatus: evalRes.expectedRole,
+        reason: this.buildCounterDislikeReason(player, evalRes, offeredWage, years, offeredStatus, bonus, evalRes.counterBonus)
+      };
+      player.negPending = pend;
+      return { ok: false, counter: true, ...pend };
     },
 
     signBosmanPreContract(buyerClub, player, years, offeredWage, state, offeredBonus = null, offeredStatus = null) {
       if (!this.isBosmanEligible(player, state)) return { ok: false, flatReject: true, reason: FGM.L('errBosmanIneligible') };
-      if (this.isNegotiationLocked(player, state)) return { ok: false, flatReject: true, reason: FGM.L('errPlayerNegLocked', { player: player.name, w: player.negotiateLockUntilWeek - state.week }) };
       const sellerClub = state.clubs[player.clubId];
       const repCheck = this.checkPlayerAcceptance(buyerClub, sellerClub, player, state, false);
       if (!repCheck.ok) return { ok: false, flatReject: true, reason: repCheck.reason };
@@ -860,10 +1124,12 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
       if (evalRes.flatReject) return { ok: false, flatReject: true, reason: evalRes.reasons[0] || FGM.L('errBosmanRejected') };
 
       if (Math.random() * 100 < evalRes.chance) {
-        player.negPending = null; player.preContractClubId = buyerClub.id;
-        player.preContractYears = years; player.preContractWage = +offeredWage.toFixed(2);
+        player.negPending = null;
+        player.negPatiencePenalty = 0;
+        player.preContractClubId = buyerClub.id;
+        player.preContractYears = years; player.preContractWage = +offeredWage.toFixed(4);
         player.preContractStatus = (offeredStatus !== null && Number(offeredStatus) > 0) ? Number(offeredStatus) : evalRes.expectedRole;
-        buyerClub.budget = +(buyerClub.budget - bonus).toFixed(2);
+        buyerClub.budget = +(buyerClub.budget - bonus).toFixed(4);
         if (buyerClub.id === state.userClubId) {
           state.financeLog.unshift({ week: state.week, season: state.season, text: `📜 Bosman: ${player.name}`, amount: -bonus });
           state.watchlist = state.watchlist || [];
@@ -873,16 +1139,27 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
         return { ok: true };
       }
 
-      const existing = this.getPendingNegotiation(player, 'BOSMAN', state);
-      if (!existing) {
-        const pend = { mode: 'BOSMAN', week: state.week, counterYears: evalRes.counterYears, counterWage: evalRes.counterWage, counterBonus: evalRes.counterBonus, counterStatus: evalRes.expectedRole, reason: FGM.L('bosmanCounterReason', { player: player.name, ch: evalRes.chance }) };
-        player.negPending = pend; return { ok: false, counter: true, ...pend };
+      player.negPatiencePenalty = (player.negPatiencePenalty || 0) + 12;
+      if (player.negPatiencePenalty >= 48) {
+        player.negPending = null;
+        player.negPatiencePenalty = 0;
+        return { ok: false, locked: true, reason: FGM.L('player2ndLocked', { player: player.name }) };
       }
-      player.negPending = null; player.negotiateLockUntilWeek = state.week + 2;
-      return { ok: false, locked: true, reason: FGM.L('player2ndLocked', { player: player.name }) };
+
+      const attemptNum = Math.round((player.negPatiencePenalty || 12) / 12) + 1;
+      const pend = {
+        mode: 'BOSMAN', week: state.week, attemptNum,
+        counterYears: evalRes.counterYears, counterWage: evalRes.counterWage, counterBonus: evalRes.counterBonus, counterStatus: evalRes.expectedRole,
+        reason: this.buildCounterDislikeReason(player, evalRes, offeredWage, years, offeredStatus, bonus, evalRes.counterBonus)
+      };
+      player.negPending = pend;
+      return { ok: false, counter: true, ...pend };
     },
 
     attemptContractRenewal(club, player, addYears, offeredWage, state, offeredStatus = null) {
+		if ((player.rejectedOffersCount || 0) >= 2) {
+		  return { ok: false, flatReject: true, reason: FGM.L('errRefusedAfterRejects', { player: player.name }) };
+		}
       if (player.retiringEndOfSeason) return { ok: false, flatReject: true, reason: FGM.L('errRenewRetiring', { player: player.name }) };
       if (player.wantsTransfer) return { ok: false, flatReject: true, reason: FGM.L('errRenewWantsOut', { player: player.name }) };
       if (this.isNegotiationLocked(player, state)) return { ok: false, flatReject: true, reason: FGM.L('errPlayerNegLocked', { player: player.name, w: player.negotiateLockUntilWeek - state.week }) };
@@ -906,6 +1183,7 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
         player.unsettledRoleWeeks = 0;
         player.preContractClubId = null; player.negotiateLockUntilWeek = 0; player.renewFailCount = 0;
         player.wantsRaise = false; player.raiseWeeks = 0; player.raiseResolvedSeason = state.season;
+		player.wantsTransfer = false; player.forcedList = false; player.listedFor = null; player.rejectedOffersCount = 0;
         return { ok: true, chance: evalRes.chance, newYears: targetTotalYears };
       }
 
@@ -926,12 +1204,12 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
       return { ok: false, locked: true, chance: evalRes.chance, reason: FGM.L('errRenew1WkLock', { player: player.name, cnt: player.renewFailCount }) };
     },
 
-  generateIncomingOffers(state) {
-    state.incomingOffers = state.incomingOffers || [];
-    if (!this.isWindowOpen(state)) { state.incomingOffers = []; return; }
+    generateIncomingOffers(state) {
+      state.incomingOffers = state.incomingOffers || [];
+      if (!this.isWindowOpen(state)) { state.incomingOffers = []; return; }
 
-    const userClub = state.clubs[state.userClubId];
-    if (!userClub || this.getOwnedPlayerCount(userClub, state) <= this.MIN_SQUAD) { state.incomingOffers = []; return; }
+      const userClub = state.clubs[state.userClubId];
+      if (!userClub || this.getOwnedPlayerCount(userClub, state) <= this.MIN_SQUAD) { state.incomingOffers = []; return; }
 
       state.incomingOffers = state.incomingOffers.filter(off => {
         const p = state.players[off.playerId], b = state.clubs[off.buyerClubId];
@@ -940,15 +1218,12 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
         return b.budget >= (off.amount + wCost);
       });
 
-      const nextWeekOpen = this.isWindowOpen(Object.assign({}, state, { week: state.week + 1 }));
-      if (!nextWeekOpen) return;
-
       const listed = userClub.roster.map(id => state.players[id]).filter(p =>
-        p && (p.listedFor || p.wantsTransfer) && !p.loanFromClubId && !p.retiringEndOfSeason && !state.incomingOffers.some(o => o.playerId === p.id)
+        p && (p.listedFor || p.wantsTransfer) && !p.loanFromClubId && !p.retiringEndOfSeason
       );
 
       listed.forEach(target => {
-        if (state.incomingOffers.length >= 5 || Math.random() > 0.82) return;
+        if (Math.random() > 0.85) return;
         const tStatus = Number(target.status) || 4;
         const isLoan = target.listedFor === 'LOAN' && !target.wantsTransfer, val = FGM.Rating.calcMarketValue(target), w = target.wage || FGM.Rating.calcPeriodWage(target);
         let offerAmt = 0, wagePct = 100;
@@ -962,7 +1237,7 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
         }
         const totalNeed = +(offerAmt + (isLoan ? w * (wagePct / 100) : 0)).toFixed(2);
         const buyer = this.findRealisticBuyer(target, userClub, isLoan, totalNeed, state);
-        if (!buyer) return;
+        if (!buyer || state.incomingOffers.some(o => o.playerId === target.id && o.buyerClubId === buyer.id)) return;
         state.incomingOffers.push({ id: uid('off'), type: isLoan ? 'LOAN' : 'BUY', buyerClubId: buyer.id, playerId: target.id, amount: offerAmt, wagePct });
         const desc = isLoan
           ? FGM.L('descLoanShort', { amt: offerAmt > 0 ? fmtMoney(offerAmt) : FGM.L('freeZeroShort'), pct: wagePct })
@@ -971,61 +1246,149 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
         FGM.Utils.showToast(FGM.L('toastListedOffer'), `${buyer.short} → ${target.name} (${desc})`);
       });
 
-      if (state.incomingOffers.length >= 3 || Math.random() > (userClub.budget < 0 ? 0.80 : 0.52)) return;
-
-      const sellable = userClub.roster.map(id => state.players[id]).filter(p => p && !p.listedFor && !p.wantsTransfer && !p.loanFromClubId && !p.retiringEndOfSeason && !state.incomingOffers.some(o => o.playerId === p.id));
-      if (!sellable.length) return;
-
-      const target = sellable[Math.floor(Math.random() * sellable.length)], val = FGM.Rating.calcMarketValue(target), w = target.wage || FGM.Rating.calcPeriodWage(target);
-      const tStatus = Number(target.status) || 4;
-      const isLoan = (target.age <= 22 || tStatus === 5 || tStatus === 6) && !(userClub.lineup || []).includes(target.id) && Math.random() < 0.35;
-      const wagePct = isLoan ? [60, 80, 100][Math.floor(Math.random() * 3)] : 100;
-      let roleOfferMult = 0.94 + Math.random() * 0.24;
-      if (tStatus === 7) roleOfferMult = 0.62 + Math.random() * 0.18;
-      else if (tStatus === 1) roleOfferMult = 1.18 + Math.random() * 0.25;
-      else if (tStatus === 2) roleOfferMult = 1.04 + Math.random() * 0.20;
-      const offerAmt = isLoan ? (Math.random() < 0.4 ? 0 : +(val * (0.10 + Math.random() * 0.06)).toFixed(2)) : +(val * roleOfferMult).toFixed(2);
-      const totalNeed = +(offerAmt + (isLoan ? w * (wagePct / 100) : 0)).toFixed(2);
-      const buyer = this.findRealisticBuyer(target, userClub, isLoan, totalNeed, state);
-      if (!buyer) return;
-
-      state.incomingOffers.push({ id: uid('off'), type: isLoan ? 'LOAN' : 'BUY', buyerClubId: buyer.id, playerId: target.id, amount: offerAmt, wagePct });
-      target.wageDemandMult = clamp(+((target.wageDemandMult || 1.0) + 0.12).toFixed(2), 0.85, 1.45);
-      const desc = isLoan
-        ? FGM.L('descLoanShort', { amt: offerAmt > 0 ? fmtMoney(offerAmt) : FGM.L('freeZeroShort'), pct: wagePct })
-        : fmtMoney(offerAmt);
-      this.addNews(state, 'INTEREST', FGM.L('newsIncomingOffer', { club: buyer.name, player: target.name, desc }));
-      FGM.Utils.showToast(FGM.L('toastIncomingOffer', { club: buyer.short }), `${target.name} (${desc})`);
+      if (Math.random() <= (userClub.budget < 0 ? 0.85 : 0.65)) {
+        const sellable = userClub.roster.map(id => state.players[id]).filter(p => p && !p.listedFor && !p.wantsTransfer && !p.loanFromClubId && !p.retiringEndOfSeason);
+        if (sellable.length) {
+          const target = sellable[Math.floor(Math.random() * sellable.length)], val = FGM.Rating.calcMarketValue(target), w = target.wage || FGM.Rating.calcPeriodWage(target);
+          const tStatus = Number(target.status) || 4;
+          const isLoan = (target.age <= 22 || tStatus === 5 || tStatus === 6) && !(userClub.lineup || []).includes(target.id) && Math.random() < 0.35;
+          const wagePct = isLoan ? [60, 80, 100][Math.floor(Math.random() * 3)] : 100;
+          let roleOfferMult = 0.94 + Math.random() * 0.24;
+          if (tStatus === 7) roleOfferMult = 0.62 + Math.random() * 0.18;
+          else if (tStatus === 1) roleOfferMult = 1.18 + Math.random() * 0.25;
+          else if (tStatus === 2) roleOfferMult = 1.04 + Math.random() * 0.20;
+          const offerAmt = isLoan ? (Math.random() < 0.4 ? 0 : +(val * (0.10 + Math.random() * 0.06)).toFixed(2)) : +(val * roleOfferMult).toFixed(2);
+          const totalNeed = +(offerAmt + (isLoan ? w * (wagePct / 100) : 0)).toFixed(2);
+          const buyer = this.findRealisticBuyer(target, userClub, isLoan, totalNeed, state);
+          if (buyer && !state.incomingOffers.some(o => o.playerId === target.id && o.buyerClubId === buyer.id)) {
+            state.incomingOffers.push({ id: uid('off'), type: isLoan ? 'LOAN' : 'BUY', buyerClubId: buyer.id, playerId: target.id, amount: offerAmt, wagePct });
+            target.wageDemandMult = clamp(+((target.wageDemandMult || 1.0) + 0.12).toFixed(2), 0.85, 1.45);
+            const desc = isLoan
+              ? FGM.L('descLoanShort', { amt: offerAmt > 0 ? fmtMoney(offerAmt) : FGM.L('freeZeroShort'), pct: wagePct })
+              : fmtMoney(offerAmt);
+            this.addNews(state, 'INTEREST', FGM.L('newsIncomingOffer', { club: buyer.name, player: target.name, desc }));
+            FGM.Utils.showToast(FGM.L('toastIncomingOffer', { club: buyer.short }), `${target.name} (${desc})`);
+          }
+        }
+      }
     },
 
-    respondIncomingOffer(offerId, accept, state) {
-      state.incomingOffers = state.incomingOffers || [];
-      const idx = state.incomingOffers.findIndex(o => o.id === offerId);
-      if (idx === -1) return { ok: false, reason: FGM.L('errOfferNotFound') };
-      const off = state.incomingOffers[idx]; state.incomingOffers.splice(idx, 1);
-      if (!accept) return { ok: true, rejected: true };
+ respondIncomingOffer(offerId, accept, state) {
+   state.incomingOffers = state.incomingOffers || [];
+   const idx = state.incomingOffers.findIndex(o => o.id === offerId);
+   if (idx === -1) return { ok: false, reason: FGM.L('errOfferNotFound') };
+   const off = state.incomingOffers[idx]; state.incomingOffers.splice(idx, 1);
 
-      const userClub = state.clubs[state.userClubId], buyer = state.clubs[off.buyerClubId], p = state.players[off.playerId];
-      if (!p || p.clubId !== userClub.id || this.getOwnedPlayerCount(userClub, state) <= this.MIN_SQUAD) return { ok: false, reason: FGM.L('errMinOwnedSquad', { min: this.MIN_SQUAD }) };
+   const userClub = state.clubs[state.userClubId], buyer = state.clubs[off.buyerClubId], p = state.players[off.playerId];
+   if (!accept) {
+     if (p) p.rejectedOffersCount = (p.rejectedOffersCount || 0) + 1;
+     return { ok: true, rejected: true };
+   }
 
-      if (off.type === 'LOAN') this.executeLoan(buyer, userClub, p, off.amount, state, off.wagePct ?? 100);
-      else this.executeBuy(buyer, userClub, p, off.amount, state, 3, p.wage);
-      return { ok: true, accepted: true, buyerName: buyer.name, playerName: p.name, amount: off.amount, wagePct: off.wagePct ?? 100, isLoan: off.type === 'LOAN' };
+   if (!p || p.clubId !== userClub.id || this.getOwnedPlayerCount(userClub, state) <= this.MIN_SQUAD) {
+     return { ok: false, reason: FGM.L('errMinOwnedSquad', { min: this.MIN_SQUAD }) };
+   }
+
+   // AI Kulüp ile Oyuncu arasında sözleşme pazarlığı (Rol & Maaş uyumu)
+   const aiRole = FGM.Rating.getExpectedSquadRole(p, buyer, 'BUY');
+   const aiWage = FGM.Rating.getExpectedWage(p, 'BUY', buyer, aiRole);
+   const aiYears = FGM.Rating.getContractPreference(p).idealYears;
+   const contractEval = FGM.Rating.calcContractAcceptanceChance(buyer, p, aiYears, aiWage, 'BUY', null, aiRole);
+
+   if (contractEval.flatReject || Math.random() * 100 >= Math.max(45, contractEval.chance)) {
+     const msg = FGM.L('newsAiContractFailed', { player: p.name, club: buyer.name });
+     this.addNews(state, 'INTEREST', msg, [p.id]);
+     FGM.Utils.showToast(FGM.L('toastAiContractFailed'), msg);
+     return { ok: false, contractFailed: true, reason: msg };
+   }
+
+   if (off.type === 'LOAN') this.executeLoan(buyer, userClub, p, off.amount, state, off.wagePct ?? 100);
+   else this.executeBuy(buyer, userClub, p, off.amount, state, aiYears, aiWage, aiRole);
+   return { ok: true, accepted: true, buyerName: buyer.name, playerName: p.name, amount: off.amount, wagePct: off.wagePct ?? 100, isLoan: off.type === 'LOAN' };
+ },
+
+
+    manageAiSquadListings(state) {
+      Object.values(state.clubs).forEach(c => {
+        if (c.isTempEuro || c.id === state.userClubId) return;
+        const squad = FGM.Rating.getClubPlayers(c, state.players);
+        const xiSet = new Set(c.lineup || []);
+        const ownedCount = this.getOwnedPlayerCount(c, state);
+
+        squad.forEach(p => {
+          if (p.loanFromClubId || p.retiringEndOfSeason || p.preContractClubId || p.refusesExitThisSeason) return;
+          if (xiSet.has(p.id)) {
+            if (p.listedFor === 'LOAN') p.listedFor = null;
+            return;
+          }
+          // Genç gelişim oyuncularını kiralık listesine koy
+          if ((p.age <= 22 || p.isRegen || p.isAcademy) && (p.seasonApps || 0) < 5 && !p.listedFor) {
+            p.listedFor = 'LOAN';
+            return;
+          }
+          // Kadro şişkinse (24+) ve oyuncu forma giymiyorsa satılık listesine koy
+          if (ownedCount >= 24 && (p.seasonApps || 0) < 4 && (p.age >= 24 || Number(p.status) === 7) && !p.listedFor) {
+            p.listedFor = 'SELL';
+          }
+        });
+      });
     },
 
     analyzeClubTransferNeed(club, playersMap) {
-      const squad = FGM.Rating.getClubPlayers(club, playersMap), counts = { KL: 0, DEF: 0, OS: 0, FV: 0 };
-      squad.forEach(p => { if (counts[p.pos] !== undefined) counts[p.pos]++; });
-      if (counts.KL < 2) return { needType: 'DEPTH', pos: 'KL', minOvr: 56 };
-      if (counts.DEF < 6) return { needType: 'DEPTH', pos: 'DEF', minOvr: 58 };
-      if (counts.OS < 6) return { needType: 'DEPTH', pos: 'OS', minOvr: 58 };
-      if (counts.FV < 3) return { needType: 'DEPTH', pos: 'FV', minOvr: 58 };
-      if (club.budget >= 3.5 && squad.length < 25 && Math.random() < 0.30) {
-        return { needType: 'WONDERKID', pos: ['DEF', 'OS', 'FV'][Math.floor(Math.random() * 3)], maxAge: 21, minOvr: Math.max(63, (club.reputation || 70) - 10) };
+      const squad = FGM.Rating.getClubPlayers(club, playersMap);
+      const counts = { KL: 0, DEF: 0, OS: 0, FV: 0 };
+      const availCounts = { KL: 0, DEF: 0, OS: 0, FV: 0 };
+
+      squad.forEach(p => {
+        const prim = FGM.Rating.parsePosParts(p.pos).primary;
+        if (counts[prim] !== undefined) {
+          counts[prim]++;
+          if (FGM.Rating.isPlayerAvailable(p)) availCounts[prim]++;
+        }
+      });
+
+      // 1. Acil sakatlık/ceza krizi (oynayabilecek oyuncu kalmadıysa)
+      if (availCounts.KL < 1) return { needType: 'EMERGENCY', pos: 'KL', minOvr: Math.max(50, (club.reputation || 65) - 10) };
+      if (availCounts.DEF < 3) return { needType: 'EMERGENCY', pos: 'DEF', minOvr: Math.max(52, (club.reputation || 65) - 10) };
+
+      // 2. Temel kadro derinliği
+      if (counts.KL < 2) return { needType: 'DEPTH', pos: 'KL', minOvr: Math.max(50, (club.reputation || 65) - 12) };
+      if (counts.DEF < 6) return { needType: 'DEPTH', pos: 'DEF', minOvr: Math.max(52, (club.reputation || 65) - 12) };
+      if (counts.OS < 6) return { needType: 'DEPTH', pos: 'OS', minOvr: Math.max(52, (club.reputation || 65) - 12) };
+      if (counts.FV < 3) return { needType: 'DEPTH', pos: 'FV', minOvr: Math.max(52, (club.reputation || 65) - 12) };
+
+      // 3. Yaşlanan (32+) ilk 11 oyuncusu için genç halef (varis) planlaması
+      const slots = FGM.Rating.FORMATION_442;
+      for (let idx = 0; idx < (club.lineup || []).length; idx++) {
+        const starter = playersMap[club.lineup[idx]];
+        const slotPos = slots[idx];
+        if (!starter || (starter.age || 25) < 32) continue;
+
+        const hasYoungHeir = squad.some(x =>
+          x.id !== starter.id &&
+          FGM.Rating.parsePosParts(x.pos).primary === slotPos &&
+          (x.age || 25) <= 26 &&
+          (x.ovr || 50) >= (starter.ovr || 60) - 5
+        );
+        if (!hasYoungHeir) {
+          return {
+            needType: 'SUCCESSION',
+            pos: slotPos,
+            maxAge: 26,
+            minOvr: Math.max(55, (starter.ovr || 65) - 4)
+          };
+        }
       }
+
+      // 4. Genç yetenek yatırımı
+      if (club.budget >= 3.5 && squad.length < 25 && Math.random() < 0.30) {
+        return { needType: 'WONDERKID', pos: ['DEF', 'OS', 'FV'][Math.floor(Math.random() * 3)], maxAge: 21, minOvr: Math.max(60, (club.reputation || 70) - 10) };
+      }
+
+      // 5. İlk 11'deki en zayıf halkayı güçlendirme
       let weakestPos = 'FV', weakestOvr = 99;
       (club.lineup || []).forEach((pid, idx) => {
-        const p = playersMap[pid], slotPos = FGM.Rating.FORMATION_442[idx];
+        const p = playersMap[pid], slotPos = slots[idx];
         if (p) { const eff = FGM.Rating.getEffectiveOvr(p, slotPos); if (eff < weakestOvr) { weakestOvr = eff; weakestPos = slotPos; } }
       });
       return { needType: 'UPGRADE', pos: weakestPos, minOvr: weakestOvr + 2 };
@@ -1102,7 +1465,8 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
           }
         }
       }
-
+		
+	  this.manageAiSquadListings(state);
       if (!this.isWindowOpen(state)) { state.incomingOffers = []; return; }
       this.generateIncomingOffers(state);
 
@@ -1128,36 +1492,54 @@ getLoanPolicy(sellerClub, player, state, offeredFee = 0, wageSharePct = 100, buy
         }
       }
 		
-      for (let i = 0; i < 55; i++) {
+            for (let i = 0; i < 65; i++) {
         const buyer = clubs[Math.floor(Math.random() * clubs.length)];
-        if (buyer.roster.length >= 27 || buyer.budget < 0.25) continue;
+        if (buyer.roster.length >= 27 || buyer.budget < 0.08) continue;
         const need = this.analyzeClubTransferNeed(buyer, state.players);
+        const buyerLg = FGM.Registry.getLeague(buyer.leagueId);
+        const buyerTier = buyerLg ? buyerLg.tier : 1;
+
         const candidates = allMarket.filter(p => {
-          if (p.clubId === buyer.id || p.pos !== need.pos) return false;
+          if (p.clubId === buyer.id) return false;
+          const primPos = FGM.Rating.parsePosParts(p.pos).primary;
+          if (primPos !== need.pos) return false;
           const sc = state.clubs[p.clubId];
           if (!sc || sc.roster.length <= this.MIN_SQUAD) return false;
           if (need.maxAge && p.age > need.maxAge) return false;
           if (p.ovr < need.minOvr) return false;
-          if (need.needType === 'DEPTH' && p.ovr > (buyer.reputation || 70)) return false;
+          if ((need.needType === 'DEPTH' || need.needType === 'EMERGENCY') && p.ovr > (buyer.reputation || 70) + 2) return false;
+          // Alt lig yabancı yasağı
+          if (buyerTier >= 3 && sc.countryId !== buyer.countryId) return false;
           return true;
         });
         if (!candidates.length) continue;
-        const target = candidates[Math.floor(Math.random() * Math.min(candidates.length, 15))];
+
+        // İhtiyaca en uygun adayları öne çıkar
+        candidates.sort((a, b) => (b.ovr || 50) - (a.ovr || 50));
+        const sliceLen = Math.min(candidates.length, need.needType === 'UPGRADE' ? 8 : 15);
+        const target = candidates[Math.floor(Math.random() * sliceLen)];
         const seller = state.clubs[target.clubId];
         if (!seller || seller.roster.length <= this.MIN_SQUAD) continue;
 
-        if (buyer.budget < 2.2 && this.isLoanListed(seller, target, state)) {
+        const ask = this.getAskingPrice(seller, target);
+        const wantLoan = need.needType === 'EMERGENCY' || (buyer.budget < ask && this.isLoanListed(seller, target, state));
+
+        if (wantLoan && this.getLoanedInCount(buyer, state) < this.MAX_LOANED_IN) {
           const w = target.wage || FGM.Rating.calcPeriodWage(target);
-          const pol0 = this.getLoanPolicy(seller, target, state, 0, 100, buyer);
-          const loanFee = pol0.requiresFee ? +(FGM.Rating.calcMarketValue(target) * 0.14).toFixed(2) : 0;
-          const polFinal = loanFee > 0 ? this.getLoanPolicy(seller, target, state, loanFee, 100, buyer) : pol0;
+          const loanDur = (need.needType === 'EMERGENCY' || this.getWindowStatus(state) === 'WINTER') ? 6 : 12;
+          const pol0 = this.getLoanPolicy(seller, target, state, 0, 100, buyer, loanDur);
+          const loanFee = pol0.requiresFee ? +(FGM.Rating.calcMarketValue(target) * (loanDur === 6 ? 0.08 : 0.14)).toFixed(2) : 0;
+          const polFinal = loanFee > 0 ? this.getLoanPolicy(seller, target, state, loanFee, 100, buyer, loanDur) : pol0;
           if (polFinal.chance >= 45 && buyer.budget >= loanFee + w && this.checkPlayerAcceptance(buyer, seller, target, state, true).ok) {
-            this.executeLoan(buyer, seller, target, loanFee, state, 100); continue;
+            this.executeLoan(buyer, seller, target, loanFee, state, 100, loanDur);
+            continue;
           }
         }
-        const ask = this.getAskingPrice(seller, target);
+
         if (buyer.budget >= ask && this.checkPlayerAcceptance(buyer, seller, target, state, false).ok) {
-          this.executeBuy(buyer, seller, target, ask, state, FGM.Rating.getContractPreference(target).idealYears, target.wage);
+          const prefY = FGM.Rating.getContractPreference(target).idealYears;
+          const expW = FGM.Rating.getExpectedWage(target, 'BUY', buyer);
+          this.executeBuy(buyer, seller, target, ask, state, prefY, expW);
         }
       }
 

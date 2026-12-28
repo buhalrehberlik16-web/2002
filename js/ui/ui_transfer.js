@@ -123,9 +123,18 @@ FGM.UI = FGM.UI || {};
       trSel.value = (mode === 'MARKET') ? 'MARKET' : '';
       document.getElementById('trAffordSub').classList.toggle('hidden', mode !== 'AFFORDABLE');
 
-      document.querySelectorAll('#transferModeBtns .tab-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.trmode === mode);
+      // Sekme butonlarında canlı sayaçları ve aktif sekme durumunu güncelle
+      const incCnt = (s.incomingOffers || []).length;
+      const outCnt = (s.outgoingOffers || []).length;
+      const agCnt = (s.agentOffers || []).length;
+      document.querySelectorAll('#transferModeBtns .tab-btn, #transferModeTabs .tab-btn').forEach(b => {
+        const mKey = b.dataset.trmode || b.dataset.tmode;
+        b.classList.toggle('active', mKey === mode);
+        if (mKey === 'INCOMING') b.textContent = `${FGM.L('tabIncomingOffers')}${incCnt ? ` (${incCnt})` : ''}`;
+        else if (mKey === 'OUTGOING') b.textContent = `${FGM.L('tabOutgoingOffers')}${outCnt ? ` (${outCnt})` : ''}`;
+        else if (mKey === 'AGENTS') b.textContent = `${FGM.L('tabAgentOffers')}${agCnt ? ` (${agCnt})` : ''}`;
       });
+
       const qWatchBtn = document.getElementById('btnQuickWatchlist');
       if (qWatchBtn) qWatchBtn.textContent = FGM.L('trWatchlistCount', { n: s.watchlist.length });
 
@@ -133,7 +142,8 @@ FGM.UI = FGM.UI || {};
       const winLbl = win === 'SUMMER' ? FGM.L('winSummer') : (win === 'WINTER' ? FGM.L('winWinter') : FGM.L('winClosed'));
       const winColor = open ? '#86efac' : '#fca5a5', bosmanLbl = bosmanOn ? ` • <strong style="color:var(--gold);">${FGM.L('bosmanActiveTag')}</strong>` : '';
 
-      document.getElementById('transferWindowInfo').innerHTML = `<strong style="color:${winColor};">${winLbl}</strong>${bosmanLbl} • 📅 ${FGM.Career.getWeekDateLabel(s)} • ${FGM.L('stRep')}: <strong>${userClub.reputation}</strong>`;          const wageBill = FGM.Rating.calcClubWageBill(userClub, s.players);
+      document.getElementById('transferWindowInfo').innerHTML = `<strong style="color:${winColor};">${winLbl}</strong>${bosmanLbl} • 📅 ${FGM.Career.getWeekDateLabel(s)} • ${FGM.L('stRep')}: <strong>${userClub.reputation}</strong>`;
+      const wageBill = FGM.Rating.calcClubWageBill(userClub, s.players);
       const ownedCnt = FGM.Transfer.getOwnedPlayerCount(userClub, s), loanedCnt = FGM.Transfer.getLoanedInCount(userClub, s);
       document.getElementById('transferBudgetBadge').innerHTML = `<span class="hdr-pill money ${userClub.budget < 0 ? 'debt' : ''}">${FGM.L('curCash')}: ${fmtMoney(userClub.budget)}</span><span class="hdr-pill">${FGM.L('periodWage')}: ${fmtWage(wageBill)}</span><span class="hdr-pill">${FGM.L('squadLbl')}: ${ownedCnt} (Min ${FGM.Transfer.MIN_SQUAD})</span><span class="hdr-pill">${FGM.L('loanQuotaPill', { cur: loanedCnt, max: FGM.Transfer.MAX_LOANED_IN })}</span>`;
 
@@ -159,8 +169,162 @@ FGM.UI = FGM.UI || {};
 
       let list = [], modeNote = '';
 
+      if (mode === 'INCOMING') {
+        const offers = s.incomingOffers || [];
+        document.getElementById('transferMarketList').innerHTML = offers.length
+          ? offers.map(off => {
+              const p = s.players[off.playerId], b = s.clubs[off.buyerClubId];
+              if (!p || !b) return '';
+              const desc = off.type === 'LOAN'
+                ? `${FGM.L('loanTag')} (${fmtMoney(off.amount)} + %${off.wagePct ?? 100} ${FGM.L('tblWage')})`
+                : `${FGM.L('buyTab')}: ${fmtMoney(off.amount)}`;
+              return `<div class="neg-box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div>
+                  ${FGM.SVG.crest(b, 'sm')} <strong>${b.name}</strong> → <strong data-pcard="${p.id}">${p.name}</strong> (${p.pos}, OVR ${p.ovr})<br>
+                  <strong style="color:var(--gold);">${desc}</strong>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="success sm-btn" data-inc-acc="${off.id}">${FGM.L('acceptBtn')}</button>
+                  <button class="primary sm-btn" data-inc-cnt="${off.id}">${FGM.L('counterBtn')}</button>
+                  <button class="danger sm-btn" data-inc-rej="${off.id}">${FGM.L('rejectBtn')}</button>
+                </div>
+              </div>`;
+            }).join('')
+          : `<p style="color:var(--muted);">${FGM.L('noIncomingOffersMsg')}</p>`;
+
+        document.querySelectorAll('[data-inc-acc]').forEach(btn => {
+          btn.onclick = () => {
+            const res = FGM.Transfer.respondIncomingOffer(btn.dataset.incAcc, true, s);
+            FGM.Career.save();
+            if (res.ok) { FGM.Audio.cash(); FGM.Utils.showToast(FGM.L('toastSoldDone'), `${res.playerName} → ${res.buyerName}`); }
+            FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
+          };
+        });
+        document.querySelectorAll('[data-inc-rej]').forEach(btn => {
+          btn.onclick = () => {
+            FGM.Transfer.respondIncomingOffer(btn.dataset.incRej, false, s);
+            FGM.Career.save(); FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
+          };
+        });
+        document.querySelectorAll('[data-inc-cnt]').forEach(btn => {
+          btn.onclick = () => {
+            if (this.openIncomingCounterModal) this.openIncomingCounterModal(btn.dataset.incCnt);
+            else if (this.openCounterModal) this.openCounterModal(btn.dataset.incCnt);
+          };
+        });
+        document.querySelectorAll('#transferMarketList [data-pcard]').forEach(el => {
+          el.onclick = e => { e.stopPropagation(); FGM.UI.Squad?.openPlayerCardModal?.(el.dataset.pcard); };
+        });
+        return;
+      }
+
+       if (mode === 'OUTGOING') {
+        const outs = s.outgoingOffers || [];
+        document.getElementById('transferMarketList').innerHTML = outs.length
+          ? outs.map(off => {
+              const p = s.players[off.playerId], sc = s.clubs[off.sellerClubId];
+              if (!p || !sc) return '';
+              const stBadge = off.status === 'ACCEPTED'
+                ? `<span class="status-badge status-regen">${FGM.L('statusClubAccepted')}</span>`
+                : (off.status === 'COUNTER'
+                  ? `<span class="status-badge status-ban">${FGM.L('statusClubCounter')} (${fmtMoney(off.counterFee)})</span>`
+                  : `<span class="status-badge status-bosman">${FGM.L('statusWaitingReply')}</span>`);
+
+              let actBtns = '';
+              if (off.status === 'ACCEPTED') {
+                if (off.type === 'LOAN') {
+                  actBtns = `<button class="success sm-btn" data-out-sign="${off.id}">${FGM.L('btnConfirmLoanNow')}</button>
+                             <button class="danger sm-btn" data-out-del="${off.id}">${FGM.L('btnDeclineLoanNow')}</button>`;
+                } else {
+                  actBtns = `<button class="success sm-btn" data-out-sign="${off.id}">${FGM.L('btnSignContractNow')}</button>
+                             <button class="danger sm-btn" data-out-del="${off.id}">${FGM.L('btnWithdrawOffer')}</button>`;
+                }
+              } else if (off.status === 'COUNTER') {
+                actBtns = `<button class="primary sm-btn" data-out-rev="${off.id}">${FGM.L('btnReviseOffer')}</button>
+                           <button class="danger sm-btn" data-out-del="${off.id}">${FGM.L('btnWithdrawOffer')}</button>`;
+              } else {
+                actBtns = `<button class="danger sm-btn" data-out-del="${off.id}">${FGM.L('btnWithdrawOffer')}</button>`;
+              }
+
+              return `<div class="neg-box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div>
+                  ${FGM.SVG.crest(sc, 'sm')} <strong>${sc.name}</strong> • <strong data-pcard="${p.id}">${p.name}</strong> (${p.pos}, OVR ${p.ovr})<br>
+                  ${stBadge} ${off.reason ? `<small style="color:var(--silver);display:block;margin-top:4px;">${off.reason}</small>` : ''}
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  ${actBtns}
+                </div>
+              </div>`;
+            }).join('')
+          : `<p style="color:var(--muted);">${FGM.L('noOutgoingOffersMsg')}</p>`;
+
+        document.querySelectorAll('[data-out-del]').forEach(btn => {
+          btn.onclick = () => {
+            s.outgoingOffers = (s.outgoingOffers || []).filter(o => o.id !== btn.dataset.outDel);
+            FGM.Career.save(); FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
+          };
+        });
+        document.querySelectorAll('[data-out-rev]').forEach(btn => {
+          btn.onclick = () => {
+            const off = (s.outgoingOffers || []).find(o => o.id === btn.dataset.outRev);
+            const p = off ? s.players[off.playerId] : null;
+            if (p) this.openNegotiationModal(p, off.type);
+          };
+        });
+                document.querySelectorAll('[data-out-sign]').forEach(btn => {
+          btn.onclick = () => {
+            const off = (s.outgoingOffers || []).find(o => o.id === btn.dataset.outSign);
+            const p = off ? s.players[off.playerId] : null;
+            const sc = off ? s.clubs[off.sellerClubId] : null;
+            if (!p || !sc) return;
+
+            if (off.type === 'LOAN') {
+              const pWage = p.wage || FGM.Rating.calcPeriodWage(p);
+              const totalCost = +(off.fee + pWage * ((off.wagePct ?? 100) / 100)).toFixed(4);
+              if (FGM.Transfer.getLoanedInCount(userClub, s) >= FGM.Transfer.MAX_LOANED_IN) {
+                FGM.Utils.showToast(FGM.L('errMaxLoanedIn', { max: FGM.Transfer.MAX_LOANED_IN }), '');
+                return;
+              }
+              if (userClub.budget < totalCost) {
+                FGM.Utils.showToast(FGM.L('errNoBudget'), '');
+                return;
+              }
+              s.outgoingOffers = (s.outgoingOffers || []).filter(o => o.id !== off.id);
+              FGM.Transfer.executeLoan(userClub, sc, p, off.fee, s, off.wagePct ?? 100, off.loanMonths || 12);
+              FGM.Audio.cash(); FGM.Career.save();
+              FGM.Utils.showToast(FGM.L('toastLoanDone'), `${p.name} (%${off.wagePct ?? 100} ${FGM.L('tblWage')})`);
+              FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
+              return;
+            }
+
+            if (off.type === 'BUY') {
+              this.openBuyContractModal(p, off.agreedFee || off.fee);
+            } else if (off.type === 'SWAP') {
+              const sp = s.players[off.swapPlayerId];
+              if (!sp || sp.clubId !== userClub.id || userClub.budget < (off.cash || 0)) {
+                FGM.Utils.showToast(FGM.L('errNoBudget'), '');
+                return;
+              }
+              s.outgoingOffers = (s.outgoingOffers || []).filter(o => o.id !== off.id);
+              FGM.Transfer.executeSwap(userClub, sc, p, sp, off.cash, s);
+              FGM.Audio.cash(); FGM.Career.save(); FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
+            }
+          };
+        });
+        document.querySelectorAll('#transferMarketList [data-pcard]').forEach(el => {
+          el.onclick = e => { e.stopPropagation(); FGM.UI.Squad?.openPlayerCardModal?.(el.dataset.pcard); };
+        });
+        return;
+      }
+
       if (mode === 'FREE') {
         list = s.freeAgents.map(id => s.players[id]).filter(Boolean);
+      } else if (mode === 'AGENTS') {
+        modeNote = `<div class="neg-box" style="border-color:var(--gold);">${FGM.L('noteAgentOffers')}</div>`;
+        (s.agentOffers || []).forEach(id => {
+          const p = s.players[id];
+          if (p && !p.clubId && !p.retiringEndOfSeason) list.push(p);
+        });
       } else if (mode === 'FOLLOWED') {
         modeNote = `<div class="neg-box" style="border-color:var(--gold);">${FGM.L('noteFollowed', { date: bosmanJoinDate })}</div>`;
         list = s.watchlist.map(id => s.players[id]).filter(p => {
@@ -180,7 +344,7 @@ FGM.UI = FGM.UI || {};
           if (leagueF !== 'ALL' && c.leagueId !== leagueF) return;
           list.push(p);
         });
-	  } else if (mode === 'AFFORDABLE') {
+      } else if (mode === 'AFFORDABLE') {
         const userOvr = FGM.Rating.calcClubRating(userClub, s.players);
         const minUsefulOvr = Math.max(48, userOvr - 4);
 
@@ -257,7 +421,6 @@ FGM.UI = FGM.UI || {};
             }
           });
         }
-
       } else if (mode === 'LOAN_LIST') {
         Object.values(s.players).forEach(p => {
           if (p.clubId && p.clubId !== userClub.id) {
@@ -270,7 +433,6 @@ FGM.UI = FGM.UI || {};
           if (p.clubId && p.clubId !== userClub.id && s.clubs[p.clubId] && !s.clubs[p.clubId].isTempEuro && (leagueF === 'ALL' || s.clubs[p.clubId].leagueId === leagueF)) list.push(p);
         });
       }
-
       list = list.filter(p => {
         if (posF !== 'ALL' && p.pos !== posF && FGM.Rating.parsePosParts(p.pos).primary !== posF) return false;
         if (q && !p.name.toLowerCase().includes(q) && !(p.clubId && s.clubs[p.clubId]?.name.toLowerCase().includes(q))) return false;
@@ -301,7 +463,7 @@ FGM.UI = FGM.UI || {};
       this.page = Math.max(1, Math.min(this.page, totalPages));
       const pagedList = list.slice((this.page - 1) * this.pageSize, this.page * this.pageSize);
 
-      const box = document.getElementById('transferMarketList'), incomingHtml = this.renderIncomingOffersHtml() + modeNote;
+      const box = document.getElementById('transferMarketList'), incomingHtml = modeNote;
       const thSort = (key, label) => {
         const idx = this.sortRules.findIndex(r => r.key === key);
         const active = idx !== -1;
@@ -319,6 +481,7 @@ FGM.UI = FGM.UI || {};
           const locked = FGM.Transfer.isNegotiationLocked(p, s), bosman = FGM.Transfer.isBosmanEligible(p, s);
           const watched = FGM.Transfer.isWatched(p.id, s), remM = this.getRemainingMonths(p, s);
           const isMyBosman = p.preContractClubId === userClub.id;
+          const activeOut = (s.outgoingOffers || []).find(o => o.playerId === p.id);
           const expWage = FGM.Rating.getExpectedWage(p, wMode, userClub);
 
           let contractStr = p.clubId ? `${p.contractYears || 1}${FGM.L('yrShort')}` : `<span class="status-badge status-regen">${FGM.L('freeWord')}</span>`;
@@ -350,6 +513,15 @@ FGM.UI = FGM.UI || {};
         } else {
           if (p.clubId === userClub.id) actionHtml = `<span class="status-badge status-regen">${FGM.L('inSquadBadge')}</span>`;
           else if (isMyBosman) actionHtml = `<span class="status-badge status-regen">📅 ${bosmanJoinDate}</span>`;
+          else if (activeOut) {
+            if (activeOut.status === 'ACCEPTED') {
+              actionHtml = `<span class="status-badge status-regen">${FGM.L('badgeOfferAccepted')}</span>`;
+            } else if (activeOut.status === 'COUNTER') {
+              actionHtml = `<span class="status-badge status-ban">${FGM.L('badgeOfferCounter')}</span>`;
+            } else {
+              actionHtml = `<span class="status-badge status-bosman">${FGM.L('badgeOfferPending')}</span>`;
+            }
+          }
           else if (locked) actionHtml = `<span class="status-badge status-ban">🔒 ${p.negotiateLockUntilWeek - s.week}${FGM.L('wkShort')}</span>`;
           else if (p.retiringEndOfSeason) actionHtml = `<span style="color:#fca5a5;font-size:0.73rem;">${FGM.L('retiringWord')}</span>`;
           else if (!p.clubId) actionHtml = `<button class="success sm-btn" data-act="free" data-pid="${p.id}">${FGM.L('signFreeBtn')}</button>`;
@@ -435,6 +607,7 @@ FGM.UI = FGM.UI || {};
         };
       });
     },
+	
     openIncomingCounterModal(offerId) {
       const s = FGM.Career.state, off = (s.incomingOffers || []).find(o => o.id === offerId);
       if (!off) return;
@@ -442,6 +615,7 @@ FGM.UI = FGM.UI || {};
       const isLoan = off.type === 'LOAN', val = FGM.Rating.calcMarketValue(p), pWage = p.wage || FGM.Rating.calcPeriodWage(p);
       const refVal = isLoan ? +(val * 0.16).toFixed(2) : val;
       const suggestAmt = isLoan ? +(Math.max(off.amount, refVal * 0.7)).toFixed(2) : +Math.max(off.amount * 1.12, refVal * 1.05).toFixed(2);
+      const suggestEuro = Math.round(suggestAmt * 1000000);
       const initWagePct = off.wagePct ?? 100, modal = document.getElementById('transferModal'), body = document.getElementById('transferModalBody');
 
       body.innerHTML = `
@@ -450,8 +624,8 @@ FGM.UI = FGM.UI || {};
           ${FGM.L('tblPlayer')}: <strong>${p.name}</strong> (${p.pos}, OVR <strong style="color:var(--gold);">${p.ovr}</strong> • ${FGM.L('tblWage')}: ${fmtWage(pWage)})<br>
           ${FGM.L('lblInitialOffer')}: <strong style="color:#86efac;">${isLoan ? `${off.amount > 0 ? fmtMoney(off.amount) : '0 €'} + %${initWagePct} ${FGM.L('tblWage')}` : fmtMoney(off.amount)}</strong></div>
         <div style="margin:10px 0;">
-          <label style="font-size:0.82rem;">${isLoan ? FGM.L('lblAskLoanFee') : FGM.L('lblCounterAmt')}</label>
-          <input type="number" step="${isLoan ? '0.05' : '0.25'}" min="${isLoan ? '0' : '0.05'}" id="incCounterInput" value="${suggestAmt}" style="width:100%;margin-top:5px;" />
+          <label style="font-size:0.82rem;">${(isLoan ? FGM.L('lblAskLoanFee') : FGM.L('lblCounterAmt')).replace('(M€)', '(€)')}</label>
+          <input type="text" inputmode="numeric" id="incCounterInput" value="${suggestEuro}" style="width:100%;margin-top:5px;font-weight:800;" />
         </div>
         ${isLoan ? `<div style="margin:10px 0;"><div style="display:flex;justify-content:space-between;font-size:0.82rem;font-weight:800;"><span>${FGM.L('lblWageCoverReq')}</span><strong id="incWagePctLbl" style="color:var(--gold);">%${initWagePct} (${fmtWage(pWage * (initWagePct / 100))})</strong></div><input type="range" id="incWageSlider" min="0" max="100" step="5" value="${initWagePct}" style="width:100%;margin-top:6px;" /></div>` : ''}
         <div id="incCounterChanceBox" class="neg-box"></div>
@@ -460,8 +634,8 @@ FGM.UI = FGM.UI || {};
       modal.classList.remove('hidden');
 
       const updChance = () => {
-        const rawAmt = parseFloat(document.getElementById('incCounterInput').value);
-        const amt = isLoan ? Math.max(0, isNaN(rawAmt) ? 0 : rawAmt) : Math.max(0.05, rawAmt || 0.05);
+        const rawAmt = this.euroInputToM('incCounterInput');
+        const amt = isLoan ? Math.max(0, rawAmt) : Math.max(0.01, rawAmt);
         const wp = isLoan ? Number(document.getElementById('incWageSlider').value) : 100;
         if (isLoan) document.getElementById('incWagePctLbl').textContent = `%${wp} (${fmtWage(pWage * (wp / 100))})`;
         const res = FGM.Transfer.calcAiBuyAcceptanceChance(buyer, p, amt, isLoan, off.amount, wp, initWagePct);
@@ -471,14 +645,14 @@ FGM.UI = FGM.UI || {};
           <div class="hold-bar-bg"><div style="width:${res.chance}%;height:100%;background:${col};transition:width 0.15s;"></div></div>
           ${res.reason ? `<small style="color:#fca5a5;display:block;margin-top:4px;">${res.reason}</small>` : ''}`;
       };
-      document.getElementById('incCounterInput').oninput = updChance;
+      this.bindDotEuroInput('incCounterInput', updChance);
       if (isLoan) document.getElementById('incWageSlider').oninput = updChance;
       updChance();
 
       document.getElementById('btnIncCancel').onclick = () => modal.classList.add('hidden');
       document.getElementById('btnIncSubmit').onclick = () => {
-        const rawAmt = parseFloat(document.getElementById('incCounterInput').value);
-        const amt = isLoan ? Math.max(0, +(isNaN(rawAmt) ? 0 : rawAmt).toFixed(2)) : Math.max(0.05, +(rawAmt || 0.05).toFixed(2));
+        const rawAmt = this.euroInputToM('incCounterInput');
+        const amt = isLoan ? Math.max(0, rawAmt) : Math.max(0.01, rawAmt);
         const wp = isLoan ? Number(document.getElementById('incWageSlider').value) : 100;
         const res = FGM.Transfer.respondIncomingCounter(offerId, amt, s, wp);
         FGM.Career.save(); modal.classList.add('hidden');
@@ -487,6 +661,8 @@ FGM.UI = FGM.UI || {};
         FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
       };
     },
+
+    openCounterModal(offerId) { return this.openIncomingCounterModal(offerId); },
 
     handleAction(act, pid) {
       const s = FGM.Career.state, userClub = FGM.Career.getUserClub(), p = s.players[pid]; if (!p) return;
@@ -550,6 +726,14 @@ FGM.UI = FGM.UI || {};
         if (onChangeFn) onChangeFn();
       });
     },
+	
+    getOfferSubmitLabel(pend, defaultKey = 'sendOffer') {
+      if (!pend) return FGM.L(defaultKey);
+      const num = pend.attemptNum || 2;
+      if (num === 2) return FGM.L('btnSecondOffer');
+      if (num === 3) return FGM.L('btnThirdOffer');
+      return FGM.L('btnFourthFinalOffer');
+    },	
 	
     openContractRenewalModal(player, onComplete = null) {
       const s = FGM.Career.state, userClub = FGM.Career.getUserClub(), pref = FGM.Rating.getContractPreference(player);
@@ -699,36 +883,35 @@ FGM.UI = FGM.UI || {};
           <small style="color:#7dd3fc;">${FGM.L('lblPref')}: ${pref.minYears}–${pref.maxYears} ${FGM.L('yearsWord')}</small></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;">
           <div><label style="font-size:0.8rem;">${FGM.L('lblDuration')}</label><select id="fbYears" style="width:100%;margin-top:4px;">${[1, 2, 3, 4, 5].map(y => `<option value="${y}" ${y === (pend ? pend.counterYears : pref.idealYears) ? 'selected' : ''}>${y} ${FGM.L('yearsWord')}</option>`).join('')}</select></div>
-          <div><label style="font-size:0.8rem;">${FGM.L('lblOfferWageEuro')}</label><input type="number" step="1000" min="1000" id="fbWage" value="${initWageEuro}" style="width:100%;margin-top:4px;" /></div>
+          <div><label style="font-size:0.8rem;">${FGM.L('lblOfferWageEuro')}</label><input type="text" inputmode="numeric" id="fbWage" value="${initWageEuro}" style="width:100%;margin-top:4px;font-weight:800;" /></div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
-          <div><label style="font-size:0.8rem;">${FGM.L('lblOfferBonusEuro')}</label><input type="number" step="10000" min="0" id="fbBonus" value="${initBonusEuro}" style="width:100%;margin-top:4px;" /></div>
+          <div><label style="font-size:0.8rem;">${FGM.L('lblOfferBonusEuro')}</label><input type="text" inputmode="numeric" id="fbBonus" value="${initBonusEuro}" style="width:100%;margin-top:4px;font-weight:800;" /></div>
           <div><label style="font-size:0.8rem;">${FGM.L('squadRoleLbl')}</label>${this.buildRoleSelectHtml('fbRole', initRole, player.age)}</div>
         </div>
         <div id="fbChanceBox" class="neg-box"></div><div id="fbCounterBox" class="counter-box ${pend ? '' : 'hidden'}"></div><div id="fbFeedback" style="font-size:0.82rem;font-weight:800;color:#fca5a5;"></div>
-        <div class="modal-actions"><button id="btnFbCancel">${FGM.L('cancel')}</button><button id="btnFbSubmit" class="success">${pend ? FGM.L('btnSecondOffer') : FGM.L('btnOfferSign')}</button></div>`;
+        <div class="modal-actions"><button id="btnFbCancel">${FGM.L('cancel')}</button><button id="btnFbSubmit" class="success">${this.getOfferSubmitLabel(pend, 'btnOfferSign')}</button></div>`;
       modal.classList.remove('hidden');
 
-      const getBonusM = () => Math.max(0, +(((parseFloat(document.getElementById('fbBonus').value) || 0)) / 1000000).toFixed(2));
+      const getBonusM = () => this.euroInputToM('fbBonus');
       const getRole = () => Number(document.getElementById('fbRole').value);
       const upd = this.renderDynamicChanceWidget('fbChanceBox', userClub, player, mode, () => Number(document.getElementById('fbYears').value), () => this.euroInputToM('fbWage'), getBonusM, getRole);
       document.getElementById('fbYears').onchange = upd;
-      document.getElementById('fbWage').oninput = upd;
-      document.getElementById('fbBonus').oninput = upd;
       document.getElementById('fbRole').onchange = upd;
+      this.bindDotEuroInput('fbWage', upd);
+      this.bindDotEuroInput('fbBonus', upd);
       upd();
-	  this.bindDotEuroInput('fbWage', upd);
-	  this.bindDotEuroInput('fbBonus', upd);
 
       const showCounter = res => {
         const cBonus = res.counterBonus !== undefined ? res.counterBonus : expBonus;
         const cRole = res.counterStatus || expRole;
         const cb = document.getElementById('fbCounterBox'); cb.classList.remove('hidden');
-        cb.innerHTML = `<strong>💬 ${res.reason}</strong><br>${FGM.L('lblCounterOffer')}: <strong>${res.counterYears} ${FGM.L('yearsWord')}</strong> • ${FGM.L('tblWage')}: <strong>${fmtWage(res.counterWage)}</strong> • ${FGM.L('lblSignBonus')}: <strong>${fmtMoney(cBonus)}</strong> • ${FGM.L('squadRoleLbl')}: <strong>${FGM.Rating.getRoleLabel(cRole, true)}</strong><br><button id="btnAccFb" class="primary sm-btn" style="margin-top:8px;">${FGM.L('btnAcceptCounter')}</button>`;
-        document.getElementById('btnFbSubmit').textContent = FGM.L('btnSecondOffer');
+        cb.innerHTML = `<strong>${res.reason}</strong><br>${FGM.L('lblCounterOffer')}: <strong>${res.counterYears} ${FGM.L('yearsWord')}</strong> • ${FGM.L('tblWage')}: <strong>${fmtWage(res.counterWage)}</strong> • ${FGM.L('lblSignBonus')}: <strong>${fmtMoney(cBonus)}</strong> • ${FGM.L('squadRoleLbl')}: <strong>${FGM.Rating.getRoleLabel(cRole, true)}</strong><br><button id="btnAccFb" class="primary sm-btn" style="margin-top:8px;">${FGM.L('btnAcceptCounter')}</button>`;
+        document.getElementById('btnFbSubmit').textContent = this.getOfferSubmitLabel(res, 'btnOfferSign');
         document.getElementById('btnAccFb').onclick = () => {
           if (userClub.budget < cBonus) { document.getElementById('fbFeedback').textContent = FGM.L('errBonusBudget', { amt: fmtMoney(cBonus) }); return; }
           player.negPending = null;
+          player.negPatiencePenalty = 0;
           userClub.budget = +(userClub.budget - cBonus).toFixed(2);
           if (isBosman) {
             player.preContractClubId = userClub.id; player.preContractYears = res.counterYears; player.preContractWage = res.counterWage; player.preContractStatus = cRole;
@@ -769,7 +952,6 @@ FGM.UI = FGM.UI || {};
           FGM.UI.Hub.refreshHeaderAndTopBar(); this.render(); return;
         }
         if (res.counter) { showCounter(res); return; }
-		if (res.counter) { showCounter(res); return; }
         if (res.locked) {
           modal.classList.add('hidden');
           FGM.Utils.showToast(FGM.L('toastNegFailed'), res.reason);
@@ -785,46 +967,67 @@ FGM.UI = FGM.UI || {};
       const pref = FGM.Rating.getContractPreference(player);
       const expRole = FGM.Rating.getExpectedSquadRole(player, userClub, 'BUY');
       const pend = FGM.Transfer.getPendingNegotiation(player, 'BUY_CONTRACT', s);
+      const initYrs = pend ? pend.counterYears : pref.idealYears;
       const initRole = pend && pend.counterStatus ? pend.counterStatus : expRole;
       const expW = FGM.Rating.getExpectedWage(player, 'BUY', userClub, initRole);
       const initWageEuro = Math.round((pend ? pend.counterWage : expW) * 1000000);
-      const modal = document.getElementById('transferModal'), body = document.getElementById('transferModalBody');
+      const isClosedNow = !FGM.Transfer.isWindowOpen(s);
 
+      const modal = document.getElementById('transferModal'), body = document.getElementById('transferModalBody');
       body.innerHTML = `
         <h2>${FGM.L('buyStep2Title')}</h2>
-        <div class="neg-box" style="border-color:#22c55e;">${FGM.L('buyStep2Info', { club: seller.name, fee: fmtMoney(agreedFee), player: player.name, pos: player.pos, ovr: player.ovr })}</div>
-        <div class="neg-box">${FGM.L('lblExpWage')}: <strong>${fmtWage(expW)}</strong> • ${FGM.L('lblYourClubRep')}: <strong>${userClub.reputation}</strong><br><small style="color:#7dd3fc;">${FGM.L('lblPref')}: ${pref.minYears}–${pref.maxYears} ${FGM.L('yearsWord')}</small></div>
+        ${isClosedNow ? `<div class="neg-box" style="border-color:var(--gold);font-weight:800;">${FGM.L('notePendingNextWindow')}</div>` : ''}
+        <div class="neg-box"><strong>${player.name}</strong> (${player.pos}, ${player.age} ${FGM.L('ageWord')}, OVR <strong style="color:var(--gold);">${player.ovr}</strong>)<br>${FGM.L('lblAgreedFee')}: <strong style="color:var(--gold);">${fmtMoney(agreedFee)}</strong> • ${FGM.L('lblPref')}: <strong>${pref.minYears}–${pref.maxYears} ${FGM.L('yearsWord')}</strong></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;">
-          <div><label style="font-size:0.8rem;">${FGM.L('lblContractLen')}</label><select id="bcYears" style="width:100%;margin-top:4px;">${[1, 2, 3, 4, 5].map(y => `<option value="${y}" ${y === (pend ? pend.counterYears : pref.idealYears) ? 'selected' : ''}>${y} ${FGM.L('yearsWord')}</option>`).join('')}</select></div>
-          <div><label style="font-size:0.8rem;">${FGM.L('lblOfferWageEuro')}</label><input type="number" step="1000" min="1000" id="bcWage" value="${initWageEuro}" style="width:100%;margin-top:4px;" /></div>
+          <div><label style="font-size:0.8rem;">${FGM.L('contractTermLbl')}</label><select id="bcYears" style="width:100%;margin-top:4px;">${[1, 2, 3, 4, 5].map(y => `<option value="${y}" ${y === initYrs ? 'selected' : ''}>${y} ${FGM.L('yearsWord')}</option>`).join('')}</select></div>
+          <div><label style="font-size:0.8rem;">${FGM.L('lblOfferWageEuro')}</label><input type="text" inputmode="numeric" id="bcWage" value="${initWageEuro}" style="width:100%;margin-top:4px;font-weight:800;" /></div>
         </div>
         <div style="margin-bottom:10px;">
           <label style="font-size:0.8rem;">${FGM.L('squadRoleLbl')}</label>
           ${this.buildRoleSelectHtml('bcRole', initRole, player.age)}
         </div>
         <div id="bcChanceBox" class="neg-box"></div><div id="bcCounterBox" class="counter-box ${pend ? '' : 'hidden'}"></div>
-        <div id="bcFeedback" style="font-size:0.82rem;font-weight:800;color:#fca5a5;"></div>
-        <div class="modal-actions"><button id="btnBcCancel">${FGM.L('cancel')}</button><button id="btnBcSubmit" class="success">${pend ? FGM.L('btnSecondOffer') : FGM.L('btnSubmitContract')}</button></div>`;
+        <div class="modal-actions"><button id="btnBcCancel">${FGM.L('cancel')}</button><button id="btnBcSubmit" class="success">${this.getOfferSubmitLabel(pend, 'btnSignPlayer')}</button></div>`;
       modal.classList.remove('hidden');
+
+      const completeBuyDeal = (yrs, wageM, role) => {
+        s.outgoingOffers = (s.outgoingOffers || []).filter(o => o.playerId !== player.id);
+        if (!FGM.Transfer.isWindowOpen(s)) {
+          userClub.budget = +(userClub.budget - agreedFee).toFixed(4);
+          if (seller) seller.budget = +(seller.budget + agreedFee).toFixed(4);
+          player.pendingJoinClubId = userClub.id;
+          player.pendingJoinYears = yrs;
+          player.pendingJoinWage = wageM;
+          player.pendingJoinStatus = role;
+          player.clubNegAgreed = null;
+          player.negPending = null;
+          s.financeLog.unshift({ week: s.week, season: s.season, text: `📜 Ön Protokol (${yrs}${FGM.L('yrShort')}): ${player.name}`, amount: -agreedFee });
+          FGM.Transfer.addNews(s, 'TRANSFER', `${player.name}, bir sonraki transfer dönemi açılınca ${userClub.name} kadrosuna katılacak! (${fmtMoney(agreedFee)})`, [player.id]);
+        } else {
+          FGM.Transfer.executeBuy(userClub, seller, player, agreedFee, s, yrs, wageM, role);
+        }
+      };
 
       const getRole = () => Number(document.getElementById('bcRole').value);
       const upd = this.renderDynamicChanceWidget('bcChanceBox', userClub, player, 'BUY', () => Number(document.getElementById('bcYears').value), () => this.euroInputToM('bcWage'), null, getRole);
       document.getElementById('bcYears').onchange = upd;
-      document.getElementById('bcWage').oninput = upd;
+      this.bindDotEuroInput('bcWage', upd);
       document.getElementById('bcRole').onchange = upd;
       upd();
-	  this.bindDotEuroInput('bcWage', upd);
 
       const showCounter = res => {
         const cRole = res.counterStatus || expRole;
         const cb = document.getElementById('bcCounterBox'); cb.classList.remove('hidden');
-        cb.innerHTML = `<strong>💬 ${res.reason}</strong><br>${FGM.L('lblPlayerDemand')}: <strong>${res.counterYears} ${FGM.L('yearsWord')}</strong> • ${FGM.L('tblWage')}: <strong>${fmtWage(res.counterWage)}</strong> • ${FGM.L('squadRoleLbl')}: <strong>${FGM.Rating.getRoleLabel(cRole, true)}</strong><br><button id="btnAccBc" class="primary sm-btn" style="margin-top:8px;">${FGM.L('btnAcceptPlayerOffer')}</button>`;
-        document.getElementById('btnBcSubmit').textContent = FGM.L('btnSecondOffer');
-        document.getElementById('btnAccBc').onclick = () => {
-          if (userClub.budget < agreedFee) { document.getElementById('bcFeedback').textContent = FGM.L('errNoBudget'); return; }
-          FGM.Transfer.executeBuy(userClub, seller, player, agreedFee, s, res.counterYears, res.counterWage, cRole);
+        cb.innerHTML = `<strong>${res.reason}</strong><br>${FGM.L('lblCounterOffer')}: <strong>${res.counterYears} ${FGM.L('yearsWord')}</strong> • ${FGM.L('tblWage')}: <strong>${fmtWage(res.counterWage)}</strong> • ${FGM.L('squadRoleLbl')}: <strong>${FGM.Rating.getRoleLabel(cRole, true)}</strong><br><button id="btnAccBcCounter" class="primary sm-btn" style="margin-top:8px;">${FGM.L('btnAcceptCounter')}</button>`;
+        document.getElementById('btnBcSubmit').textContent = this.getOfferSubmitLabel(res, 'btnSignPlayer');
+        document.getElementById('btnAccBcCounter').onclick = () => {
+          if (userClub.budget < agreedFee) {
+            FGM.Utils.showToast(FGM.L('errNoBudget'), '');
+            return;
+          }
+          completeBuyDeal(res.counterYears, res.counterWage, cRole);
           FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
-          FGM.Utils.showToast(FGM.L('toastTransferDone'), `${player.name} (${res.counterYears} ${FGM.L('yearsWord')})`);
+          FGM.Utils.showToast(FGM.L('toastTransferDone'), FGM.L('toastTransferSub', { player: player.name, club: userClub.name }));
           FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
         };
       };
@@ -832,21 +1035,22 @@ FGM.UI = FGM.UI || {};
 
       document.getElementById('btnBcCancel').onclick = () => modal.classList.add('hidden');
       document.getElementById('btnBcSubmit').onclick = () => {
-        const yrs = Number(document.getElementById('bcYears').value), wage = this.euroInputToM('bcWage'), role = getRole();
-        const ev = FGM.Transfer.evaluatePlayerBuyContract(userClub, player, yrs, wage, s, role);
-        if (ev.ok) {
-          FGM.Transfer.executeBuy(userClub, seller, player, agreedFee, s, ev.years, ev.wage, ev.status);
-          FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
-          FGM.Utils.showToast(FGM.L('toastTransferDone'), `${player.name} (${ev.years} ${FGM.L('yearsWord')})`);
-          FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
-        } else if (ev.counter) { FGM.Career.save(); showCounter(ev); }
-        else if (ev.locked) {
-          FGM.Career.save();
+        if (userClub.budget < agreedFee) {
           modal.classList.add('hidden');
-          FGM.Utils.showToast(FGM.L('toastNegFailed'), ev.reason);
-          this.render();
+          FGM.Utils.showToast(FGM.L('errNoBudget'), '');
+          return;
         }
-        else { FGM.Career.save(); document.getElementById('bcFeedback').textContent = ev.reason; this.render(); }
+        const yrs = Number(document.getElementById('bcYears').value), w = this.euroInputToM('bcWage'), role = getRole();
+        const res = FGM.Transfer.evaluatePlayerBuyContract(userClub, player, yrs, w, s, role);
+        FGM.Career.save();
+        if (res.ok) {
+          completeBuyDeal(res.years, res.wage, res.status);
+          FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
+          FGM.Utils.showToast(FGM.L('toastTransferDone'), FGM.L('toastTransferSub', { player: player.name, club: userClub.name }));
+          FGM.UI.Hub.refreshHeaderAndTopBar(); this.render(); return;
+        }
+        if (res.counter) { showCounter(res); return; }
+        modal.classList.add('hidden'); FGM.Utils.showToast(FGM.L('toastNegFailed'), res.reason); this.render();
       };
     },
 
@@ -996,60 +1200,35 @@ FGM.UI = FGM.UI || {};
       });
 
       document.getElementById('btnNegCancel').onclick = () => modal.classList.add('hidden');
-      document.getElementById('btnNegSubmit').onclick = () => {
+            document.getElementById('btnNegSubmit').onclick = () => {
         const fb = document.getElementById('negFeedback');
         if (curType === 'BUY') {
           const amt = Math.max(0.01, this.euroInputToM('negBuyAmount'));
-          const ev = FGM.Transfer.evaluateClubBuyOffer(userClub, seller, player, amt, s);
-          if (ev.ok) { FGM.Career.save(); this.openBuyContractModal(player, ev.fee); return; }
-          if (ev.counter) { FGM.Career.save(); showClubBuyCounter(ev); return; }
-          if (ev.locked) {
-            FGM.Career.save();
-            modal.classList.add('hidden');
-            FGM.Utils.showToast(FGM.L('toastNegFailed'), ev.reason);
-            this.render();
-            return;
-          }
-          fb.textContent = ev.reason; FGM.Career.save(); this.render(); return;
+          const ev = FGM.Transfer.calcClubSellFeeChance(userClub, seller, player, amt, s);
+          if (ev.flatReject) { fb.textContent = ev.reason; return; }
+          FGM.Transfer.submitOutgoingOffer(userClub, seller, player, { type: 'BUY', fee: amt }, s);
+          FGM.Career.save(); modal.classList.add('hidden');
+          FGM.Utils.showToast(FGM.L('toastOfferSentWeek'), FGM.L('toastOfferSentWeekSub', { club: seller.short, player: player.name }));
+          FGM.UI.Hub.refreshHeaderAndTopBar(); this.render(); return;
         }
         if (curType === 'LOAN') {
           const dur = Number(document.getElementById('negLoanDuration').value) || 12;
           const fee = this.euroInputToM('negLoanAmount');
           const wagePct = Number(document.getElementById('negLoanWageSlider').value);
-          const ev = FGM.Transfer.evaluateLoanOffer(userClub, seller, player, fee, wagePct, s, dur);
-          if (ev.ok) {
-            FGM.Transfer.executeLoan(userClub, seller, player, ev.fee, s, ev.wagePct, dur);
-            FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
-            FGM.Utils.showToast(FGM.L('toastLoanDone'), `${player.name} (%${ev.wagePct} ${FGM.L('tblWage')})`);
-            FGM.UI.Hub.refreshHeaderAndTopBar(); this.render(); return;
-          }
-          if (ev.counter) { FGM.Career.save(); showLoanCounter(ev); return; }
-          if (ev.locked) {
-            FGM.Career.save();
-            modal.classList.add('hidden');
-            FGM.Utils.showToast(FGM.L('toastNegFailed'), ev.reason);
-            this.render();
-            return;
-          }
-          fb.textContent = ev.reason; FGM.Career.save(); this.render(); return;
+          const pol = FGM.Transfer.getLoanPolicy(seller, player, s, fee, wagePct, userClub, dur);
+          if (pol.flatReject) { fb.textContent = pol.msg; return; }
+          FGM.Transfer.submitOutgoingOffer(userClub, seller, player, { type: 'LOAN', fee, wagePct, loanMonths: dur }, s);
+          FGM.Career.save(); modal.classList.add('hidden');
+          FGM.Utils.showToast(FGM.L('toastOfferSentWeek'), FGM.L('toastOfferSentWeekSub', { club: seller.short, player: player.name }));
+          FGM.UI.Hub.refreshHeaderAndTopBar(); this.render(); return;
         }
         const sp = s.players[document.getElementById('negSwapSelect').value], cash = this.euroInputToM('negSwapCash');
         if (!sp) return;
-        const ev = FGM.Transfer.evaluateSwapOffer(userClub, seller, player, sp, cash, s);
-        if (!ev.ok) {
-          if (ev.locked) {
-            FGM.Career.save();
-            modal.classList.add('hidden');
-            FGM.Utils.showToast(FGM.L('toastNegFailed'), ev.reason);
-            this.render();
-            return;
-          }
-          fb.textContent = ev.reason;
-          return;
-        }
-        FGM.Transfer.executeSwap(userClub, seller, player, sp, cash, s);
-        FGM.Audio.cash(); FGM.Career.save(); modal.classList.add('hidden');
-        FGM.Utils.showToast(FGM.L('toastSwapDone'), FGM.L('toastSwapSub', { player: player.name }));
+        const ev = FGM.Transfer.calcSwapAcceptanceChance(userClub, seller, player, sp, cash, s);
+        if (ev.flatReject) { fb.textContent = ev.reason; return; }
+        FGM.Transfer.submitOutgoingOffer(userClub, seller, player, { type: 'SWAP', swapPlayerId: sp.id, cash }, s);
+        FGM.Career.save(); modal.classList.add('hidden');
+        FGM.Utils.showToast(FGM.L('toastOfferSentWeek'), FGM.L('toastOfferSentWeekSub', { club: seller.short, player: player.name }));
         FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
       };
     }

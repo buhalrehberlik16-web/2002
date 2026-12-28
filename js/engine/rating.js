@@ -391,6 +391,7 @@ window.FGM = window.FGM || {};
       }
 
       let chance = 64;
+	  if (player.negPatiencePenalty) chance -= player.negPatiencePenalty;
       if (mode === 'BOSMAN') chance -= 8;
 
       // Kadro Rolü (Status) Etkisi
@@ -476,7 +477,8 @@ window.FGM = window.FGM || {};
 
         // Mevcut kulübündeki rolünden daha iyi bir rol vaat ediliyorsa prestij toleransı genişler
         const roleMarginBonus = currentUpgradeGap > 0.2 ? Math.min(6, Math.round(currentUpgradeGap * 2.5)) : 0;
-        const margin = (isBos ? (pPrestige >= 85 ? 6 : 12) : (pPrestige >= 85 ? 7 : 12)) + roleMarginBonus;
+        const freeDiscountBonus = (!isBos && (player.freeSeasons || 0) >= 1) ? 5 : 0;
+		const margin = (isBos ? (pPrestige >= 85 ? 6 : 12) : (pPrestige >= 85 ? 7 : 12)) + roleMarginBonus + freeDiscountBonus;
 
         const sameTierLocalOk = isBos && isDomestic && bTier === sTier && player.ovr <= 65 && (Number(player.status) || 0) !== 1;
         const veteranElevatorOk = isBos && isDomestic && age >= 30 && sTier === bTier - 1 && (Number(player.status) || 0) >= 3 && player.ovr <= 74;
@@ -564,16 +566,30 @@ window.FGM = window.FGM || {};
     },
 
 
-        autoPickXI(club, playersMap, compType = null) {
+    autoPickXI(club, playersMap, compType = null) {
       const all = this.getClubPlayers(club, playersMap);
       const avail = all.filter(p => this.isPlayerAvailable(p, compType));
       const pool = avail.length >= 11 ? avail : all;
       const used = new Set(), xi = new Array(11).fill(null);
 
+      // Kupa maçlarında orta-üst seviye kulüpler kondisyonu 82 altındaki asları dinlendirip rotasyon yapar
+      const isCupRotation = compType === 'CUP' && (club.reputation || 65) >= 66;
+
+      const calcPickScore = (p, slotPos) => {
+        if (!p) return -999;
+        const av = this.isPlayerAvailable(p, compType) ? 1 : 0;
+        const eff = this.getEffectiveOvr(p, slotPos);
+        const fit = p.fitness !== undefined ? p.fitness : 100;
+        let rotPenalty = 0;
+        if (isCupRotation && fit < 82) rotPenalty += (85 - fit) * 0.35;
+        else if (fit < 68) rotPenalty += (72 - fit) * 0.45; // Yorgun yıldızı dinlendirip taze yedeğe şans ver
+        return av * 1000 + eff - rotPenalty;
+      };
+
       FORMATION_442.forEach((slotPos, idx) => {
         const cands = pool
           .filter(p => !used.has(p.id) && (p.pos === slotPos || this.parsePosParts(p.pos).primary === slotPos))
-          .sort((a, b) => (this.isPlayerAvailable(b, compType) ? 1 : 0) - (this.isPlayerAvailable(a, compType) ? 1 : 0) || (this.getEffectiveOvr(b, slotPos) - this.getEffectiveOvr(a, slotPos)));
+          .sort((a, b) => calcPickScore(b, slotPos) - calcPickScore(a, slotPos));
         if (cands.length) { xi[idx] = cands[0].id; used.add(cands[0].id); }
       });
 
@@ -581,7 +597,7 @@ window.FGM = window.FGM || {};
         if (xi[idx]) return;
         const cands = pool
           .filter(p => !used.has(p.id))
-          .sort((a, b) => ((this.isPlayerAvailable(b, compType) ? 1 : 0) - (this.isPlayerAvailable(a, compType) ? 1 : 0)) || (this.getEffectiveOvr(b, slotPos) - this.getEffectiveOvr(a, slotPos)));
+          .sort((a, b) => calcPickScore(b, slotPos) - calcPickScore(a, slotPos));
         if (cands.length) { xi[idx] = cands[0].id; used.add(cands[0].id); }
       });
 
@@ -591,15 +607,12 @@ window.FGM = window.FGM || {};
         for (let idx = 0; idx < FORMATION_442.length; idx++) {
           const slotPos = FORMATION_442[idx];
           const cur = playersMap[xi[idx]];
-          const curAvail = this.isPlayerAvailable(cur, compType) ? 1 : 0;
-          const curEff = cur ? this.getEffectiveOvr(cur, slotPos) : 0;
+          const curScore = calcPickScore(cur, slotPos);
           const bestBench = pool
             .filter(p => !used.has(p.id))
-            .sort((a, b) => ((this.isPlayerAvailable(b, compType) ? 1 : 0) - (this.isPlayerAvailable(a, compType) ? 1 : 0)) || (this.getEffectiveOvr(b, slotPos) - this.getEffectiveOvr(a, slotPos)))[0];
+            .sort((a, b) => calcPickScore(b, slotPos) - calcPickScore(a, slotPos))[0];
           if (!bestBench) continue;
-          const bAvail = this.isPlayerAvailable(bestBench, compType) ? 1 : 0;
-          const bEff = this.getEffectiveOvr(bestBench, slotPos);
-          if (bAvail > curAvail || (bAvail === curAvail && bEff > curEff)) {
+          if (calcPickScore(bestBench, slotPos) > curScore + 0.5) {
             if (cur) used.delete(cur.id);
             xi[idx] = bestBench.id;
             used.add(bestBench.id);

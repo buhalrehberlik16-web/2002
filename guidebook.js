@@ -21,7 +21,7 @@ window.FGM = window.FGM || {};
             </div>
             <div class="neg-box" style="border-color:#a855f7;">
               <strong style="color:#e9d5ff;display:block;margin-bottom:6px;">⭐ 4-4-2 Yıldız Bölge Bonusları (82+ OVR)</strong>
-              İlk 11'de <strong>kendi doğal mevkisinde</strong> oynayan her <strong>82+ OVR</strong> yıldız oyuncu takım fiziğine doğrudan bonus sağlar:<br>
+              İlk 11'de <strong>kendi doğal mevkisinde</strong> oynayan her <strong>82+ OVR</strong> yıldız oyuncu hem canlı maçta hem simülasyonlarda takıma doğrudan bonus sağlar:<br>
               • <strong>🧤 Kaleci (KL - 1 Slot):</strong> Geri çekilme refleks hızını <strong>+%20</strong> artırır.<br>
               • <strong>🛡️ Defans (DEF - 4 Slot):</strong> Her yıldız savunmacı yarı sahada top tutma süresini <strong>+%5</strong> uzatır (4 yıldızda <strong>+%20</strong>).<br>
               • <strong>⚙️ Orta Saha (OS - 4 Slot):</strong> Her yıldız orta saha şut açısı ve falsosunu <strong>+%25</strong> artırır (4 yıldızda <strong>+%100</strong>).<br>
@@ -45,8 +45,8 @@ window.FGM = window.FGM || {};
             <div class="neg-box">
               <strong style="color:var(--gold);display:block;margin-bottom:6px;">📅 Sezon Takvimi ve Dönemler</strong>
               • <strong>Temmuz – Ağustos (Yaz Transferi):</strong> İlk 2 hafta sezon öncesi hazırlık dönemidir, ardından ligler ve Avrupa ön elemeleri başlar.<br>
-              • <strong>Ocak (Kış Tatili & Ara Transfer):</strong> Ocak ayında 3 haftalık kış tatili ve ara transfer penceresi açılır. Aynı zamanda sözleşmesinin bitimine ≤6 ay kalan oyuncularla <strong>Bosman</strong> ön-sözleşmesi imzalanabilir.<br>
-              • <strong>Maaş Kesintileri:</strong> Kadro maaşları ve TV/Sponsorluk gelirleri <strong>Yaz ve Kış transfer dönemlerinin başında</strong> kasaya işlenir.
+              • <strong>Ocak (Kış Tatili & Ara Transfer):</strong> Ocak ayında 3 haftalık kış tatili ve ara transfer penceresi açılır. Aynı zamanda sözleşmesinin bitimine ≤1 yıl kalan oyuncularla <strong>Bosman</strong> ön-sözleşmesi imzalanabilir.<br>
+              • <strong>Maç & Dönem Gelirleri:</strong> Kadro maaşları ve TV/Sponsorluk gelirleri Yaz ve Kış dönemlerinin başında işlenir; tüm kulüpler (AI dahil) her maçtan turnuva ve itibarına göre <strong>İç Saha Gişe</strong> ile <strong>Galibiyet/Beraberlik Primi</strong> kazanır.
             </div>
             <div class="neg-box" style="border-color:#38bdf8;">
               <strong style="color:#7dd3fc;display:block;margin-bottom:6px;">❄️🌧️☀️ Hava Koşullarının Maça Etkisi</strong>
@@ -58,41 +58,47 @@ window.FGM = window.FGM || {};
         },
         {
           id: 'squad',
-          label: '📋 Kadro, Sağlık & Cezalar',
+          label: '📋 Kadro, Rol & Cezalar',
           html: `
             <div class="neg-box">
-              <strong style="color:var(--gold);display:block;margin-bottom:6px;">📊 Takım OVR, Kaptanlık & İkincil Mevki</strong>
+              <strong style="color:var(--gold);display:block;margin-bottom:6px;">📊 Takım OVR, Kaptanlık & Kadro Rolleri</strong>
               • Takım OVR puanı <strong>%88 İlk 11 ortalaması</strong> + <strong>%12 Yedek kulübesindeki en iyi 5 oyuncunun ortalaması</strong> ile hesaplanır.<br>
               • <strong>Kaptanlık Bonusu (©️):</strong> İlk 11'de seçtiğin kaptan sahada olduğu sürece takıma <strong>+1 OVR</strong> (25 yaş altıysa +0.6 OVR) liderlik bonusu kazandırır.<br>
-              • <strong>Mevki Cezası:</strong> Doğal mevkisinde oynayan oyuncu ceza almaz. Çift mevkili oyuncular ikincil mevkisinde daha düşük ceza alırken; uyumsuz mevkilerde <strong>-8 ile -28</strong> arası OVR düşüşü yaşanır.
+              • <strong>Kadro Rolü & Huzursuzluk:</strong> Kilit/As Takım sözü verilen veya 30 yaş altı potansiyelli oyuncular uzun süre yedek kalırsa <strong>⚠️ Rol Huzursuzluğu</strong> yaşar ve çözümlenmezse transfer listesine konulmayı talep eder. Sözleşmelerde beklenenden düşük rol vermek maaş talebini artırırken, daha yüksek rol vaat etmek oyuncuyu ikna etmeyi kolaylaştırır.
             </div>
             <div class="neg-box" style="border-color:#22c55e;">
               <strong style="color:#86efac;display:block;margin-bottom:6px;">🔋 Kondisyon, Sakatlık & Turnuva Bazlı Cezalar</strong>
               • Maç oynayan oyuncular her maç <strong>7–23 puan</strong> kondisyon kaybeder. Kondisyonu <strong>75'in altına</strong> inenler performans cezası alır; <strong>50'nin altına</strong> düşenler maça çıkamaz.<br>
               • <strong>Takvim Bazlı Sakatlık İyileşmesi:</strong> Sakatlık süreleri maç sayısına değil <strong>takvimdeki gerçek gün sayısına</strong> bağlıdır (kış tatili ve maçsız haftalarda da iyileşme sürer). Uzun süreli sakatlıklardan (3+ hafta) dönen oyuncular <strong>%60–70</strong>, hafif sakatlıklardan dönenler <strong>%75–85</strong> kondisyonla sahalara döner.<br>
-              • <strong>Turnuva Bazlı Kart Cezaları:</strong> Her kart yalnızca görüldüğü turnuvada geçerlidir (Ligde <strong>4 Sarı</strong>, Kupa/CL/UEFA'da <strong>3 Sarı</strong> veya <strong>Kırmızı Kart</strong> = o turnuvada 1 maç ceza). Şampiyonlar Ligi'nde cezalı olan oyuncu hafta sonu lig maçında oynayabilir.
+              • <strong>Turnuva Bazlı Kart Cezaları:</strong> Her kart yalnızca görüldüğü turnuvada geçerlidir (Ligde <strong>4 Sarı</strong>, Kupa/CL/UEFA'da <strong>3 Sarı</strong> veya <strong>Kırmızı Kart</strong> = o turnuvada 1 maç ceza).
             </div>`
         },
         {
           id: 'transfer',
-          label: '💼 Transfer, Fesih & Mali Kurallar',
+          label: '💼 Transfer, Pazarlık & Mali Kurallar',
           html: `
             <div class="neg-box">
-              <strong style="color:var(--gold);display:block;margin-bottom:6px;">🌟 Kadro Sınırları, Kiralık & İnatçı Oyuncular</strong>
-              • <strong>Kadro & Kiralık Kotası:</strong> Kadroda en az <strong>16 bonservisli oyuncu</strong> bulunmalıdır (kiralıklar sayılmaz) ve aynı sezonda en fazla <strong>5 kiralık oyuncu</strong> alınabilir.<br>
-              • <strong>İnatçı / Emekli Oyuncular (🚫):</strong> Yaşı ilerlemiş (33+) veya sezon sonu futbolu bırakacak oyuncuların bir kısmı o sezon boyunca <strong>transfer, kiralık veya sözleşme feshini kesinlikle reddeder</strong>.<br>
-              • <strong>Top 5 Lig & İtibar:</strong> UEFA ilk 5 ligindeki 85+ süperstarlar itibar 87+ olmadıkça ilk 5 lig dışına gitmez.
+              <strong style="color:var(--gold);display:block;margin-bottom:6px;">📤 Giden Teklifler, Ön Protokol & 4 Aşamalı Pazarlık</strong>
+              • <strong>1 Haftalık Teklif Süreci:</strong> Kulüplere gönderdiğin bonservis, kiralama ve takas teklifleri <strong>📤 Giden Teklifler</strong> sekmesine düşer ve <strong>1 hafta sonra</strong> yanıtlanır. Bu sürede rakip kulüpler de devreye girerse karşı teklif gelebilir.<br>
+              • <strong>Son Hafta Ön Protokolü:</strong> Transfer penceresinin son haftasında kabul edilen bir teklifin sözleşmesi pencere kapandıktan sonra imzalanırsa, oyuncu <strong>bir sonraki transfer dönemi açıldığı gün</strong> kadroya katılır.<br>
+              • <strong>Oyuncu Sabrı (4 Teklif):</strong> Sözleşme görüşmesinde oyuncunun reddettiği her teklif sabrını azaltır (<strong>2. Teklif → 3. Teklif → 4. Son Teklif</strong>). 4. teklif de reddedilirse oyuncu masadan kalkar.<br>
+              • <strong>Menajer Önerileri (🎩):</strong> 1 sezon boyunca kulüpsüz kalan serbest oyuncular beklentilerini düşürerek menajerleri aracılığıyla kulüplere önerilir; <strong>2 sezon kulüp bulamayanlar</strong> futbolu bırakır.
+            </div>
+            <div class="neg-box" style="border-color:#a855f7;">
+              <strong style="color:#e9d5ff;display:block;margin-bottom:6px;">🌟 Kadro Sınırları, Yabancı Kuralı & İtibar Tavanı</strong>
+              • <strong>Kadro & Kiralık Kotası:</strong> Kadroda en az <strong>16 bonservisli oyuncu</strong> bulunmalıdır ve aynı sezonda en fazla <strong>5 kiralık oyuncu</strong> alınabilir (6 aylık veya 1 yıllık kiralama seçilebilir).<br>
+              • <strong>3. ve 4. Lig Yabancı Yasağı:</strong> 3. ve 4. Lig statüsündeki kulüpler yabancı uyruklu oyuncu transfer edemez veya kiralayamaz.<br>
+              • <strong>İtibar Tavanı (80 / 83 / 97):</strong> Yerel lig ve kupa başarıları kulüp itibarını en fazla <strong>80</strong>'e, Avrupa kupalarında tur atlamak en fazla <strong>83</strong>'e çıkarabilir. <strong>84–97</strong> arası dünya elit itibarına yalnızca <strong>Şampiyonlar Ligi veya UEFA Kupası şampiyonu</strong> olarak ulaşılabilir.
             </div>
             <div class="neg-box" style="border-color:#38bdf8;">
-              <strong style="color:#7dd3fc;display:block;margin-bottom:6px;">✂️ Karşılıklı Sözleşme Feshi Pazarlığı</strong>
-              • Finans ekranından sözleşmeli oyunculara fesih tazminatı teklif edebilirsin. Oyuncular kalan toplam maaş alacakları üzerinden pazarlığa başlar: <strong>33+ yaş (%50)</strong>, <strong>30–32 yaş (%33)</strong>, <strong>30 yaş altı (%25)</strong>.<br>
-              • Gizli kabul eşiği üzerinden <strong>3 deneme hakkın</strong> vardır. 3 denemede anlaşma sağlanamazsa oyuncu görüşmeyi sonlandırır ve <strong>4 hafta (1 ay)</strong> boyunca yeniden fesih teklifi yapılamaz.
+              <strong style="color:#7dd3fc;display:block;margin-bottom:6px;">✂️ Karşılıklı Sözleşme Feshi & Satılık Baskısı</strong>
+              • Finans ekranından sözleşmeli oyunculara fesih tazminatı teklif edebilirsin (<strong>33+ yaş %50</strong>, <strong>30–32 yaş %33</strong>, <strong>30 yaş altı %25</strong> kalan alacak üzerinden 3 deneme hakkı).<br>
+              • Ayrılmak isteyip satılamayan oyuncular yeni sezona <strong>kilitli satılık listesinde</strong> başlar (yeni sözleşmeye ikna edilmedikçe listeden çıkarılamaz). Gelen teklifleri 2+ kez reddedersen oyuncu yeni sözleşme imzalamayı reddeder.
             </div>
             <div class="neg-box" style="border-color:#ef4444;">
               <strong style="color:#fca5a5;display:block;margin-bottom:6px;">🚨 Borç Durumu, Mali İhlal (-3 Puan) & Kovulma</strong>
               • Transfer dönemi açıldığında maaş ödemeleri nedeniyle kasa eksiye düşerse simülasyon otomatik durur ve oyuncu satarak/feshederek kasayı artıya geçirmen beklenir.<br>
-              • <strong>Mali Kurtarma Yaptırımı:</strong> Transfer penceresi kapandığında kasa hâlâ eksiyse oyun kilitlenmez; ancak federasyon <strong>-3 Puan Silme</strong> ve <strong>-3 Kulüp İtibarı</strong> cezası keser.<br>
-              • <strong>Yönetim Yaptırımı:</strong> Oluşan mali zarar <em>sezon başı bütçenin</em> <strong>%100'üne ulaşırsa yönetim seni doğrudan kovar</strong>; <strong>%50'si kadarsa</strong> güven kovulma eşiğine iner; <strong>%25 ve altındaysa</strong> zararın oranında yönetim güveni düşer.
+              • <strong>Mali Kurtarma Yaptırımı:</strong> Transfer penceresi kapandığında kasa hâlâ eksiyse federasyon <strong>-3 Puan Silme</strong> ve <strong>-3 Kulüp İtibarı</strong> cezası keser; zarar sezon başı bütçenin <strong>%100'üne ulaşırsa yönetim seni doğrudan kovar</strong>.
             </div>`
         }
       ]
@@ -116,7 +122,7 @@ window.FGM = window.FGM || {};
             </div>
             <div class="neg-box" style="border-color:#a855f7;">
               <strong style="color:#e9d5ff;display:block;margin-bottom:6px;">⭐ 4-4-2 Star Zone Bonuses (82+ OVR)</strong>
-              Every <strong>82+ OVR</strong> star player in your Starting XI playing in their <strong>natural position</strong> grants a direct physics bonus:<br>
+              Every <strong>82+ OVR</strong> star player in your Starting XI playing in their <strong>natural position</strong> grants a direct physics bonus in both live and simulated matches:<br>
               • <strong>🧤 Goalkeeper (GK - 1 Slot):</strong> Boosts backward retreat reflex speed by <strong>+20%</strong>.<br>
               • <strong>🛡️ Defenders (DEF - 4 Slots):</strong> Each star defender extends own-half ball holding time by <strong>+5%</strong> (up to <strong>+20%</strong> with 4 stars).<br>
               • <strong>⚙️ Midfielders (MID - 4 Slots):</strong> Each star midfielder increases shot curve and angle sharpness by <strong>+25%</strong> (up to <strong>+100%</strong>).<br>
@@ -140,8 +146,8 @@ window.FGM = window.FGM || {};
             <div class="neg-box">
               <strong style="color:var(--gold);display:block;margin-bottom:6px;">📅 Season Calendar & Windows</strong>
               • <strong>July – August (Summer Window):</strong> Starts with 2 pre-season weeks followed by league kickoffs and European qualifiers.<br>
-              • <strong>January (Winter Break & Mid-Season Window):</strong> Includes a 3-week winter break, open transfer window, and <strong>Bosman</strong> pre-contracts for players with ≤6 months left.<br>
-              • <strong>Wage Deductions:</strong> Squad wages and TV/Sponsorship income are processed once at the start of the <strong>Summer and Winter windows</strong>.
+              • <strong>January (Winter Break & Mid-Season Window):</strong> Includes a 3-week winter break, open transfer window, and <strong>Bosman</strong> pre-contracts for players with ≤1 year left.<br>
+              • <strong>Match & Window Finances:</strong> Squad wages and TV/Sponsorship income are processed at the start of the Summer and Winter windows; all clubs (including AI) earn <strong>Home Gate</strong> and <strong>Win/Draw Bonuses</strong> scaled by competition and reputation.
             </div>
             <div class="neg-box" style="border-color:#38bdf8;">
               <strong style="color:#7dd3fc;display:block;margin-bottom:6px;">❄️🌧️☀️ Weather Effects</strong>
@@ -153,13 +159,13 @@ window.FGM = window.FGM || {};
         },
         {
           id: 'squad',
-          label: '📋 Squad, Health & Bans',
+          label: '📋 Squad, Roles & Bans',
           html: `
             <div class="neg-box">
-              <strong style="color:var(--gold);display:block;margin-bottom:6px;">📊 Team OVR, Captaincy & Secondary Positions</strong>
+              <strong style="color:var(--gold);display:block;margin-bottom:6px;">📊 Team OVR, Captaincy & Squad Roles</strong>
               • Team OVR combines <strong>88% Starting XI average</strong> + <strong>12% Top 5 Bench players average</strong>.<br>
               • <strong>Captaincy Bonus (©️):</strong> Your designated captain gives a <strong>+1 OVR</strong> leadership boost while on the pitch (+0.6 if under age 25).<br>
-              • <strong>Position Penalty:</strong> Natural positions receive 0 penalty. Dual-position players take a reduced penalty in their secondary role, while mismatched roles incur <strong>-8 to -28</strong> OVR penalties.
+              • <strong>Squad Role & Unhappiness:</strong> Key/First Team players or under-30 prospects left on the bench develop <strong>⚠️ Role Unhappiness</strong> and will eventually request a transfer. Offering a lower squad role increases wage demands, while promising a higher role boosts acceptance.
             </div>
             <div class="neg-box" style="border-color:#22c55e;">
               <strong style="color:#86efac;display:block;margin-bottom:6px;">🔋 Fitness, Injuries & Competition-Specific Bans</strong>
@@ -170,24 +176,30 @@ window.FGM = window.FGM || {};
         },
         {
           id: 'transfer',
-          label: '💼 Transfers, Termination & Debt Rules',
+          label: '💼 Transfers, Negotiations & Debt Rules',
           html: `
             <div class="neg-box">
-              <strong style="color:var(--gold);display:block;margin-bottom:6px;">🌟 Squad Limits, Loans & Stubborn Veterans</strong>
-              • <strong>Owned & Loan Quotas:</strong> You must maintain at least <strong>16 owned players</strong> (loans do not count) and can have at most <strong>5 loaned-in players</strong> per season.<br>
-              • <strong>Refusing Exit (🚫):</strong> Some veterans (33+) or retiring players refuse all <strong>transfers, loans, and contract terminations</strong> for the entire season.<br>
-              • <strong>Top 5 League Rule:</strong> Superstars (85+ OVR) in UEFA Top 5 leagues refuse moves outside the Top 5 unless the buyer has 87+ reputation.
+              <strong style="color:var(--gold);display:block;margin-bottom:6px;">📤 Outgoing Offers, Pre-Agreements & 4-Step Talks</strong>
+              • <strong>1-Week Offer Reply:</strong> Buy, loan, and swap offers sent to clubs go to <strong>📤 Outgoing Offers</strong> and resolve after <strong>1 week</strong>. Rival clubs may enter a bidding war during that week.<br>
+              • <strong>Deadline Pre-Agreements:</strong> If an offer accepted on the final week is signed after the window closes, the player joins on the <strong>opening day of the next transfer window</strong>.<br>
+              • <strong>Player Patience (4 Offers):</strong> Each rejected contract offer lowers the player's patience (<strong>2nd Offer → 3rd Offer → 4th Final Offer</strong>). If the 4th offer fails, talks collapse.<br>
+              • <strong>Agent Offers (🎩):</strong> Free agents who remain unattached for 1 season lower their demands and are pitched via <strong>🎩 Agent Offers</strong>; players unattached for <strong>2 full seasons</strong> retire.
+            </div>
+            <div class="neg-box" style="border-color:#a855f7;">
+              <strong style="color:#e9d5ff;display:block;margin-bottom:6px;">🌟 Squad Limits, Foreign Ban & Reputation Caps</strong>
+              • <strong>Owned & Loan Quotas:</strong> Maintain at least <strong>16 owned players</strong> and at most <strong>5 loaned-in players</strong> per season (6-month or 1-year loans available).<br>
+              • <strong>Tier 3 & 4 Foreign Ban:</strong> Clubs in Tier 3 and Tier 4 leagues cannot sign or loan foreign players.<br>
+              • <strong>Reputation Caps (80 / 83 / 97):</strong> Domestic titles cap reputation at <strong>80</strong>, and European knockout progress caps at <strong>83</strong>. Reaching <strong>84–97</strong> elite world reputation requires winning the <strong>Champions League or UEFA Cup</strong>.
             </div>
             <div class="neg-box" style="border-color:#38bdf8;">
-              <strong style="color:#7dd3fc;display:block;margin-bottom:6px;">✂️ Mutual Contract Termination</strong>
-              • In the Finances tab, you can negotiate a mutual termination with contracted players. Initial demands are based on total remaining contract wages: <strong>Age 33+ (50%)</strong>, <strong>Age 30–32 (33%)</strong>, <strong>Under 30 (25%)</strong>.<br>
-              • You get <strong>3 negotiation attempts</strong> against a hidden acceptance threshold. If all 3 fail, talks collapse and termination is locked for <strong>4 weeks (1 month)</strong>.
+              <strong style="color:#7dd3fc;display:block;margin-bottom:6px;">✂️ Contract Termination & Forced Transfer Listing</strong>
+              • In the Finances tab, negotiate mutual contract terminations based on remaining wages (<strong>Age 33+ 50%</strong>, <strong>30–32 33%</strong>, <strong>Under 30 25%</strong>; 3 attempts).<br>
+              • Players demanding a transfer who remain unsold start the next season on a <strong>locked transfer list</strong> until sold or convinced to sign a new contract. Rejecting 2+ incoming offers makes the player refuse contract renewals.
             </div>
             <div class="neg-box" style="border-color:#ef4444;">
               <strong style="color:#fca5a5;display:block;margin-bottom:6px;">🚨 Debt, Financial Bailout (-3 Pts) & Sacking</strong>
               • If wage deductions push your balance into debt during a transfer window, calendar simulation automatically stops so you can sell or release players.<br>
-              • <strong>Window-Close Bailout:</strong> If you remain in debt when the transfer window closes, the game prevents a soft-lock by resetting cash to €0, deducting <strong>-3 League Points</strong>, and lowering club reputation by <strong>-3</strong>.<br>
-              • <strong>Board Punishment:</strong> If the debt reaches <strong>100% of your season-start budget</strong>, the board sacks you immediately; at <strong>50%+</strong>, confidence drops to the brink of sacking; at <strong>25% or less</strong>, confidence drops proportionally.
+              • <strong>Window-Close Bailout:</strong> Remaining in debt when the window closes triggers a <strong>-3 League Points</strong> and <strong>-3 Reputation</strong> penalty; debt reaching <strong>100% of your season-start budget</strong> results in immediate sacking.
             </div>`
         }
       ]

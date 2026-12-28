@@ -569,7 +569,7 @@ window.FGM = window.FGM || {};
 
     computeAiStep(dt) {
       const ai = this.ai, liveOpp = this.getLiveOppOvr();
-      const rNorm = clamp((liveOpp - 54) / 36, 0, 1);
+      const rNorm = clamp((liveOpp - 50) / 40, 0, 1);
       const gap = liveOpp - this.getLiveUserOvr();
       const scoreDiff = this.aScore - this.pScore;
       const min = this.currentMinute();
@@ -579,26 +579,27 @@ window.FGM = window.FGM || {};
       if (gap >= 5) {
         mode = scoreDiff >= 2 ? 'tacBal' : 'tacOff';
       } else if (gap <= -5) {
-        mode = ((scoreDiff === -1 && min >= 75) || (ko && scoreDiff < 0 && min >= 60)) ? 'tacBal' : 'tacDef';
+        mode = ((scoreDiff === -1 && min >= 72) || (ko && scoreDiff < 0 && min >= 58)) ? 'tacOff' : 'tacDef';
       } else {
         if (scoreDiff >= 1) mode = 'tacDef';
-        else if ((scoreDiff < 0 && min >= 70) || (scoreDiff <= -2 && min >= 52) || (ko && scoreDiff < 0 && min >= 58)) mode = 'tacOff';
+        else if ((scoreDiff < 0 && min >= 68) || (scoreDiff <= -2 && min >= 50) || (ko && scoreDiff < 0 && min >= 55)) mode = 'tacOff';
         else mode = 'tacBal';
       }
       ai.tacticKey = mode;
 
+      const lateUrgency = (scoreDiff < 0 && min >= 75) ? 1.07 : 1.0;
+
       const hw = ai.w / 2, hh = ai.h / 2;
       const minX = WALL_PAD + hw, maxX = W - WALL_PAD - hw;
-      const minY = GOAL_TOP_Y + hh + 14;
+      const minY = GOAL_TOP_Y + hh + 12;
       const maxY = (this.kickoffPending && this.kickoffSide === 'PLAYER') ? (H / 2 - 150) : (H / 2 - hh - 2);
-      const maxSpeed = (360 + rNorm * 430 + (mode === 'tacOff' ? 30 : 0)) * (this.weather?.padMult || 1);
+      const maxSpeed = (440 + rNorm * 380 + (mode === 'tacOff' ? 35 : 0)) * (this.weather?.padMult || 1) * lateUrgency;
 
       const b = this.ball;
       if (this.kickoffPending) {
         let tx = W / 2, ty = 175;
         if (this.kickoffSide === 'AI') {
           tx = b.x + (this.aiKickoffOffset || 0);
-          // Önce yatay hizalanıp sonra topa insin ki seçilen köşe açısını tam tutturabilsin
           if (Math.abs(ai.x - tx) > 5) {
             ty = Math.min(maxY, b.y - 36);
           } else {
@@ -614,32 +615,41 @@ window.FGM = window.FGM || {};
       let aimX = b.x;
       if (b.vy < -30 && b.y < H * 0.80) {
         const ttr = Math.max(0, (b.y - ai.y) / Math.abs(b.vy));
-        aimX = b.x + b.vx * Math.min(0.65, ttr) * (0.32 + rNorm * 0.58);
+        aimX = b.x + b.vx * Math.min(0.65, ttr) * (0.35 + rNorm * 0.55);
         if (aimX < WALL_PAD + 20) aimX = 2 * (WALL_PAD + 20) - aimX;
         if (aimX > W - WALL_PAD - 20) aimX = 2 * (W - WALL_PAD - 20) - aimX;
       }
 
-      let homeY = 178, engageY = H / 2 + 15, maxAtkY = H * 0.31;
-      if (mode === 'tacDef') { homeY = 142; engageY = H * 0.42; maxAtkY = H * 0.25; }
-      else if (mode === 'tacOff') { homeY = 248; engageY = H / 2 + 70; maxAtkY = H * 0.42; }
+      let homeY = 178, engageY = H / 2 + 20, maxAtkY = H * 0.34;
+      if (mode === 'tacDef') { homeY = 148; engageY = H * 0.45; maxAtkY = H * 0.28; }
+      else if (mode === 'tacOff') { homeY = 248; engageY = H / 2 + 70; maxAtkY = H * 0.44; }
 
-      if (this.aiHoldTimer >= 1.25) {
-        engageY = Math.max(engageY, H / 2 - 4);
-        maxAtkY = Math.max(maxAtkY, H * 0.45);
+      // Kendi yarı sahasında süre dolmaya başlamadan erken saldırganlaş (kart yememek için)
+      const clearingUrgency = this.aiHoldTimer >= 0.65;
+      if (clearingUrgency) {
+        engageY = H / 2 + 45;
+        maxAtkY = H * 0.48;
       }
 
-      const heatThreat = b.mult >= 1.70 && b.vy < 0;
+      const heatThreat = b.mult >= 1.70 && b.vy < 0 && !clearingUrgency;
       if (heatThreat) { homeY = Math.min(homeY, 152); maxAtkY = Math.min(maxAtkY, 210); }
 
       let tx = W / 2, ty = homeY;
       if (b.y < engageY) {
-        if (b.y < ai.y - 6) { tx = b.x < W / 2 ? b.x + 85 : b.x - 85; ty = Math.max(minY, b.y - 42); }
-        else {
-          tx = aimX + ai.aimBias; ty = Math.min(maxAtkY, Math.max(homeY, b.y - 34));
-          if (Math.abs(b.x - ai.x) < 62 && b.y > ai.y && b.y - ai.y < 115) ty = Math.min(maxAtkY, b.y + 16);
+        if (b.y < ai.y - 4) {
+          // Top çubuğun arkasındaysa kenardan hızla dolanıp topu öne çıkar
+          const goRight = b.x < W / 2;
+          tx = goRight ? Math.min(maxX, b.x + hw + 38) : Math.max(minX, b.x - hw - 38);
+          ty = Math.max(minY, b.y - 34);
+        } else {
+          tx = aimX + (clearingUrgency ? 0 : ai.aimBias);
+          ty = Math.min(maxAtkY, Math.max(homeY, b.y - 26));
+          if (Math.abs(b.x - ai.x) < (hw + 24) && b.y > ai.y && b.y - ai.y < 130) {
+            ty = Math.min(maxAtkY, b.y + 18);
+          }
         }
       } else {
-        tx = W / 2 + (b.x - W / 2) * (mode === 'tacOff' ? 0.58 : (mode === 'tacDef' ? 0.34 : 0.44));
+        tx = W / 2 + (b.x - W / 2) * (mode === 'tacOff' ? 0.58 : (mode === 'tacDef' ? 0.36 : 0.46));
         ty = homeY;
       }
 
@@ -647,9 +657,12 @@ window.FGM = window.FGM || {};
       const dx = tx - ai.x, dy = ty - ai.y, dist = Math.hypot(dx, dy);
       if (dist <= 1) return { dx: 0, dy: 0 };
 
-      let stepX = (dx / dist) * Math.min(dist, maxSpeed * dt);
-      let stepY = (dy / dist) * Math.min(dist, maxSpeed * dt);
-      if (stepY < 0) stepY *= Math.max(0.70, this.computeGkRetreatMult(this.oppGkOvr)) * (this.weather?.retreatMult || 1);
+      const effSpeed = clearingUrgency ? maxSpeed * 1.12 : maxSpeed;
+      const stepX = (dx / dist) * Math.min(dist, effSpeed * dt);
+      let stepY = (dy / dist) * Math.min(dist, effSpeed * dt);
+      if (stepY < 0 && !clearingUrgency && b.y >= ai.y) {
+        stepY *= Math.max(0.75, this.computeGkRetreatMult(this.oppGkOvr)) * (this.weather?.retreatMult || 1);
+      }
       return { dx: stepX, dy: stepY };
     },
 
@@ -746,8 +759,12 @@ window.FGM = window.FGM || {};
           else if ((b.heatHits || 0) >= 6) b.mult = Math.min(2.90, +(b.mult + 0.03).toFixed(3));
           if (b.mult >= (this.heatThreshold - 0.01)) b.heatHits = (b.heatHits || 0) + 1;
           FGM.Audio.hit(b.mult);
-          if (!isPlayer) this.ai.aimBias = b.mult >= 1.80 ? [-40, 40][Math.floor(Math.random() * 2)] : [-22, 0, 22][Math.floor(Math.random() * 3)];
-        }
+          if (!isPlayer) {
+            const weakUserGk = (this.userGkOvr || 75) < 72;
+            const cornerSpread = (b.mult >= 1.75 || weakUserGk) ? 38 : 24;
+            this.ai.aimBias = [-cornerSpread, 0, cornerSpread][Math.floor(Math.random() * 3)];
+          }
+       }
         const hitterOvr = isPlayer ? this.getLiveUserOvr() : this.getLiveOppOvr();
         const targetSpd = b.baseSpeed * b.mult * this.computeShotMult(hitterOvr) * (this.weather?.shotMult || 1);
         b.vx = Math.sin(theta) * targetSpd; b.vy = Math.cos(theta) * targetSpd * outDirY;

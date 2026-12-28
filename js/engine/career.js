@@ -1184,7 +1184,14 @@ function compactStateForSave(st) {
         p.negotiateLockUntilWeek = 0; p.termLockUntilWeek = 0; p.termPending = null;
         p.wageDemandMult = 1.0; p.listedFor = null;
         p.fitness = 100; p.wantsRaise = false; p.raiseWeeks = 0;
-		p.wantsTransfer = false; p.renewFailCount = 0; p.unsettledRoleWeeks = 0;
+     if (p.wantsTransfer && p.clubId === s.userClubId) {
+       p.listedFor = 'SELL';
+       p.forcedList = true;
+     } else {
+       p.listedFor = null;
+       p.forcedList = false;
+     }
+     p.wantsTransfer = false; p.renewFailCount = 0; p.unsettledRoleWeeks = 0; p.rejectedOffersCount = 0; p.negPatiencePenalty = 0;
       });
 
       const splitCandidates = new Set();
@@ -1238,6 +1245,29 @@ function compactStateForSave(st) {
       const tag = `${s.season}_${win}`;
       if (s.lastWageWindowProcessed === tag) return;
       s.lastWageWindowProcessed = tag;
+	     Object.values(s.players).forEach(p => {
+     if (p.pendingJoinClubId && s.clubs[p.pendingJoinClubId]) {
+       const targetCl = s.clubs[p.pendingJoinClubId];
+       const oldCl = p.clubId ? s.clubs[p.clubId] : null;
+       if (oldCl) {
+         oldCl.roster = oldCl.roster.filter(id => id !== p.id);
+         oldCl.lineup = (oldCl.lineup || []).filter(id => id !== p.id);
+         FGM.Rating.autoPickXI(oldCl, s.players);
+       }
+       targetCl.roster.push(p.id);
+       p.clubId = targetCl.id;
+       p.freeSeasons = 0;
+       p.contractYears = p.pendingJoinYears || 3;
+       p.wage = p.pendingJoinWage || p.wage;
+       if (p.pendingJoinStatus) p.status = p.pendingJoinStatus;
+       p.pendingJoinClubId = null;
+       if (targetCl.id === s.userClubId) {
+         const msg = FGM.L('newsPendingJoinDone', { player: p.name, club: targetCl.name });
+         FGM.Transfer.addNews(s, 'TRANSFER', msg, [p.id]);
+         FGM.Utils.showToast(FGM.L('toastPendingJoinTitle'), msg);
+       }
+     }
+   });
 
       // 6 aylık kiralık süresi dolan oyuncuları Kış Tatili başında asıl kulüplerine döndür
       if (win === 'WINTER') {
@@ -1464,8 +1494,11 @@ function compactStateForSave(st) {
         const fitAvg = fitN ? fitSum / fitN : 100;
         const overall = FGM.Rating.calcClubRating(club, s.players);
         // Hücum gücü (OS+FV ağırlıklı), Savunma gücü (DEF + Kaleci ağırlıklı)
-        const attack = overall * 0.45 + attAvg * 0.55;
-        const defense = overall * 0.40 + defAvg * 0.40 + gk * 0.20;
+        const sb = FGM.Rating.getLineupStarBonuses(club, s.players);
+        const starAttBonus = (sb.midStars || 0) * 0.65 + (sb.fwdStars || 0) * 1.15;
+        const starDefBonus = (sb.gkStars || 0) * 1.40 + (sb.defStars || 0) * 0.75;
+        const attack = overall * 0.45 + attAvg * 0.55 + starAttBonus;
+        const defense = overall * 0.40 + defAvg * 0.40 + gk * 0.20 + starDefBonus;
         const fitPenalty = fitAvg < 72 ? ((72 - fitAvg) * 0.12) : 0;
         return { attack: attack - fitPenalty, defense: defense - fitPenalty };
       };
@@ -2062,6 +2095,10 @@ function compactStateForSave(st) {
       if (!slot) return;
       this._skipCardsForClubId = (metrics && metrics.isLiveMatch) ? s.userClubId : null;
 	  this._liveExcludedIds = new Set([...(metrics.bannedPlayerIds || []), ...(metrics.oppBannedPlayerIds || [])]);
+      const slotComp = slot.type === 'CUP' ? 'CUP' : (slot.type === 'EURO' || slot.type === 'EURO_Q' ? 'CL' : 'LEAGUE');
+	   Object.values(s.clubs).forEach(c => {
+		 if (!c.isTempEuro && c.id !== s.userClubId) FGM.Rating.autoPickXI(c, s.players, slotComp);
+	   });
 
       const uComp = userMatch ? (slot.type === 'CUP' ? 'CUP' : (userMatch.comp === 'CL' ? 'CL' : (userMatch.comp === 'UEFA' ? 'UEFA' : 'LEAGUE'))) : 'LEAGUE';
       if (userMatch && metrics.userScorers) {
@@ -2203,6 +2240,10 @@ function compactStateForSave(st) {
       }
       FGM.Transfer.runAiTransfers(s);
       s.week++;
+	  FGM.Transfer.processOutgoingOffers(s);
+      FGM.Transfer.generateAgentOffers(s);
+
+      
       s.news = (s.news || []).filter(n => n.season === s.season && (s.week - n.week) <= 4);
       if (s.financeLog && s.financeLog.length > 60) s.financeLog.length = 60;
 
