@@ -36,8 +36,8 @@ window.FGM = window.FGM || {};
       if (canvas) return;
       canvas = document.getElementById('pitch');
       ctx = canvas.getContext('2d');
-	  canvas.width = W;
-	  canvas.height = H;
+      canvas.width = W;
+      canvas.height = H;
 
       const setTargetFromClient = (clientX, clientY, offsetY = 0) => {
         const r = canvas.getBoundingClientRect();
@@ -46,8 +46,26 @@ window.FGM = window.FGM || {};
         this.player.targetY = (clientY - r.top) * (H / r.height) + offsetY;
       };
 
-      canvas.addEventListener('mousemove', e => {
-        setTargetFromClient(e.clientX, e.clientY, 0);
+      // Sahaya tıklandığında imleci saha içine kilitle (maç aktifken ve penaltıda değilken)
+      canvas.addEventListener('click', () => {
+        if (!this.active || this.state === 'PEN_PLAY' || this.state === 'ET_WAIT' || this.state === 'PEN_WAIT' || this.state === 'FINISHED') return;
+        if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+          canvas.requestPointerLock();
+        }
+      });
+
+      // Mouse hareketini hem Pointer Lock (göreli hareket) hem normal imleç (sınırlandırılmış) için destekle
+      document.addEventListener('mousemove', e => {
+        if (!this.active || this.state === 'PEN_PLAY') return;
+        if (document.pointerLockElement === canvas) {
+          const r = canvas.getBoundingClientRect();
+          const scaleX = r.width ? (W / r.width) : 1;
+          const scaleY = r.height ? (H / r.height) : 1;
+          this.player.targetX = clamp(this.player.targetX + e.movementX * scaleX, 0, W);
+          this.player.targetY = clamp(this.player.targetY + e.movementY * scaleY, H / 2, H);
+        } else {
+          setTargetFromClient(e.clientX, e.clientY, 0);
+        }
       });
 
       const onTouch = e => {
@@ -593,7 +611,7 @@ window.FGM = window.FGM || {};
       const minX = WALL_PAD + hw, maxX = W - WALL_PAD - hw;
       const minY = GOAL_TOP_Y + hh + 12;
       const maxY = (this.kickoffPending && this.kickoffSide === 'PLAYER') ? (H / 2 - 150) : (H / 2 - hh - 2);
-      const maxSpeed = (440 + rNorm * 380 + (mode === 'tacOff' ? 35 : 0)) * (this.weather?.padMult || 1) * lateUrgency;
+      const maxSpeed = (340 + rNorm * 425 + (mode === 'tacOff' ? 30 : 0)) * (this.weather?.padMult || 1) * lateUrgency;
 
       const b = this.ball;
       if (this.kickoffPending) {
@@ -657,7 +675,7 @@ window.FGM = window.FGM || {};
       const dx = tx - ai.x, dy = ty - ai.y, dist = Math.hypot(dx, dy);
       if (dist <= 1) return { dx: 0, dy: 0 };
 
-      const effSpeed = clearingUrgency ? maxSpeed * 1.12 : maxSpeed;
+      const effSpeed = clearingUrgency ? maxSpeed * 1.03 : maxSpeed;
       const stepX = (dx / dist) * Math.min(dist, effSpeed * dt);
       let stepY = (dy / dist) * Math.min(dist, effSpeed * dt);
       if (stepY < 0 && !clearingUrgency && b.y >= ai.y) {
@@ -788,6 +806,7 @@ window.FGM = window.FGM || {};
     },
 
     onTimeExpired() {
+	  if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
       FGM.Audio.whistle();
       if (this.pScore !== this.aScore) { this.finishMatch(this.pScore > this.aScore ? this.userClub.id : this.oppClub.id, ''); return; }
       if (!this.matchInfo.knockout) { this.finishMatch(null, ''); return; }
@@ -882,6 +901,7 @@ window.FGM = window.FGM || {};
     },
 
     finishMatch(winnerId, extraNote) {
+	  if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
       this.state = 'FINISHED'; this.active = false; canvas.classList.remove('pen-mode');
       document.getElementById('penControlsBar').classList.add('hidden'); this.renderLiveScores(120);
 
