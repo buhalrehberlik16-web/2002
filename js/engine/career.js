@@ -1877,55 +1877,61 @@ function compactStateForSave(st) {
     },
 
     awardKnockoutOutcome(m, comp, phase, isQualifying) {
-      const s = this.state, winPts = isQualifying ? 1.0 : 2.0, drawPts = isQualifying ? 0.5 : 1.0;
-      if (m.note === 'PEN') { FGM.EuroCups.addCoeffPoints(s, m.a, drawPts); FGM.EuroCups.addCoeffPoints(s, m.b, drawPts); }
-      else if (m.winner) FGM.EuroCups.addCoeffPoints(s, m.winner, winPts);
+      const s = this.state;
       if (!m.winner) return;
       const winner = s.clubs[m.winner], loser = s.clubs[m.winner === m.a ? m.b : m.a];
       if (!winner || !loser) return;
 
-    const repDiff = (loser.reputation || 65) - (winner.reputation || 65);
-    if (repDiff >= 12 && (winner.reputation || 65) < 83) {
-      loser.reputation = clamp((loser.reputation || 65) - 3, 40, 97);
-      winner.reputation = clamp((winner.reputation || 65) + 2, 40, 83);
-    } else if (repDiff >= 7 && (winner.reputation || 65) < 83) {
-      loser.reputation = clamp((loser.reputation || 65) - 2, 40, 97);
-      winner.reputation = clamp((winner.reputation || 65) + 1, 40, 83);
-    } else if (repDiff >= 3) {
-      loser.reputation = clamp((loser.reputation || 65) - 1, 40, 97);
-    }
-
-    let repGain = 0, cashBonus = 0, stageKey = '';
-    if (comp === 'CL') {
-      if (phase === 'Q3') { repGain = 1; cashBonus = 3.5; stageKey = 'finClGroupBonus'; }
-      else if (phase === 'R16') { repGain = 1; cashBonus = 2.5; stageKey = 'finClQfBonus'; }
-      else if (phase === 'QF') { repGain = 1; cashBonus = 3.2; stageKey = 'finClSfBonus'; }
-      else if (phase === 'SF') { repGain = 1; cashBonus = 4.0; stageKey = 'finClFinalBonus'; }
-      else if (phase === 'FINAL') { repGain = 3; cashBonus = 6.5; stageKey = 'finClChampBonus'; }
-    } else if (comp === 'UEFA') {
-      if (phase === 'R2') { cashBonus = 0.5; stageKey = 'finUefaR32Bonus'; }
-      else if (phase === 'R32') { cashBonus = 0.8; stageKey = 'finUefaR16Bonus'; }
-      else if (phase === 'R16') { repGain = 1; cashBonus = 1.2; stageKey = 'finUefaQfBonus'; }
-      else if (phase === 'QF') { repGain = 1; cashBonus = 1.6; stageKey = 'finUefaSfBonus'; }
-      else if (phase === 'SF') { repGain = 1; cashBonus = 2.0; stageKey = 'finUefaFinalBonus'; }
-      else if (phase === 'FINAL') { repGain = 2; cashBonus = 3.0; stageKey = 'finUefaChampBonus'; }
-    }
-    if (phase === 'FINAL') {
-      (winner.roster || []).forEach(pid => { if (s.players[pid]) s.players[pid].trophyBoost = clamp((s.players[pid].trophyBoost || 0) + 0.10, 0, 0.35); });
-    }
-    if (repGain > 0) {
-      const maxCap = phase === 'FINAL' ? 97 : 83;
-      if ((winner.reputation || 65) < maxCap) {
-        winner.reputation = clamp((winner.reputation || 65) + repGain, 40, maxCap);
+      const isQualPhase = isQualifying || (comp === 'CL' && (phase === 'Q2' || phase === 'Q3')) || (comp === 'UEFA' && phase === 'Q');
+      if (isQualPhase) {
+        FGM.EuroCups.addCoeffPoints(s, winner.id, 2.0);
+        FGM.EuroCups.addCoeffPoints(s, loser.id, 0.5);
+      } else {
+        FGM.EuroCups.addCoeffPoints(s, winner.id, 3.5);
+        FGM.EuroCups.addCoeffPoints(s, loser.id, 1.0);
       }
-    }
-      if (repGain > 0) winner.reputation = clamp((winner.reputation || 65) + repGain, 40, 97);
+
+      const repDiff = (loser.reputation || 65) - (winner.reputation || 65);
+      if (repDiff >= 12 && (winner.reputation || 65) < 83) {
+        loser.reputation = clamp((loser.reputation || 65) - 3, 40, 97);
+        winner.reputation = clamp((winner.reputation || 65) + 2, 40, 83);
+      } else if (repDiff >= 7 && (winner.reputation || 65) < 83) {
+        loser.reputation = clamp((loser.reputation || 65) - 2, 40, 97);
+        winner.reputation = clamp((winner.reputation || 65) + 1, 40, 83);
+      } else if (repDiff >= 3) {
+        loser.reputation = clamp((loser.reputation || 65) - 1, 40, 97);
+      }
+
+      let repGain = 0, cashBonus = 0, stageKey = '';
+      if (comp === 'CL') {
+        if (phase === 'Q3') { repGain = 1; cashBonus = 3.5; stageKey = 'finClGroupBonus'; }
+        else if (phase === 'R16') { repGain = 1; cashBonus = 2.5; stageKey = 'finClQfBonus'; }
+        else if (phase === 'QF') { repGain = 1; cashBonus = 3.2; stageKey = 'finClSfBonus'; }
+        else if (phase === 'SF') { repGain = 1; cashBonus = 4.0; stageKey = 'finClFinalBonus'; }
+        else if (phase === 'FINAL') { repGain = 3; cashBonus = 6.5; stageKey = 'finClChampBonus'; }
+      } else if (comp === 'UEFA') {
+        if (phase === 'R2') { cashBonus = 0.5; stageKey = 'finUefaR32Bonus'; }
+        else if (phase === 'R32') { cashBonus = 0.8; stageKey = 'finUefaR16Bonus'; }
+        else if (phase === 'R16') { repGain = 1; cashBonus = 1.2; stageKey = 'finUefaQfBonus'; }
+        else if (phase === 'QF') { repGain = 1; cashBonus = 1.6; stageKey = 'finUefaSfBonus'; }
+        else if (phase === 'SF') { repGain = 1; cashBonus = 2.0; stageKey = 'finUefaFinalBonus'; }
+        else if (phase === 'FINAL') { repGain = 2; cashBonus = 3.0; stageKey = 'finUefaChampBonus'; }
+      }
+      if (phase === 'FINAL') {
+        (winner.roster || []).forEach(pid => { if (s.players[pid]) s.players[pid].trophyBoost = clamp((s.players[pid].trophyBoost || 0) + 0.10, 0, 0.35); });
+      }
+      if (repGain > 0) {
+        const maxCap = phase === 'FINAL' ? 97 : 83;
+        if ((winner.reputation || 65) < maxCap) {
+          winner.reputation = clamp((winner.reputation || 65) + repGain, 40, maxCap);
+        }
+      }
       if (cashBonus > 0 && !winner.isTempEuro) {
         winner.budget = +(winner.budget + cashBonus).toFixed(2);
         if (winner.id === s.userClubId) s.financeLog.unshift({ week: s.week, season: s.season, text: FGM.L(stageKey), amount: +cashBonus });
       }
     },
-
+	
     resolveQualifyingMatches(arr, userCompMatch, userCompName, phase, uG, oG, winnerId, note, preSimMap, rewardM) {
       const s = this.state;
       (arr || []).forEach(m => {

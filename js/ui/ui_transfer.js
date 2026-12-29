@@ -271,7 +271,7 @@ FGM.UI = FGM.UI || {};
             if (p) this.openNegotiationModal(p, off.type);
           };
         });
-                document.querySelectorAll('[data-out-sign]').forEach(btn => {
+        document.querySelectorAll('[data-out-sign]').forEach(btn => {
           btn.onclick = () => {
             const off = (s.outgoingOffers || []).find(o => o.id === btn.dataset.outSign);
             const p = off ? s.players[off.playerId] : null;
@@ -305,9 +305,7 @@ FGM.UI = FGM.UI || {};
                 FGM.Utils.showToast(FGM.L('errNoBudget'), '');
                 return;
               }
-              s.outgoingOffers = (s.outgoingOffers || []).filter(o => o.id !== off.id);
-              FGM.Transfer.executeSwap(userClub, sc, p, sp, off.cash, s);
-              FGM.Audio.cash(); FGM.Career.save(); FGM.UI.Hub.refreshHeaderAndTopBar(); this.render();
+              this.openBuyContractModal(p, off.cash || 0, sp);
             }
           };
         });
@@ -377,7 +375,7 @@ FGM.UI = FGM.UI || {};
             const c = s.clubs[p.clubId];
             if (!c || c.isTempEuro || (leagueF !== 'ALL' && c.leagueId !== leagueF)) return;
             if (!open || c.roster.length <= FGM.Transfer.MIN_SQUAD) return;
-            if (FGM.Transfer.getAskingPrice(c, p) <= userClub.budget && FGM.Transfer.checkPlayerAcceptance(userClub, c, p, s, false).ok) {
+            if (FGM.Transfer.checkPlayerAcceptance(userClub, c, p, s, false).ok) {
               list.push(p);
             }
           });
@@ -390,11 +388,9 @@ FGM.UI = FGM.UI || {};
               if (!c || c.isTempEuro || c.roster.length <= FGM.Transfer.MIN_SQUAD || (leagueF !== 'ALL' && c.leagueId !== leagueF)) return;
               if ((c.lineup || []).includes(p.id)) return;
               if (!FGM.Transfer.checkPlayerAcceptance(userClub, c, p, s, true).ok) return;
-              const wCost = +(p.wage || FGM.Rating.calcPeriodWage(p)).toFixed(4);
               const polMax = FGM.Transfer.getLoanPolicy(c, p, s, 0, 100, userClub);
               if (polMax.isStarterBlocked || (polMax.chance < 40 && !FGM.Transfer.isLoanListed(c, p, s))) return;
-              const minLoanNeed = polMax.requiresFee ? +(polMax.suggestedFee + wCost * 0.5).toFixed(4) : +(wCost * 0.5).toFixed(4);
-              if (minLoanNeed <= userClub.budget) list.push(p);
+              list.push(p);
             });
           }
         } else if (affordSub === 'FREE') {
@@ -402,10 +398,9 @@ FGM.UI = FGM.UI || {};
           (s.freeAgents || []).forEach(id => {
             const p = s.players[id];
             if (!p || p.retiringEndOfSeason || !passesQuickFilter(p)) return;
-            if (!FGM.Transfer.checkPlayerAcceptance(userClub, null, p, s, false).ok) return;
-            const signCost = FGM.Rating.calcSigningBonus(p, 'FREE');
-            const expW = FGM.Rating.getExpectedWage(p, 'FREE', userClub);
-            if (userClub.budget >= signCost && userClub.budget >= expW * 0.5) list.push(p);
+            if (FGM.Transfer.checkPlayerAcceptance(userClub, null, p, s, false).ok) {
+              list.push(p);
+            }
           });
         } else if (affordSub === 'BOSMAN') {
           modeNote = `<div class="neg-box" style="border-color:var(--gold);">${FGM.L('noteAffordBosman', { budget: fmtMoney(userClub.budget) })}</div>`;
@@ -415,8 +410,7 @@ FGM.UI = FGM.UI || {};
             if ((p.contractYears || 1) > 1) return;
             const c = s.clubs[p.clubId];
             if (!c || c.isTempEuro || (leagueF !== 'ALL' && c.leagueId !== leagueF)) return;
-            const signCost = FGM.Rating.calcSigningBonus(p, 'BOSMAN');
-            if (userClub.budget >= signCost && FGM.Transfer.checkPlayerAcceptance(userClub, c, p, s, false).ok) {
+            if (FGM.Transfer.checkPlayerAcceptance(userClub, c, p, s, false).ok) {
               list.push(p);
             }
           });
@@ -992,6 +986,13 @@ FGM.UI = FGM.UI || {};
 
       const completeBuyDeal = (yrs, wageM, role) => {
         s.outgoingOffers = (s.outgoingOffers || []).filter(o => o.playerId !== player.id);
+        if (swapPlayer) {
+          FGM.Transfer.executeSwap(userClub, seller, player, swapPlayer, agreedFee, s);
+          player.contractYears = yrs;
+          player.wage = wageM;
+          player.status = role;
+          return;
+        }
         if (!FGM.Transfer.isWindowOpen(s)) {
           userClub.budget = +(userClub.budget - agreedFee).toFixed(4);
           if (seller) seller.budget = +(seller.budget + agreedFee).toFixed(4);
@@ -1007,7 +1008,7 @@ FGM.UI = FGM.UI || {};
           FGM.Transfer.executeBuy(userClub, seller, player, agreedFee, s, yrs, wageM, role);
         }
       };
-
+	  
       const getRole = () => Number(document.getElementById('bcRole').value);
       const upd = this.renderDynamicChanceWidget('bcChanceBox', userClub, player, 'BUY', () => Number(document.getElementById('bcYears').value), () => this.euroInputToM('bcWage'), null, getRole);
       document.getElementById('bcYears').onchange = upd;

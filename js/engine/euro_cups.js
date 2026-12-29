@@ -127,11 +127,11 @@ window.FGM = window.FGM || {};
           const cids = (state.leagueClubIds && state.leagueClubIds[l.id]) || l.clubs.map(cl => cl.id);
           cids.forEach(cid => entries.push({ cid, tier: l.tier, rep: state.clubs[cid]?.reputation || 60 }));
         });
+        entries.sort((a, b) => a.tier - b.tier || b.rep - a.rep);
+        if (entries.length > 128) entries.length = 128;
         const N = entries.length;
         if (N < 2) return;
 
-        entries.sort((a, b) => a.tier - b.tier || b.rep - a.rep);
-		if (entries.length > 128) entries.length = 128;
         let targetPow = 2;
         while (targetPow * 2 <= N && targetPow < 64) targetPow *= 2;
         const excess = Math.max(0, N - targetPow);
@@ -268,6 +268,8 @@ window.FGM = window.FGM || {};
       if (clDirectList.length < 16 || clQ3DirectList.length < 16 || clQ2List.length < 32 || uefaR1DirectList.length < 64 || uefaQList.length < 32) {
         const extra = Object.values(state.clubs).filter(c => !used.has(c.id)).sort((a, b) => b.reputation - a.reputation);
         extra.forEach(c => {
+          // Hiçbir ülkeye 8 takımdan (CL 4 + UEFA 4) fazla kontenjan verilmesin ki puan böleni şişmesin
+          if (!c.isTempEuro && c.countryId && (countryEntrantCounts[c.countryId] || 0) >= 8) return;
           let added = false;
           if (clDirectList.length < 16) { clDirectList.push(c.id); added = true; }
           else if (clQ3DirectList.length < 16) { clQ3DirectList.push(c.id); added = true; }
@@ -277,7 +279,7 @@ window.FGM = window.FGM || {};
           if (added) { used.add(c.id); if (c.countryId) countryEntrantCounts[c.countryId] = (countryEntrantCounts[c.countryId] || 0) + 1; }
         });
       }
-
+	  
       Object.values(ur.countries).forEach(row => {
         row.currentRaw = 0;
         row.entrants = Math.max(1, countryEntrantCounts[row.countryId] || 1);
@@ -336,7 +338,7 @@ window.FGM = window.FGM || {};
         const winners = cl.q3.map(m => m.winner);
         cl.q3Losers = cl.q3.map(m => (m.winner === m.a ? m.b : m.a));
         const all32 = [...cl.directGroup, ...winners];
-        all32.forEach(cid => this.addCoeffPoints(state, cid, 1));
+        all32.forEach(cid => this.addCoeffPoints(state, cid, 4));
         this.buildClGroupStage(cl, all32);
         cl.phase = 'GROUP';
       } else if (cl.phase === 'GROUP' && cl.round >= 6) {
