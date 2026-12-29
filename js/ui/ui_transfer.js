@@ -956,7 +956,7 @@ FGM.UI = FGM.UI || {};
       };
     },
 
-    openBuyContractModal(player, agreedFee) {
+    openBuyContractModal(player, agreedFee, swapPlayer = null) {
       const s = FGM.Career.state, userClub = FGM.Career.getUserClub(), seller = s.clubs[player.clubId];
       const pref = FGM.Rating.getContractPreference(player);
       const expRole = FGM.Rating.getExpectedSquadRole(player, userClub, 'BUY');
