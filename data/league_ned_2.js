@@ -4,7 +4,7 @@
   FGM.Registry.registerLeague({
     id: 'NED_2', countryId: 'NED', tier: 2,
     name: { tr: 'Hollanda Eerste Divisie', en: 'Eerste Divisie' },
-    reputation: 64, promotionCount: 2, relegationCount: 0,
+    reputation: 64, promotionCount: 3, relegationCount: 3,
     clubs: [
       { id: 'NED_ZWO', short: 'ZWO', name: 'FC Zwolle', stadium: 'Oosterenk', reputation: 66, budget: 3, kit1: ['#1d4ed8', '#ffffff'], kit2: ['#ffffff', '#1d4ed8'], pattern: 'hoop',
         players: [

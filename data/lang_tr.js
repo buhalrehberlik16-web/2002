@@ -897,7 +897,7 @@
     negSpecificCounterMsg: '💬 {player}, {issues} ve kendi şartlarını sundu (%{ch}):',
     btnConfirmLoanNow: '✅ Kiralamayı Onayla',
     btnDeclineLoanNow: '❌ Reddet',
-
+    toastSoldDone: '✅ Anlaşma Tamamlandı!',
 
   });
 })(window.FGM);

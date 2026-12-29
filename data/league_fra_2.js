@@ -4,7 +4,7 @@
   FGM.Registry.registerLeague({
     id: 'FRA_2', countryId: 'FRA', tier: 2,
     name: { tr: 'Fransa 2. Lig (Division 2)', en: 'French Division 2' },
-    reputation: 64, promotionCount: 2, relegationCount: 2,
+    reputation: 64, promotionCount: 3, relegationCount: 3,
     clubs: [
       { id: 'FRA_AJA', short: 'AJA', name: 'AC Ajaccio', stadium: 'François Coty', reputation: 66, budget: 3.5, kit1: ['#dc2626', '#ffffff'], kit2: ['#ffffff', '#dc2626'], pattern: 'stripe',
         players: [

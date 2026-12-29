@@ -4,7 +4,7 @@
   FGM.Registry.registerLeague({
     id: 'SCO_2', countryId: 'SCO', tier: 2,
     name: { tr: 'İskoçya 1. Ligi (First Division)', en: 'Scottish First Division' },
-    reputation: 61, promotionCount: 1, relegationCount: 2,
+    reputation: 61, promotionCount: 3, relegationCount: 3,
     clubs: [
       { id: 'SCO_PAR', short: 'PAR', name: 'Partick Thistle', stadium: 'Firhill', reputation: 64, budget: 2.2, kit1: ['#dc2626', '#facc15'], kit2: ['#111827', '#facc15'], pattern: 'hoop',
         players: [

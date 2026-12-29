@@ -9,7 +9,7 @@
   FGM.Registry.registerLeague({
     id: 'RUS_1', countryId: 'RUS', tier: 1,
     name: { tr: 'Rusya Premier Ligi', en: 'Russian Premier League' },
-    reputation: 73, relegationCount: 2,
+    reputation: 73, relegationCount: 3,
     clubs: [
       {
         id: 'RUS_LOK', short: 'LOK', name: 'Lokomotiv Moscow', stadium: 'Lokomotiv Stadium',

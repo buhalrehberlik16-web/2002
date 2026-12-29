@@ -4,7 +4,7 @@
   FGM.Registry.registerLeague({
     id: 'RUS_2', countryId: 'RUS', tier: 2,
     name: { tr: 'Rusya 1. Ligi (FNL)', en: 'Russian First Division' },
-    reputation: 61, promotionCount: 2, relegationCount: 3,
+    reputation: 61, promotionCount: 3, relegationCount: 3,
     clubs: [
       { id: 'RUS_RUB', short: 'RUB', name: 'Rubin Kazan', stadium: 'Central Stadium', reputation: 65, budget: 4.5, kit1: ['#7f1d1d', '#16a34a'], kit2: ['#ffffff', '#7f1d1d'], pattern: 'plain',
         players: [

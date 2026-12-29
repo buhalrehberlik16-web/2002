@@ -9,7 +9,7 @@
   FGM.Registry.registerLeague({
     id: 'BEL_1', countryId: 'BEL', tier: 1,
     name: { tr: 'Belçika Jupiler League', en: 'Belgian First Division' },
-    reputation: 73, relegationCount: 2,
+    reputation: 73, relegationCount: 3,
     clubs: [
       {
         id: 'BEL_GNK', short: 'GNK', name: 'KRC Genk', stadium: 'Fenixstadion',

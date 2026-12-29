@@ -12,6 +12,57 @@ window.FGM = window.FGM || {};
     return Math.hypot(r1 - r2, g1 - g2, b1 - b2);
   }
 
+  // Regionalliga Nord & Süd (2001/02) Gerçek Kulüp Renkleri ve Desenleri
+  const CLUB_KIT_OVERRIDES = {
+    GER_BRA: { kit1: ['#facc15', '#1d4ed8'], kit2: ['#1d4ed8', '#facc15'], pattern: 'stripe' }, // Eintracht Braunschweig (Sarı-Mavi)
+    GER_LUB: { kit1: ['#16a34a', '#ffffff'], kit2: ['#ffffff', '#16a34a'], pattern: 'stripe' }, // VfB Lübeck (Yeşil-Beyaz)
+    GER_RWE: { kit1: ['#dc2626', '#ffffff'], kit2: ['#ffffff', '#dc2626'], pattern: 'half' },   // Rot-Weiss Essen (Kırmızı-Beyaz)
+    GER_OSN: { kit1: ['#6d28d9', '#ffffff'], kit2: ['#ffffff', '#6d28d9'], pattern: 'plain' },  // VfL Osnabrück (Mor-Beyaz)
+    GER_WAT: { kit1: ['#111827', '#ffffff'], kit2: ['#ffffff', '#111827'], pattern: 'stripe' }, // SG Wattenscheid 09 (Siyah-Beyaz)
+    GER_UER: { kit1: ['#dc2626', '#1d4ed8'], kit2: ['#ffffff', '#dc2626'], pattern: 'half' },   // KFC Uerdingen 05 (Kırmızı-Mavi)
+    GER_CHE: { kit1: ['#38bdf8', '#ffffff'], kit2: ['#ffffff', '#38bdf8'], pattern: 'plain' },  // Chemnitzer FC (Gök Mavisi-Beyaz)
+    GER_PAD: { kit1: ['#1d4ed8', '#111827'], kit2: ['#ffffff', '#1d4ed8'], pattern: 'stripe' }, // SC Paderborn 07 (Mavi-Siyah)
+    GER_DUS: { kit1: ['#dc2626', '#ffffff'], kit2: ['#ffffff', '#dc2626'], pattern: 'diag' },   // Fortuna Düsseldorf (Kırmızı-Beyaz)
+    GER_ERZ: { kit1: ['#6d28d9', '#ffffff'], kit2: ['#ffffff', '#6d28d9'], pattern: 'stripe' }, // Erzgebirge Aue (Mor-Beyaz)
+    GER_MAG: { kit1: ['#1d4ed8', '#ffffff'], kit2: ['#ffffff', '#1d4ed8'], pattern: 'stripe' }, // 1. FC Magdeburg (Mavi-Beyaz)
+    GER_PRE: { kit1: ['#16a34a', '#111827'], kit2: ['#ffffff', '#16a34a'], pattern: 'stripe' }, // Preußen Münster (Yeşil-Siyah-Beyaz)
+    GER_VER: { kit1: ['#111827', '#ffffff'], kit2: ['#ffffff', '#111827'], pattern: 'half' },   // SC Verl (Siyah-Beyaz)
+    GER_HOL: { kit1: ['#1d4ed8', '#dc2626'], kit2: ['#ffffff', '#1d4ed8'], pattern: 'hoop' },   // Holstein Kiel (Mavi-Beyaz-Kırmızı)
+    GER_DRE: { kit1: ['#facc15', '#111827'], kit2: ['#111827', '#facc15'], pattern: 'stripe' }, // Dresdner SC (Sarı-Siyah)
+    GER_FOR: { kit1: ['#dc2626', '#111827'], kit2: ['#ffffff', '#dc2626'], pattern: 'hoop' },   // Fortuna Köln (Kırmızı-Beyaz-Siyah)
+    GER_LEV2: { kit1: ['#111827', '#dc2626'], kit2: ['#ffffff', '#dc2626'], pattern: 'diag' },  // Bayer Leverkusen II
+    GER_WER2: { kit1: ['#16a34a', '#ffffff'], kit2: ['#ffffff', '#16a34a'], pattern: 'plain' }, // Werder Bremen II
+    GER_BUR: { kit1: ['#111827', '#ffffff'], kit2: ['#ffffff', '#111827'], pattern: 'plain' },  // Wacker Burghausen (Siyah-Beyaz)
+    GER_TRI: { kit1: ['#1d4ed8', '#111827'], kit2: ['#ffffff', '#1d4ed8'], pattern: 'stripe' }, // Eintracht Trier (Mavi-Siyah)
+    GER_REG: { kit1: ['#dc2626', '#ffffff'], kit2: ['#ffffff', '#dc2626'], pattern: 'hoop' },   // Jahn Regensburg (Kırmızı-Beyaz)
+    GER_AAL: { kit1: ['#111827', '#ffffff'], kit2: ['#ffffff', '#111827'], pattern: 'stripe' }, // VfR Aalen (Siyah-Beyaz)
+    GER_ERF: { kit1: ['#dc2626', '#ffffff'], kit2: ['#ffffff', '#dc2626'], pattern: 'stripe' }, // Rot-Weiß Erfurt (Kırmızı-Beyaz)
+    GER_WEH: { kit1: ['#dc2626', '#111827'], kit2: ['#ffffff', '#dc2626'], pattern: 'stripe' }, // SV Wehen (Kırmızı-Siyah)
+    GER_SIE: { kit1: ['#dc2626', '#ffffff'], kit2: ['#ffffff', '#dc2626'], pattern: 'half' },   // Sportfreunde Siegen (Kırmızı-Beyaz)
+    GER_OFF: { kit1: ['#dc2626', '#ffffff'], kit2: ['#ffffff', '#dc2626'], pattern: 'diag' },   // Kickers Offenbach (Kırmızı-Beyaz)
+    GER_STU2: { kit1: ['#dc2626', '#ffffff'], kit2: ['#ffffff', '#dc2626'], pattern: 'hoop' },  // VfB Stuttgart II
+    GER_STG: { kit1: ['#1d4ed8', '#ffffff'], kit2: ['#ffffff', '#1d4ed8'], pattern: 'plain' },  // Stuttgarter Kickers (Mavi-Beyaz)
+    GER_HOF: { kit1: ['#1d4ed8', '#ffffff'], kit2: ['#ffffff', '#1d4ed8'], pattern: 'half' },   // TSG Hoffenheim (Mavi-Beyaz)
+    GER_ELV: { kit1: ['#111827', '#ffffff'], kit2: ['#ffffff', '#111827'], pattern: 'diag' },   // SV Elversberg (Siyah-Beyaz)
+    GER_DAR: { kit1: ['#1d4ed8', '#ffffff'], kit2: ['#ffffff', '#1d4ed8'], pattern: 'hoop' },   // SV Darmstadt 98 (Mavi-Beyaz)
+    GER_FUL: { kit1: ['#dc2626', '#111827'], kit2: ['#ffffff', '#dc2626'], pattern: 'half' },   // Borussia Fulda (Kırmızı-Siyah)
+    GER_ANS: { kit1: ['#16a34a', '#ffffff'], kit2: ['#ffffff', '#16a34a'], pattern: 'half' },   // SpVgg Ansbach (Yeşil-Beyaz)
+    GER_KAI2: { kit1: ['#7f1d1d', '#ffffff'], kit2: ['#ffffff', '#7f1d1d'], pattern: 'plain' }, // 1. FC Kaiserslautern II
+    GER_BAY2: { kit1: ['#dc2626', '#1d4ed8'], kit2: ['#ffffff', '#dc2626'], pattern: 'stripe' }, // Bayern München II
+    GER_MAN2: { kit1: ['#1d4ed8', '#111827'], kit2: ['#ffffff', '#1d4ed8'], pattern: 'half' }   // Waldhof Mannheim II
+  };
+
+  function getResolvedClubVisual(club) {
+    if (!club) return { kit1: ['#1d4ed8', '#ffffff'], kit2: ['#dc2626', '#ffffff'], pattern: 'stripe' };
+    const ov = CLUB_KIT_OVERRIDES[club.id];
+    if (ov) return ov;
+    return {
+      kit1: club.kit1 || ['#1d4ed8', '#ffffff'],
+      kit2: club.kit2 || ['#dc2626', '#ffffff'],
+      pattern: club.pattern || 'stripe'
+    };
+  }
+
   FGM.SVG = {
     flag(id, sizeClass = '') {
       let body = `<rect width="30" height="20" fill="#1e3a8a"/><circle cx="15" cy="10" r="5" fill="#facc15"/>`;
@@ -43,9 +94,10 @@ window.FGM = window.FGM || {};
 
     crest(club, sizeClass = '') {
       if (!club) return '';
-      const c1 = (club.kit1 && club.kit1[0]) || '#1d4ed8';
-      const c2 = (club.kit1 && club.kit1[1]) || '#ffffff';
-      const pat = club.pattern || 'stripe';
+      const vis = getResolvedClubVisual(club);
+      const c1 = vis.kit1[0] || '#1d4ed8';
+      const c2 = vis.kit1[1] || '#ffffff';
+      const pat = vis.pattern || 'stripe';
       const clipId = `cr_${club.id}_${Math.random().toString(36).slice(2, 6)}`;
       let inner = `<rect width="40" height="44" fill="${c1}"/>`;
       if (pat === 'stripe') {
@@ -70,12 +122,14 @@ window.FGM = window.FGM || {};
     },
 
     resolveKits(homeClub, awayClub) {
-      const kHome = homeClub.kit1 || ['#1d4ed8', '#ffffff'];
-      let kAway = awayClub.kit1 || ['#dc2626', '#ffffff'];
+      const vHome = getResolvedClubVisual(homeClub);
+      const vAway = getResolvedClubVisual(awayClub);
+      const kHome = vHome.kit1;
+      let kAway = vAway.kit1;
       if (colorDist(kHome[0], kAway[0]) < 115) {
-        kAway = awayClub.kit2 || ['#ffffff', '#111827'];
-        if (colorDist(kHome[0], kAway[0]) < 95 && colorDist(kHome[0], awayClub.kit1[0]) > colorDist(kHome[0], kAway[0])) {
-          kAway = awayClub.kit1;
+        kAway = vAway.kit2 || ['#ffffff', '#111827'];
+        if (colorDist(kHome[0], kAway[0]) < 95 && colorDist(kHome[0], vAway.kit1[0]) > colorDist(kHome[0], kAway[0])) {
+          kAway = vAway.kit1;
         }
       }
       return { kHome, kAway };

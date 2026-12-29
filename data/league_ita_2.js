@@ -4,7 +4,7 @@
   FGM.Registry.registerLeague({
     id: 'ITA_2', countryId: 'ITA', tier: 2,
     name: { tr: 'İtalya Serie B', en: 'Serie B' },
-    reputation: 67, promotionCount: 4, relegationCount: 4,
+    reputation: 67, promotionCount: 3, relegationCount: 4,
     clubs: [
       { id: 'ITA_COM', short: 'COM', name: 'Como', stadium: 'Giuseppe Sinigaglia', reputation: 68, budget: 5, kit1: ['#1d4ed8', '#ffffff'], kit2: ['#ffffff', '#1d4ed8'], pattern: 'plain',
         players: [

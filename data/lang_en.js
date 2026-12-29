@@ -898,6 +898,7 @@
     negSpecificCounterMsg: '💬 {player} {issues} and submitted counter terms ({ch}%):',
     btnConfirmLoanNow: '✅ Confirm Loan',
     btnDeclineLoanNow: '❌ Decline',
+    toastSoldDone: '✅ Deal Completed!',
 
 
   });

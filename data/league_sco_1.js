@@ -9,7 +9,7 @@
   FGM.Registry.registerLeague({
     id: 'SCO_1', countryId: 'SCO', tier: 1,
     name: { tr: 'İskoçya Premier Ligi', en: 'Scottish Premier League' },
-    reputation: 75, relegationCount: 1,
+    reputation: 75, relegationCount: 3,
     clubs: [
       {
         id: 'SCO_CEL', short: 'CEL', name: 'Celtic', stadium: 'Celtic Park',

@@ -9,7 +9,7 @@
   FGM.Registry.registerLeague({
     id: 'NED_1', countryId: 'NED', tier: 1,
     name: { tr: 'Hollanda Eredivisie', en: 'Eredivisie' },
-    reputation: 80, relegationCount: 2,
+    reputation: 80, relegationCount: 3,
     clubs: [
       {
         id: 'NED_AJX', short: 'AJX', name: 'Ajax', stadium: 'Amsterdam ArenA',

@@ -688,7 +688,8 @@ function compactStateForSave(st) {
           const promoId = `${tierKey}_PROMO`;
           const G = groups.length;
           const explicitQ = groups.find(g => g.promoQualifyCount)?.promoQualifyCount;
-          const qualifyPerGroup = explicitQ || (G === 5 ? 2 : (G === 4 ? 2 : (G === 3 ? 3 : (G === 2 ? 4 : Math.max(1, Math.floor(10 / G))))));
+                    // 4 ve 5 gruplu kademelerde (TUR 3-4, ESP 3 vb.) statik promoQualifyCount: 2 değerini ezip ilk 4 takımı al
+          const qualifyPerGroup = G >= 4 ? 4 : (explicitQ || (G === 3 ? 3 : (G === 2 ? 4 : Math.max(2, Math.floor(12 / G)))));
 
           const groupIds = groups.map(g => g.id);
           groupIds.forEach(lid => {
@@ -698,7 +699,7 @@ function compactStateForSave(st) {
           const phase1Rounds = (s.leagueSchedules[groupIds[0]] || []).length;
           const baseName = FGM.T(groups[0].splitPromoName) || `${FGM.T(c.name)} ${tier}. ${FGM.L('leagueLabel')}`;
           s.splitTiers[tierKey] = {
-            tierKey, countryId: c.id, tier, groupIds, promoId,
+            tierKey, countryId: c.id, tier, groupIds, promoId, promoIds: [promoId],
             promoName: { tr: `${baseName} — Yükselme Ligi`, en: `${baseName} — Promotion Group` },
             qualifyPerGroup, phase: 1, phase1Rounds, phase1Standings: {}
           };
@@ -758,36 +759,74 @@ function compactStateForSave(st) {
         const topRows = tbl.slice(0, qCount);
         const remRows = tbl.slice(qCount);
 
-        topRows.forEach(r => {
-          promoClubIds.push(r.clubId);
-          s.clubPhase2League[r.clubId] = st.promoId;
-        });
+        topRows.forEach(r => promoClubIds.push(r.clubId));
         // Klasman grubu ilk devre puanını taşır
         s.leagueTables[lid] = remRows;
         this.sortLeagueTable(lid);
       });
 
-      s.virtualLeagues[st.promoId] = {
-        id: st.promoId,
-        countryId: st.countryId,
-        tier: st.tier,
-        name: st.promoName,
-        isPromoLeague: true,
-        promotionCount: 0,
-        relegationCount: 0
-      };
-
-      // Yükselme Ligi 0 puanla başlar
-      s.leagueTables[st.promoId] = promoClubIds.map(cid => ({ clubId: cid, o: 0, g: 0, b: 0, m: 0, gf: 0, ga: 0, pts: 0 }));
-      s.leagueSchedules[st.promoId] = promoClubIds.length <= 12
-        ? this.buildDoubleRoundRobin(promoClubIds)
-        : this.buildSingleRoundRobin(promoClubIds);
-
       const uc = this.getUserClub();
+
+      // 14 veya daha fazla takım yükselme aşamasına kaldıysa (örn. 5x4 = 20 takım), 2 ayrı dengeli Yükselme Ligi kur
+      if (promoClubIds.length >= 14) {
+        const shuffledPromo = shuffle(promoClubIds.slice());
+        const half = Math.ceil(shuffledPromo.length / 2);
+        const buckets = [shuffledPromo.slice(0, half), shuffledPromo.slice(half)];
+        const groupLetters = ['A', 'B'];
+        st.promoIds = [];
+
+        buckets.forEach((bIds, bIdx) => {
+          const pid = `${st.tierKey}_PROMO_${groupLetters[bIdx]}`;
+          st.promoIds.push(pid);
+          bIds.forEach(cid => { s.clubPhase2League[cid] = pid; });
+
+          s.virtualLeagues[pid] = {
+            id: pid,
+            countryId: st.countryId,
+            tier: st.tier,
+            name: {
+              tr: `${st.promoName.tr} (${groupLetters[bIdx]})`,
+              en: `${st.promoName.en} (${groupLetters[bIdx]})`
+            },
+            isPromoLeague: true,
+            promotionCount: 0,
+            relegationCount: 0
+          };
+
+          s.leagueTables[pid] = bIds.map(cid => ({ clubId: cid, o: 0, g: 0, b: 0, m: 0, gf: 0, ga: 0, pts: 0 }));
+          s.leagueSchedules[pid] = bIds.length <= 12
+            ? this.buildDoubleRoundRobin(bIds)
+            : this.buildSingleRoundRobin(bIds);
+        });
+
+        const userActiveLid = uc ? this.getClubActiveLeagueId(uc) : null;
+        st.promoIds.forEach(pid => {
+          this.schedulePhase2IntoSpring(pid, s.leagueSchedules[pid].length, userActiveLid);
+        });
+      } else {
+        st.promoIds = [st.promoId];
+        promoClubIds.forEach(cid => { s.clubPhase2League[cid] = st.promoId; });
+
+        s.virtualLeagues[st.promoId] = {
+          id: st.promoId,
+          countryId: st.countryId,
+          tier: st.tier,
+          name: st.promoName,
+          isPromoLeague: true,
+          promotionCount: 0,
+          relegationCount: 0
+        };
+
+        s.leagueTables[st.promoId] = promoClubIds.map(cid => ({ clubId: cid, o: 0, g: 0, b: 0, m: 0, gf: 0, ga: 0, pts: 0 }));
+        s.leagueSchedules[st.promoId] = promoClubIds.length <= 12
+          ? this.buildDoubleRoundRobin(promoClubIds)
+          : this.buildSingleRoundRobin(promoClubIds);
+
+        const userActiveLid = uc ? this.getClubActiveLeagueId(uc) : null;
+        this.schedulePhase2IntoSpring(st.promoId, s.leagueSchedules[st.promoId].length, userActiveLid);
+      }
+
       const userActiveLid = uc ? this.getClubActiveLeagueId(uc) : null;
-
-      this.schedulePhase2IntoSpring(st.promoId, s.leagueSchedules[st.promoId].length, userActiveLid);
-
       st.groupIds.forEach(lid => {
         const remIds = (s.leagueTables[lid] || []).map(r => r.clubId);
         s.leagueSchedules[lid] = remIds.length >= 2
@@ -797,10 +836,12 @@ function compactStateForSave(st) {
       });
 
       if (uc && st.groupIds.includes(uc.leagueId)) {
-        const madePromo = s.clubPhase2League[uc.id] === st.promoId;
+        const uPhase2Id = s.clubPhase2League[uc.id];
+        const madePromo = !!(uPhase2Id && s.virtualLeagues[uPhase2Id]?.isPromoLeague);
         if (madePromo) {
-          FGM.Transfer.addNews(s, 'TRANSFER', FGM.L('newsPromoQualified', { club: uc.name, league: FGM.T(st.promoName) }));
-          FGM.Utils.showToast(FGM.L('toastPromoQualifiedTitle'), FGM.L('toastPromoQualifiedSub', { league: FGM.T(st.promoName) }));
+          const pTitle = FGM.T(s.virtualLeagues[uPhase2Id].name);
+          FGM.Transfer.addNews(s, 'TRANSFER', FGM.L('newsPromoQualified', { club: uc.name, league: pTitle }));
+          FGM.Utils.showToast(FGM.L('toastPromoQualifiedTitle'), FGM.L('toastPromoQualifiedSub', { league: pTitle }));
         } else {
           FGM.Transfer.addNews(s, 'TRANSFER', FGM.L('newsKlasmanBound', { club: uc.name }));
           FGM.Utils.showToast(FGM.L('toastKlasmanTitle'), FGM.L('toastKlasmanSub'));
@@ -2673,14 +2714,44 @@ function compactStateForSave(st) {
           if (!down.length) continue;
 
           // 2) Alt kademeden tam olarak düşen sayı (down.length) kadar takım yükselt!
+          // 2) Alt kademeden tam olarak düşen sayı (down.length) kadar takım yükselt!
           const upCount = down.length;
           let up = [];
-          if (lowSplit && lowSplit.phase === 2 && frozenTables[lowSplit.promoId]) {
-            const pTbl = frozenTables[lowSplit.promoId] || [];
-            up = pTbl.slice(0, Math.min(upCount, pTbl.length)).map(r => ({
-              cid: r.clubId,
-              fromBaseLid: s.clubBaseLeagueId[r.clubId] || lowLeagues[0].id
-            }));
+          const activePromoIds = (lowSplit && lowSplit.phase === 2)
+            ? (lowSplit.promoIds || [lowSplit.promoId]).filter(pid => !!frozenTables[pid])
+            : [];
+
+          if (activePromoIds.length > 0) {
+            const pCount = activePromoIds.length;
+            const perP = Math.floor(upCount / pCount);
+            const remP = upCount % pCount;
+            const extraCands = [];
+
+            activePromoIds.forEach(pid => {
+              const pTbl = frozenTables[pid] || [];
+              const take = Math.min(perP, pTbl.length);
+              for (let k = 0; k < take; k++) {
+                up.push({
+                  cid: pTbl[k].clubId,
+                  fromBaseLid: s.clubBaseLeagueId[pTbl[k].clubId] || lowLeagues[0].id
+                });
+              }
+              if (pTbl.length > take) {
+                const nxt = pTbl[take];
+                const ppg = nxt.o > 0 ? nxt.pts / nxt.o : 0;
+                const gdpg = nxt.o > 0 ? (nxt.gf - nxt.ga) / nxt.o : 0;
+                extraCands.push({
+                  cid: nxt.clubId,
+                  fromBaseLid: s.clubBaseLeagueId[nxt.clubId] || lowLeagues[0].id,
+                  ppg, gdpg, gf: nxt.gf
+                });
+              }
+            });
+
+            extraCands.sort((a, b) => b.ppg - a.ppg || b.gdpg - a.gdpg || b.gf - a.gf);
+            for (let k = 0; k < remP && k < extraCands.length; k++) {
+              up.push({ cid: extraCands[k].cid, fromBaseLid: extraCands[k].fromBaseLid });
+            }
           } else if (lowLeagues.length === 1) {
             const tbl = frozenTables[lowLeagues[0].id] || [];
             up = tbl.slice(0, Math.min(upCount, tbl.length)).map(r => ({

@@ -4,7 +4,7 @@
   FGM.Registry.registerLeague({
     id: 'BEL_2', countryId: 'BEL', tier: 2,
     name: { tr: 'Belçika 2. Ligi', en: 'Belgian Second Division' },
-    reputation: 61, promotionCount: 2, relegationCount: 2,
+    reputation: 61, promotionCount: 3, relegationCount: 3,
     clubs: [
       { id: 'BEL_MEC', short: 'KVM', name: 'KV Mechelen', stadium: 'Achter de Kazerne', reputation: 66, budget: 3.5, kit1: ['#dc2626', '#facc15'], kit2: ['#111827', '#facc15'], pattern: 'stripe',
         players: [

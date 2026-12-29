@@ -9,7 +9,7 @@
   FGM.Registry.registerLeague({
     id: 'FRA_1', countryId: 'FRA', tier: 1,
     name: { tr: 'Fransa Division 1', en: 'French Division 1' },
-    reputation: 80, relegationCount: 2,
+    reputation: 80, relegationCount: 3,
     clubs: [
       {
         id: 'FRA_LYO', short: 'LYO', name: 'Olympique Lyonnais', stadium: 'Stade de Gerland',

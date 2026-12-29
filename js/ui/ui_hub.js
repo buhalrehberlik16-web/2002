@@ -257,6 +257,19 @@ FGM.UI = FGM.UI || {};
 
     switchTab(tabName) {
       this.activeTab = tabName;
+      if (tabName === 'leagues') {
+        const sel = document.getElementById('viewLeagueSelect');
+        const gSel = document.getElementById('viewLeagueGroupSelect');
+        const uc = FGM.Career.getUserClub();
+        if (sel && uc) {
+          const uActive = FGM.Career.getClubActiveLeagueId(uc);
+          const uMeta = FGM.Career.getLeagueMeta(uActive) || FGM.Registry.getLeague(uc.leagueId);
+          if (uMeta) {
+            sel.value = `${uMeta.countryId}::${uMeta.tier}`;
+            if (gSel) gSel.value = uActive;
+          }
+        }
+      }
       document.querySelectorAll('#hubNavTabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
       ['overview', 'squad', 'transfer', 'finances', 'leagues', 'cup', 'euro', 'coeff', 'board', 'museum', 'news'].forEach(t => {
         const id = 'tab' + t.charAt(0).toUpperCase() + t.slice(1);
@@ -264,7 +277,7 @@ FGM.UI = FGM.UI || {};
       });
       this.renderActiveTab();
     },
-
+	
     refreshHeaderAndTopBar() {
       const s = FGM.Career.state, club = FGM.Career.getUserClub();
       if (!club) return;
@@ -644,7 +657,8 @@ FGM.UI = FGM.UI || {};
 
       if (league.isPromoLeague) {
         const upperTotalRel = upperLeagues.reduce((sum, l) => sum + (l.relegationCount !== undefined ? l.relegationCount : 3), 0);
-        topBlue = upperTotalRel;
+        const promoGroupCount = (splitSt && splitSt.promoIds) ? Math.max(1, splitSt.promoIds.length) : 1;
+        topBlue = Math.max(1, Math.floor(upperTotalRel / promoGroupCount));
         relN = 0;
       } else if (splitSt) {
         if (splitSt.phase === 1) {
@@ -1004,14 +1018,20 @@ FGM.UI = FGM.UI || {};
       const tb = entry.tb;
 
       const splitSt = s.splitTiers?.[`${cid}_T${tier}`];
-      const hasPromo = !!(splitSt && splitSt.phase === 2 && s.virtualLeagues?.[splitSt.promoId]);
+      const activePromoIds = (splitSt && splitSt.phase === 2)
+        ? (splitSt.promoIds || [splitSt.promoId]).filter(pid => !!s.virtualLeagues?.[pid])
+        : [];
+      const hasPromo = activePromoIds.length > 0;
 
       let lid = tb.leagues[0].id;
       if (tb.isMulti || hasPromo) {
         const gOpts = [];
-        if (hasPromo) gOpts.push({ id: splitSt.promoId, label: `🏆 ${FGM.L('promoGroupWord')}` });
+        activePromoIds.forEach((pid, idx) => {
+          const suffix = activePromoIds.length > 1 ? ` (${String.fromCharCode(65 + idx)})` : '';
+          gOpts.push({ id: pid, label: `🏆 ${FGM.L('promoGroupWord')}${suffix}` });
+        });
         tb.leagues.forEach(l => gOpts.push({ id: l.id, label: FGM.Registry.getGroupLabel(l, tb.parentName) }));
-
+		
         const gSig = gOpts.map(o => o.id).join('|');
         const prevG = gSel.value;
         if (gSel.dataset.sig !== gSig) {
@@ -1055,7 +1075,13 @@ FGM.UI = FGM.UI || {};
     renderEuroTab() {
       const s = FGM.Career.state, box = document.getElementById('euroViewContent');
       const clubName = id => s.clubs[id] ? `${FGM.SVG.crest(s.clubs[id], 'sm')} ${s.clubs[id].name}` : '-';
-      const renderKo = (title, arr) => !arr || !arr.length ? '' : `<h4 style="color:var(--gold);margin:12px 0 6px 0;">${title}</h4><div class="ko-grid">${arr.map(m => `<div class="ko-card ${(m.a === s.userClubId || m.b === s.userClubId) ? 'player-in' : ''}"><div class="ko-line ${m.winner === m.a ? 'win' : ''}"><span>${clubName(m.a)}</span><strong>${m.sA ?? '-'}</strong></div><div class="ko-line ${m.winner === m.b ? 'win' : ''}"><span>${clubName(m.b)}</span><strong>${m.sB ?? '-'}</strong></div>${m.note ? `<div style="font-size:0.68rem;color:#7dd3fc;text-align:center;">${m.note}</div>` : ''}</div>`).join('')}</div>`;
+      const koClubName = id => {
+        const c = s.clubs[id];
+        if (!c) return '-';
+        const flagHtml = c.countryId ? `${FGM.SVG.flag(c.countryId)}<span style="color:var(--muted);">|</span>` : '';
+        return `<span style="display:inline-flex;align-items:center;gap:5px;flex-wrap:nowrap;">${flagHtml}${FGM.SVG.crest(c, 'sm')}<span>${c.name}</span></span>`;
+      };
+      const renderKo = (title, arr) => !arr || !arr.length ? '' : `<h4 style="color:var(--gold);margin:12px 0 6px 0;">${title}</h4><div class="ko-grid">${arr.map(m => `<div class="ko-card ${(m.a === s.userClubId || m.b === s.userClubId) ? 'player-in' : ''}"><div class="ko-line ${m.winner === m.a ? 'win' : ''}">${koClubName(m.a)}<strong>${m.sA ?? '-'}</strong></div><div class="ko-line ${m.winner === m.b ? 'win' : ''}">${koClubName(m.b)}<strong>${m.sB ?? '-'}</strong></div>${m.note ? `<div style="font-size:0.68rem;color:#7dd3fc;text-align:center;">${m.note}</div>` : ''}</div>`).join('')}</div>`;
 
       if (this.euroTab === 'cl') {
         const subNav = `<div class="pill-tabs" id="clInnerSubTabs" style="margin-bottom:12px;">
