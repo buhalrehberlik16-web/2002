@@ -688,9 +688,11 @@ function compactStateForSave(st) {
           const promoId = `${tierKey}_PROMO`;
           const G = groups.length;
           const explicitQ = groups.find(g => g.promoQualifyCount)?.promoQualifyCount;
-                    // 4 ve 5 gruplu kademelerde (TUR 3-4, ESP 3 vb.) statik promoQualifyCount: 2 değerini ezip ilk 4 takımı al
-          const qualifyPerGroup = G >= 4 ? 4 : (explicitQ || (G === 3 ? 3 : (G === 2 ? 4 : Math.max(2, Math.floor(12 / G)))));
-
+          // 4. Liglerde (tier >= 4) ve 4+ gruplu kademelerde ilk 4 takımı al; TUR_3 gibi üstünden 3 takım düşen 3. liglerde 2 takımla (10'lu tek Yükselme Ligi) devam et
+          const qualifyPerGroup = (tier >= 4 && G >= 4)
+            ? 4
+            : (explicitQ || (G >= 4 ? 4 : (G === 3 ? 3 : (G === 2 ? 4 : Math.max(2, Math.floor(12 / G))))));
+			
           const groupIds = groups.map(g => g.id);
           groupIds.forEach(lid => {
             (s.leagueClubIds[lid] || []).forEach(cid => { s.clubBaseLeagueId[cid] = lid; });
