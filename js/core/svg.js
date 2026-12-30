@@ -65,7 +65,11 @@ window.FGM = window.FGM || {};
 
   FGM.SVG = {
     flag(id, sizeClass = '') {
-      let body = `<rect width="30" height="20" fill="#1e3a8a"/><circle cx="15" cy="10" r="5" fill="#facc15"/>`;
+      const custom = FGM.NATION_FLAGS && FGM.NATION_FLAGS[id];
+      if (custom) {
+        return `<svg viewBox="0 0 30 20" class="flag-svg ${sizeClass}" aria-hidden="true">${custom}</svg>`;
+      }
+      // Mevcut switch(id) bloğu yedek olarak aynen kalabilir
       switch (id) {
         case 'TUR': body = `<rect width="30" height="20" fill="#dc2626"/><circle cx="12" cy="10" r="4.6" fill="#fff"/><circle cx="13.5" cy="10" r="3.7" fill="#dc2626"/><polygon points="18.5,8.2 19.1,9.7 20.6,9.7 19.4,10.6 19.9,12 18.5,11.1 17.1,12 17.6,10.6 16.4,9.7 17.9,9.7" fill="#fff"/>`; break;
         case 'ENG': body = `<rect width="30" height="20" fill="#fff"/><rect x="13" width="4" height="20" fill="#dc2626"/><rect y="8" width="30" height="4" fill="#dc2626"/>`; break;

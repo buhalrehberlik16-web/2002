@@ -140,7 +140,10 @@ FGM.UI = FGM.UI || {};
           if (p.isAcademy) stHtml += ` <span class="status-badge status-regen">${p.isWildcard ? FGM.L('acadWildBadge') : FGM.L('acadBadge')}</span>`;
           else if (p.isRegen) stHtml += ` <span class="status-badge status-regen">${FGM.L('regenTag')}</span>`;
           if (p.loanFromClubId) stHtml += ` <span class="status-badge tier-starter">${FGM.L('loanTag')}</span>`;
-
+          if (s._onNationalDuty && s._onNationalDuty.has(p.id)) {
+            stHtml += ` <span class="status-badge status-bosman">${FGM.L('onNatDutyBadge')}</span>`;
+          }
+		  
           const fit = Math.round(p.fitness !== undefined ? p.fitness : 100);
           const fitTxtCol = fit >= 75 ? '#86efac' : (fit >= 55 ? '#fde047' : (fit >= 50 ? '#fca5a5' : '#f87171'));
           const injName = p.injuryType ? FGM.L(p.injuryType) : FGM.L('injuredTag');
@@ -252,13 +255,16 @@ FGM.UI = FGM.UI || {};
         { key: 'LEAGUE', label: FGM.L('compLeagueOnly') },
         { key: 'CUP', label: FGM.L('compDomesticCup') },
         { key: 'CL', label: FGM.L('eCL') },
-        { key: 'UEFA', label: FGM.L('eUEFA') }
+        { key: 'UEFA', label: FGM.L('eUEFA') },
+        { key: 'NATIONAL', label: FGM.L('pCardNationalRow') }
       ];
 
       const statsRows = compDefs.map(cd => {
-        const st = cd.key === 'ALL'
-          ? { apps: p.seasonApps || 0, g: p.seasonGoals || 0, a: p.seasonAssists || 0, cs: p.seasonCleanSheets || 0, yc: p.seasonYellows || 0, rc: p.seasonReds || 0 }
-          : ((p.compStats && p.compStats[cd.key]) || { apps: 0, g: 0, a: 0, cs: 0, yc: 0, rc: 0 });
+        const st = cd.key === 'NATIONAL'
+          ? { apps: p.natCaps || 0, g: p.natGoals || 0, a: p.natAssists || 0, cs: p.natCleanSheets || 0, yc: 0, rc: 0 }
+          : (cd.key === 'ALL'
+            ? { apps: p.seasonApps || 0, g: p.seasonGoals || 0, a: p.seasonAssists || 0, cs: p.seasonCleanSheets || 0, yc: p.seasonYellows || 0, rc: p.seasonReds || 0 }
+            : ((p.compStats && p.compStats[cd.key]) || { apps: 0, g: 0, a: 0, cs: 0, yc: 0, rc: 0 }));
         const isTotal = cd.key === 'ALL';
         return `<tr style="${isTotal ? 'background:rgba(245,197,24,0.12);font-weight:800;' : ''}">
           <td style="text-align:left;">${cd.label}</td>

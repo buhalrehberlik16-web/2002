@@ -3,10 +3,11 @@ FGM.UI = FGM.UI || {};
 
 (function (FGM) {
   FGM.UI.showView = function (viewId) {
-    ['viewMenu', 'viewSelect', 'viewClub', 'viewMatch'].forEach(id => {
-      document.getElementById(id).classList.toggle('hidden', id !== viewId);
+    ['viewMenu', 'viewManagerCreate', 'viewSelect', 'viewClub', 'viewMatch'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden', id !== viewId);
     });
-    if (viewId === 'viewMenu' || viewId === 'viewSelect') {
+    if (viewId === 'viewMenu' || viewId === 'viewManagerCreate' || viewId === 'viewSelect') {
       document.getElementById('hdrClubStatus').classList.add('hidden');
       document.getElementById('btnSaveCareer').classList.add('hidden');
     }
@@ -91,6 +92,7 @@ async function renderMenu() {
       else if (!document.getElementById('viewSelect').classList.contains('hidden')) FGM.UI.Select.render();
       else if (!document.getElementById('viewClub').classList.contains('hidden')) { FGM.UI.Hub.refreshHeaderAndTopBar(); FGM.UI.Hub.renderActiveTab(); }
       else if (!document.getElementById('viewMatch').classList.contains('hidden') && FGM.MatchEngine.active) { FGM.MatchEngine.updateHud(); }
+	  else if (!document.getElementById('viewManagerCreate').classList.contains('hidden')) openManagerCreate();
     };
 
     document.getElementById('btnSound').onclick = () => {
@@ -110,11 +112,88 @@ async function renderMenu() {
       if (await FGM.Career.loadAsync()) FGM.UI.Hub.show();
     };
 
-    document.getElementById('menuCardNewCareer').onclick = () => FGM.UI.Select.show();
+    let mgrDraft = {
+      name: 'Alex Hunter',
+      dob: '1968-06-15',
+      nat1: 192,
+      hasNat2: false,
+      nat2: 73,
+      mode: 'CLUB_ONLY', // CLUB_ONLY | NATIONAL_ONLY | BOTH
+      allowClubOffers: true
+    };
+
+    const openManagerCreate = () => {
+      FGM.UI.showView('viewManagerCreate');
+      const nations = FGM.National ? FGM.National.getAllNations() : [];
+      const optsHtml = nations.map(n => `<option value="${n.id}">${n.name}</option>`).join('');
+
+      const s1 = document.getElementById('selMgrNat1');
+      const s2 = document.getElementById('selMgrNat2');
+      const chk2 = document.getElementById('chkMgrNat2');
+      const box2 = document.getElementById('mgrNat2RepBox');
+      const descBox = document.getElementById('mgrModeDescBox');
+      const clubOffWrap = document.getElementById('mgrNatClubOfferWrap');
+
+      if (s1 && optsHtml) {
+        s1.innerHTML = optsHtml;
+        s1.value = String(mgrDraft.nat1 || 192);
+      }
+      if (s2 && optsHtml) {
+        s2.innerHTML = optsHtml;
+        s2.value = String(mgrDraft.nat2 || 73);
+      }
+
+      const syncNat2 = () => {
+        mgrDraft.hasNat2 = chk2.checked;
+        s2.disabled = !chk2.checked;
+        s2.style.opacity = chk2.checked ? '1' : '0.5';
+        box2.classList.toggle('hidden', !chk2.checked);
+      };
+      chk2.checked = mgrDraft.hasNat2;
+      syncNat2();
+      chk2.onchange = syncNat2;
+
+      const syncMode = () => {
+        document.querySelectorAll('#mgrModeTabs .tab-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.mgrmode === mgrDraft.mode);
+        });
+        clubOffWrap.classList.toggle('hidden', mgrDraft.mode !== 'NATIONAL_ONLY');
+        const descKey = mgrDraft.mode === 'NATIONAL_ONLY'
+          ? 'mgrModeNatDesc'
+          : (mgrDraft.mode === 'BOTH' ? 'mgrModeBothDesc' : 'mgrModeClubDesc');
+        descBox.innerHTML = FGM.L(descKey);
+      };
+      syncMode();
+
+      document.querySelectorAll('#mgrModeTabs .tab-btn').forEach(btn => {
+        btn.onclick = () => {
+          mgrDraft.mode = btn.dataset.mgrmode;
+          syncMode();
+        };
+      });
+
+      document.getElementById('btnMgrBackMenu').onclick = () => renderMenu();
+      document.getElementById('btnMgrProceed').onclick = () => {
+        mgrDraft.name = (document.getElementById('inpMgrName').value || '').trim() || 'Manager';
+        mgrDraft.dob = document.getElementById('inpMgrDob').value || '1968-06-15';
+        mgrDraft.nat1 = Number(s1.value) || 192;
+        mgrDraft.nat2 = chk2.checked ? (Number(s2.value) || 0) : 0;
+        if (mgrDraft.nat2 === mgrDraft.nat1) mgrDraft.nat2 = 0;
+        mgrDraft.allowClubOffers = document.getElementById('chkAllowClubOffers').checked;
+
+        const pickTarget = mgrDraft.mode === 'NATIONAL_ONLY' ? 'NATIONAL' : 'CLUB';
+        FGM.UI.Select.show(pickTarget, Object.assign({}, mgrDraft));
+      };
+    };
+
+    document.getElementById('menuCardNewCareer').onclick = openManagerCreate;
 
     document.getElementById('btnConfirmClub').onclick = () => {
-      const cid = FGM.UI.Select.selectedClubId; if (!cid) return;
-      FGM.Audio.init(); FGM.Career.startNewCareer(cid); FGM.UI.Hub.show();
+      const selId = FGM.UI.Select.selectedClubId;
+      if (!selId) return;
+      FGM.Audio.init();
+      FGM.Career.startNewCareer(selId, FGM.UI.Select.managerDraft || mgrDraft);
+      FGM.UI.Hub.show();
     };
 
     document.querySelectorAll('#hubNavTabs .tab-btn').forEach(btn => { btn.onclick = () => FGM.UI.Hub.switchTab(btn.dataset.tab); });

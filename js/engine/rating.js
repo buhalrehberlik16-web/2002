@@ -546,7 +546,7 @@ window.FGM = window.FGM || {};
 
 
 
-    getClubPlayers(club, playersMap) { return (club.roster || []).map(id => playersMap[id]).filter(Boolean); },
+    getClubPlayers(club, playersMap) { return club && club.roster ? club.roster.map(id => playersMap[id]).filter(Boolean) : []; },
     getCompBanCount(p, compType = null) {
       if (!p) return 0;
       if (p.bans && typeof p.bans === 'object') {
@@ -567,6 +567,7 @@ window.FGM = window.FGM || {};
 
 
     autoPickXI(club, playersMap, compType = null) {
+	  if (!club) return;
       const all = this.getClubPlayers(club, playersMap);
       const avail = all.filter(p => this.isPlayerAvailable(p, compType));
       const pool = avail.length >= 11 ? avail : all;
@@ -630,6 +631,7 @@ window.FGM = window.FGM || {};
     },
 
     isLineupValid(club, playersMap, compType = null) {
+	if (!club) return false;
       if (!club.lineup || club.lineup.length !== 11) return false;
       const seen = new Set();
       for (const pid of club.lineup) {
@@ -643,6 +645,7 @@ window.FGM = window.FGM || {};
 
 
     calcClubRating(club, playersMap) {
+	  if (!club) return 50;
       const squad = this.getClubPlayers(club, playersMap);
       if (!squad.length) return 50;
       if (!club.lineup || club.lineup.length !== 11) this.autoPickXI(club, playersMap);

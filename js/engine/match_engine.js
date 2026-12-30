@@ -268,14 +268,25 @@ window.FGM = window.FGM || {};
       this.initDom();
       const s = FGM.Career.state;
       this.matchInfo = matchInfo;
-      this.userClub = s.clubs[s.userClubId];
-      this.oppClub = s.clubs[matchInfo.oppId];
-      this.isAwayMatch = !matchInfo.isHome;
-      const homeClub = s.clubs[matchInfo.homeId], awayClub = s.clubs[matchInfo.awayId];
-      const resolved = FGM.SVG.resolveKits(homeClub, awayClub);
-      this.kits = matchInfo.isHome ? resolved : { kHome: resolved.kAway, kAway: resolved.kHome };
-      this.concurrent = FGM.Career.prepareConcurrentMatches(matchInfo);
-
+      if (matchInfo.isNational && FGM.National) {
+        const userNatId = Number(s.manager?.natTeamId);
+        this.userClub = FGM.National.buildTempClubWrapper(userNatId, s);
+        this.oppClub = FGM.National.buildTempClubWrapper(matchInfo.oppNatId, s);
+        this.isAwayMatch = !matchInfo.isHome;
+        const homeClub = matchInfo.isHome ? this.userClub : this.oppClub;
+        const awayClub = matchInfo.isHome ? this.oppClub : this.userClub;
+        const resolved = FGM.SVG.resolveKits(homeClub, awayClub);
+        this.kits = matchInfo.isHome ? resolved : { kHome: resolved.kAway, kAway: resolved.kHome };
+        this.concurrent = { list: [], preSimMap: {} };
+      } else {
+        this.userClub = s.clubs[s.userClubId];
+        this.oppClub = s.clubs[matchInfo.oppId];
+        this.isAwayMatch = !matchInfo.isHome;
+        const homeClub = s.clubs[matchInfo.homeId], awayClub = s.clubs[matchInfo.awayId];
+        const resolved = FGM.SVG.resolveKits(homeClub, awayClub);
+        this.kits = matchInfo.isHome ? resolved : { kHome: resolved.kAway, kAway: resolved.kHome };
+        this.concurrent = FGM.Career.prepareConcurrentMatches(matchInfo);
+      }
       this.userBaseOvr = FGM.Rating.calcClubRating(this.userClub, s.players);
       this.oppBaseOvr = FGM.Rating.calcClubRating(this.oppClub, s.players);
       this.userGkOvr = FGM.Rating.getLineupGkRating(this.userClub, s.players);
@@ -302,7 +313,8 @@ window.FGM = window.FGM || {};
       this.pScore = 0; this.aScore = 0; this.period = 'NORMAL'; this.clockElapsed = 0; this.lastRenderedLiveMin = -1;
       this.metrics = { postHits: 0, userScorers: [], oppScorers: [] };
       this.ai.aimBias = 0;
-      this.pitchPattern = homeClub?.turfPattern || this.pickPitchPattern(matchInfo.stadium || this.userClub.name);
+      const pHome = matchInfo.isNational ? (matchInfo.isHome ? this.userClub : this.oppClub) : s.clubs[matchInfo.homeId];
+      this.pitchPattern = pHome?.turfPattern || this.pickPitchPattern(matchInfo.stadium || this.userClub.name);
       this.weather = this.computeMatchWeather(matchInfo, s);
       this.applyPaddleRatings();
       this.heatThreshold = this.weather.key === 'SNOW' ? 1.85 : 2.00;
@@ -319,13 +331,16 @@ window.FGM = window.FGM || {};
       const lgMeta = matchInfo.comp === 'LEAGUE'
         ? (FGM.Career.getLeagueMeta(matchInfo.leagueId) || FGM.Registry.getLeague(matchInfo.leagueId))
         : null;
-      const compLbl = matchInfo.comp === 'LEAGUE'
-        ? (lgMeta ? FGM.T(lgMeta.name) : FGM.L('leagueLabel'))
-        : (matchInfo.comp === 'CUP'
-          ? (matchInfo.stageLabel || FGM.L('domCupWord'))
-          : (matchInfo.comp === 'CL' ? FGM.L('clLabel') : FGM.L('uefaLabel')));
-      document.getElementById('matchStageInfo').textContent = `${compLbl} | ${homeClub.name} vs ${awayClub.name}`;
-
+      const hObj = matchInfo.isNational ? (matchInfo.isHome ? this.userClub : this.oppClub) : s.clubs[matchInfo.homeId];
+      const aObj = matchInfo.isNational ? (matchInfo.isHome ? this.oppClub : this.userClub) : s.clubs[matchInfo.awayId];
+      const compLbl = matchInfo.isNational
+        ? (s.national?.tourneyType === 'EURO' ? FGM.L('euroChampName') : FGM.L('worldCupName'))
+        : (matchInfo.comp === 'LEAGUE'
+          ? (lgMeta ? FGM.T(lgMeta.name) : FGM.L('leagueLabel'))
+          : (matchInfo.comp === 'CUP'
+            ? (matchInfo.stageLabel || FGM.L('domCupWord'))
+            : (matchInfo.comp === 'CL' ? FGM.L('clLabel') : FGM.L('uefaLabel'))));
+      document.getElementById('matchStageInfo').textContent = `${compLbl} | ${hObj.name} vs ${aObj.name}`;
 
       this.resetKickoff(matchInfo.isHome ? 'PLAYER' : 'AI');
       this.renderLiveScores(1);
@@ -905,26 +920,46 @@ window.FGM = window.FGM || {};
       this.state = 'FINISHED'; this.active = false; canvas.classList.remove('pen-mode');
       document.getElementById('penControlsBar').classList.add('hidden'); this.renderLiveScores(120);
 
-      FGM.Career.completeWeek(
-        this.matchInfo, this.pScore, this.aScore, winnerId, extraNote,
-        {
-          isLiveMatch: true,
-          userScorers: this.metrics.userScorers,
-          oppScorers: this.metrics.oppScorers,
-          userYellowIds: this.matchYellowIds,
-          bannedPlayerIds: this.bannedPlayerIds,
-          oppYellowIds: this.aiMatchYellowIds,
-          oppBannedPlayerIds: this.aiBannedPlayerIds
-        },
-        this.concurrent.preSimMap
-      );
+      const s = FGM.Career.state;
+      if (this.matchInfo.isNational && FGM.National) {
+        const userNatId = Number(s.manager?.natTeamId);
+        const oppNatId = Number(this.matchInfo.oppNatId);
+        const winNatId = winnerId === this.userClub.id ? userNatId : (winnerId === this.oppClub.id ? oppNatId : null);
+        // Gol atan kullanıcı oyuncularının milli gollerini işle
+        (this.metrics.userScorers || []).forEach(pid => {
+          if (s.players[pid]) {
+            s.players[pid].natGoals = (s.players[pid].natGoals || 0) + 1;
+            s.players[pid].seasonNatGoals = (s.players[pid].seasonNatGoals || 0) + 1;
+          }
+        });
+        if (this.matchInfo.phase === 'FINALS') {
+          FGM.National.advanceFinalsStep(s, { uG: this.pScore, oG: this.aScore, winnerNatId: winNatId, note: extraNote, userScorerId: this.metrics.userScorers[0] || null });
+        } else {
+          FGM.Career.completeWeek(this.matchInfo, this.pScore, this.aScore, winnerId, extraNote, { isLiveMatch: true });
+        }
+        FGM.Career.save();
+      } else {
+        FGM.Career.completeWeek(
+          this.matchInfo, this.pScore, this.aScore, winnerId, extraNote,
+          {
+            isLiveMatch: true,
+            userScorers: this.metrics.userScorers,
+            oppScorers: this.metrics.oppScorers,
+            userYellowIds: this.matchYellowIds,
+            bannedPlayerIds: this.bannedPlayerIds,
+            oppYellowIds: this.aiMatchYellowIds,
+            oppBannedPlayerIds: this.aiBannedPlayerIds
+          },
+          this.concurrent.preSimMap
+        );
+      }
 
       let title = FGM.L('drawTitle');
       if (winnerId === this.userClub.id) title = FGM.L('wonTitle');
       else if (winnerId === this.oppClub.id) title = FGM.L('lostTitle');
 
-      const homeClub = FGM.Career.state.clubs[this.matchInfo.homeId];
-      const awayClub = FGM.Career.state.clubs[this.matchInfo.awayId];
+      const homeClub = this.matchInfo.isNational ? (this.matchInfo.isHome ? this.userClub : this.oppClub) : s.clubs[this.matchInfo.homeId];
+      const awayClub = this.matchInfo.isNational ? (this.matchInfo.isHome ? this.oppClub : this.userClub) : s.clubs[this.matchInfo.awayId];
       const hScore = this.matchInfo.isHome ? this.pScore : this.aScore;
       const aScore = this.matchInfo.isHome ? this.aScore : this.pScore;
       const penStr = extraNote === 'PEN' ? `<br>${FGM.L('penTime')}: ${this.pen.pResults.filter(Boolean).length} - ${this.pen.aResults.filter(Boolean).length}` : '';

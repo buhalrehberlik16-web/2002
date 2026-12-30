@@ -82,6 +82,7 @@ window.FGM = window.FGM || {};
 function compactStateForSave(st) {
     const out = Object.assign({}, st), cClubs = {}, cPlayers = {};
     out._pv = 2;
+    delete out._onNationalDuty;
     Object.keys(st.clubs).forEach(cid => {
       const cl = Object.assign({}, st.clubs[cid]);
       delete cl.kit1; delete cl.kit2; delete cl.pattern; delete cl.stadium;
@@ -89,18 +90,20 @@ function compactStateForSave(st) {
     });
     out.clubs = cClubs;
     Object.keys(st.players).forEach(pid => {
-      const p = st.players[pid], ex = {};
+      const p = st.players[pid];
+      if (!p || p.isNatOnly) return; // Sadece milli takım için üretilen geçici yerel havuz save dosyasını şişirmez
+      const ex = {};
       if (p.peakOvr && p.peakOvr !== p.ovr) ex.po = p.peakOvr;
       if (p.loanFromClubId) ex.lf = p.loanFromClubId;
       if (p.loanWagePct !== undefined && p.loanWagePct !== null && p.loanWagePct !== 100) ex.lw = p.loanWagePct;
       if (p.injuredWeeks) {
-		ex.iw = p.injuredWeeks;
-		if (p.injuredDays) ex.id = p.injuredDays;
-		if (p.injuryType) ex.it = p.injuryType;
-		if (p.injurySeverity) ex.is = p.injurySeverity;
-	  };
-   	  if (p.bans && Object.values(p.bans).some(v => v > 0)) ex.bn = p.bans;
-	  if (p.yellowAccum && Object.values(p.yellowAccum).some(v => v > 0)) ex.ya = p.yellowAccum;
+        ex.iw = p.injuredWeeks;
+        if (p.injuredDays) ex.id = p.injuredDays;
+        if (p.injuryType) ex.it = p.injuryType;
+        if (p.injurySeverity) ex.is = p.injurySeverity;
+      }
+      if (p.bans && Object.values(p.bans).some(v => v > 0)) ex.bn = p.bans;
+      if (p.yellowAccum && Object.values(p.yellowAccum).some(v => v > 0)) ex.ya = p.yellowAccum;
       if (p.seasonGoals) ex.sg = p.seasonGoals;
       if (p.seasonAssists) ex.sa = p.seasonAssists;
       if (p.seasonCleanSheets) ex.sc = p.seasonCleanSheets;
@@ -126,25 +129,33 @@ function compactStateForSave(st) {
       if (p.clubNegAgreed) ex.cna = p.clubNegAgreed;
       if (p.fitness !== undefined && p.fitness < 100) ex.ft = Math.round(p.fitness);
       if (p.wantsRaise) { ex.wr = 1; ex.rw = p.raiseWeeks || 0; }
-	  if (p.pot && p.pot !== p.ovr) ex.pt = p.pot;
+      if (p.pot && p.pot !== p.ovr) ex.pt = p.pot;
       if (p.initOvr && p.initOvr !== p.ovr) ex.io = p.initOvr;
       if (p.baseMarketVal) ex.bv = p.baseMarketVal;
       if (p.rep && p.rep !== 45) ex.rp = p.rep;
       if (p.worldRep && p.worldRep !== 40) ex.wrp = p.worldRep;
-	  if (p.extAwaySeasons) ex.exa = p.extAwaySeasons;
-	  if (p.status !== undefined && p.status !== 4) ex.st = p.status;
+      if (p.extAwaySeasons) ex.exa = p.extAwaySeasons;
+      if (p.status !== undefined && p.status !== 4) ex.st = p.status;
       if (p.secPen) ex.spn = p.secPen;
       if (p.unsettledRoleWeeks) ex.urw = p.unsettledRoleWeeks;
-	  if (p.nat && Number(p.nat) > 0) ex.nt = Number(p.nat);
-	  if (p.cmId && Number(p.cmId) > 0) ex.cid = Number(p.cmId);
-	  if (p.raiseResolvedSeason) ex.rrs = p.raiseResolvedSeason;
-	  if (p.loanReturnWindow === 'WINTER') ex.lrw = 1;
-	  if (p.freeSeasons) ex.fs = p.freeSeasons;
-	  if (p.basePot && p.basePot !== p.pot) ex.bp = p.basePot;
+      if (p.nat && Number(p.nat) > 0) ex.nt = Number(p.nat);
+      if (p.secNat && Number(p.secNat) > 0) ex.sn = Number(p.secNat);
+      if (p.cmId && Number(p.cmId) > 0) ex.cid = Number(p.cmId);
+      if (p.raiseResolvedSeason) ex.rrs = p.raiseResolvedSeason;
+      if (p.loanReturnWindow === 'WINTER') ex.lrw = 1;
+      if (p.freeSeasons) ex.fs = p.freeSeasons;
+      if (p.basePot && p.basePot !== p.pot) ex.bp = p.basePot;
       if (p.seasonStartOvr && p.seasonStartOvr !== p.ovr) ex.so = p.seasonStartOvr;
       if (p.devXp) ex.dx = +p.devXp.toFixed(1);
       if (p.btCount) ex.btc = p.btCount;
-	  if (Array.isArray(p.history) && p.history.length) ex.hs = p.history;
+      if (p.natCaps) ex.nc = p.natCaps;
+      if (p.natGoals) ex.ng = p.natGoals;
+      if (p.natAssists) ex.na = p.natAssists;
+      if (p.natCleanSheets) ex.ncs = p.natCleanSheets;
+      if (p.seasonNatApps) ex.sna = p.seasonNatApps;
+      if (p.seasonNatGoals) ex.sng = p.seasonNatGoals;
+      if (p.seasonNatAssists) ex.sna2 = p.seasonNatAssists;
+      if (Array.isArray(p.history) && p.history.length) ex.hs = p.history;
       const arr = [p.name, p.pos, p.age, p.ovr, p.wage, p.contractYears || 0];
       if (Object.keys(ex).length) arr.push(ex);
       cPlayers[pid] = arr;
@@ -165,8 +176,8 @@ function compactStateForSave(st) {
         p = {
           id: pid, name: rawP[0], pos: rawP[1], age: rawP[2], ovr: rawP[3], wage: rawP[4],
           contractYears: rawP[5] || 0, clubId: null,
-          peakOvr: ex.po || rawP[3], 
-		  pot: ex.pt || ex.po || rawP[3],
+          peakOvr: ex.po || rawP[3],
+          pot: ex.pt || ex.po || rawP[3],
           initOvr: ex.io || rawP[3],
           baseMarketVal: ex.bv || 0,
           rep: ex.rp || 45,
@@ -174,12 +185,12 @@ function compactStateForSave(st) {
           loanFromClubId: ex.lf || null,
           loanWagePct: ex.lw !== undefined ? ex.lw : null,
           injuredWeeks: ex.iw || 0,
-			injuredDays: ex.id !== undefined ? ex.id : ((ex.iw || 0) * 7),
-			injuryType: ex.it || '',
-			injurySeverity: ex.is || '',
+          injuredDays: ex.id !== undefined ? ex.id : ((ex.iw || 0) * 7),
+          injuryType: ex.it || '',
+          injurySeverity: ex.is || '',
           banMatches: ex.bm || 0,
-		  bans: ex.bn || (ex.bm ? { LEAGUE: ex.bm } : {}),
-		  yellowAccum: ex.ya || (ex.ly ? { LEAGUE: ex.ly } : {}),
+          bans: ex.bn || (ex.bm ? { LEAGUE: ex.bm } : {}),
+          yellowAccum: ex.ya || (ex.ly ? { LEAGUE: ex.ly } : {}),
           seasonGoals: ex.sg || 0, seasonAssists: ex.sa || 0, seasonCleanSheets: ex.sc || 0, seasonApps: ex.sp || 0,
           seasonYellows: ex.sy || 0, seasonReds: ex.sr || 0, leagueYellowAccum: ex.ly || 0,
           compStats: ex.cs || undefined, trophyBoost: ex.tb || 0,
@@ -193,43 +204,47 @@ function compactStateForSave(st) {
           negPending: ex.np || null, clubNegPending: ex.cnp || null, clubNegAgreed: ex.cna || null,
           fitness: ex.ft !== undefined ? ex.ft : 100,
           wantsRaise: !!ex.wr, raiseWeeks: ex.rw || 0,
-		  extAwaySeasons: ex.exa || 0,
-		  status: ex.st !== undefined ? ex.st : 4,
+          extAwaySeasons: ex.exa || 0,
+          status: ex.st !== undefined ? ex.st : 4,
           secPen: ex.spn || 0,
           unsettledRoleWeeks: ex.urw || 0,
-		  nat: ex.nt || 0, cmId: ex.cid || 0,
-		  raiseResolvedSeason: ex.rrs || 0,
-		  loanReturnWindow: ex.lrw ? 'WINTER' : null,
-		  freeSeasons: ex.fs || 0,
+          nat: ex.nt || 0, secNat: ex.sn || 0, cmId: ex.cid || 0,
+          raiseResolvedSeason: ex.rrs || 0,
+          loanReturnWindow: ex.lrw ? 'WINTER' : null,
+          freeSeasons: ex.fs || 0,
           basePot: ex.bp || ex.pt || ex.po || rawP[3],
           seasonStartOvr: ex.so || rawP[3],
           devXp: ex.dx || 0,
           btCount: ex.btc || 0,
-		  history: Array.isArray(ex.hs) ? ex.hs : [],
+          natCaps: ex.nc || 0, natGoals: ex.ng || 0, natAssists: ex.na || 0, natCleanSheets: ex.ncs || 0,
+          seasonNatApps: ex.sna || 0, seasonNatGoals: ex.sng || 0, seasonNatAssists: ex.sna2 || 0,
+          history: Array.isArray(ex.hs) ? ex.hs : [],
         };
       } else {
         p = rawP;
         p.peakOvr = p.peakOvr || p.ovr;
         p.injuredWeeks = p.injuredWeeks || 0;
-			p.injuredDays = p.injuredDays !== undefined ? p.injuredDays : (p.injuredWeeks * 7);
-			p.injuryType = p.injuryType || '';
-			p.injurySeverity = p.injurySeverity || '';
+        p.injuredDays = p.injuredDays !== undefined ? p.injuredDays : (p.injuredWeeks * 7);
+        p.injuryType = p.injuryType || '';
+        p.injurySeverity = p.injurySeverity || '';
         p.banMatches = p.banMatches || 0; p.seasonGoals = p.seasonGoals || 0; p.seasonAssists = p.seasonAssists || 0;
         p.bans = p.bans || (p.banMatches ? { LEAGUE: p.banMatches } : {});
-		p.yellowAccum = p.yellowAccum || (p.leagueYellowAccum ? { LEAGUE: p.leagueYellowAccum } : {});
-		p.seasonCleanSheets = p.seasonCleanSheets || 0; p.seasonApps = p.seasonApps || 0;
+        p.yellowAccum = p.yellowAccum || (p.leagueYellowAccum ? { LEAGUE: p.leagueYellowAccum } : {});
+        p.seasonCleanSheets = p.seasonCleanSheets || 0; p.seasonApps = p.seasonApps || 0;
         p.seasonYellows = p.seasonYellows || 0; p.seasonReds = p.seasonReds || 0; p.leagueYellowAccum = p.leagueYellowAccum || 0;
         p.contractYears = p.contractYears || 0; p.wageDemandMult = p.wageDemandMult || 1.0;
         p.trophyBoost = p.trophyBoost || 0; p.renewFailCount = p.renewFailCount || 0;
         p.fitness = p.fitness !== undefined ? p.fitness : 100;
         p.wantsRaise = !!p.wantsRaise; p.raiseWeeks = p.raiseWeeks || 0;
-		p.pot = p.pot || p.peakOvr || p.ovr; p.initOvr = p.initOvr || p.ovr; p.baseMarketVal = p.baseMarketVal || 0; p.rep = p.rep || 45; p.worldRep = p.worldRep || 40;
-		if (p.status === undefined || p.status === null) p.status = 4;
+        p.pot = p.pot || p.peakOvr || p.ovr; p.initOvr = p.initOvr || p.ovr; p.baseMarketVal = p.baseMarketVal || 0; p.rep = p.rep || 45; p.worldRep = p.worldRep || 40;
+        if (p.status === undefined || p.status === null) p.status = 4;
         if (p.secPen === undefined || p.secPen === null) p.secPen = 0;
         p.unsettledRoleWeeks = p.unsettledRoleWeeks || 0;
-		p.nat = p.nat || 0; p.cmId = p.cmId || 0;
-		p.basePot = p.basePot || p.pot || p.ovr; p.seasonStartOvr = p.seasonStartOvr || p.ovr; p.devXp = p.devXp || 0; p.btCount = p.btCount || 0;
-		p.history = Array.isArray(p.history) ? p.history : [];
+        p.nat = p.nat || 0; p.secNat = p.secNat || 0; p.cmId = p.cmId || 0;
+        p.basePot = p.basePot || p.pot || p.ovr; p.seasonStartOvr = p.seasonStartOvr || p.ovr; p.devXp = p.devXp || 0; p.btCount = p.btCount || 0;
+        p.natCaps = p.natCaps || 0; p.natGoals = p.natGoals || 0; p.natAssists = p.natAssists || 0; p.natCleanSheets = p.natCleanSheets || 0;
+        p.seasonNatApps = p.seasonNatApps || 0; p.seasonNatGoals = p.seasonNatGoals || 0; p.seasonNatAssists = p.seasonNatAssists || 0;
+        p.history = Array.isArray(p.history) ? p.history : [];
       }
       unpackedPlayers[pid] = p;
     });
@@ -251,6 +266,12 @@ function compactStateForSave(st) {
     st.virtualLeagues = st.virtualLeagues || {};
     FGM.EuroCups.initUefaRanking(st);
     st.turfRemember = !!st.turfRemember; st.userTurfSelectedSeason = st.userTurfSelectedSeason || 0;
+    if (!st.manager) {
+      const uCl = st.userClubId ? st.clubs[st.userClubId] : null;
+      const defNat = uCl && FGM.Career.getNationIdsByCountryCode ? (FGM.Career.getNationIdsByCountryCode(uCl.countryId)[0] || 192) : 192;
+      st.manager = { name: 'Manager', dob: '1968-06-15', nat1: defNat, nat2: 0, mode: 'CLUB_ONLY', allowClubOffers: true, natTeamId: 0, localReps: { [defNat]: 30 }, globalRep: 10, jobOffers: [] };
+    }
+    if (FGM.National && !st.national) FGM.National.initCycle(st);
     return st;
   }
 
@@ -295,6 +316,45 @@ function compactStateForSave(st) {
    if (!target || !this.state || !this.state.players) return null;
    return Object.values(this.state.players).find(p => Number(p.cmId) === target) || null;
  },
+ 
+     getManagerEffectiveRep(targetCountryIsoOrNatId) {
+      const m = this.state?.manager;
+      if (!m) return 50;
+      let targetNatId = Number(targetCountryIsoOrNatId) || 0;
+      if (!targetNatId && typeof targetCountryIsoOrNatId === 'string' && this.getNationIdsByCountryCode) {
+        targetNatId = (this.getNationIdsByCountryCode(targetCountryIsoOrNatId) || [])[0] || 0;
+      }
+      const meta = FGM.National ? FGM.National.getNationMeta(targetNatId) : null;
+      const checkIds = meta ? meta.ids : [targetNatId];
+      for (const id of checkIds) {
+        if (m.localReps && m.localReps[id] !== undefined) {
+          return Math.max(m.localReps[id], m.globalRep || 10);
+        }
+      }
+      return m.globalRep || 10;
+    },
+
+    awardManagerRep(localDelta, globalDelta, countryIsoOrNatId = null) {
+      const m = this.state?.manager;
+      if (!m) return;
+      if (globalDelta) {
+        m.globalRep = clamp((m.globalRep || 10) + globalDelta, 0, 100);
+      }
+      if (localDelta) {
+        let targetIds = [];
+        if (typeof countryIsoOrNatId === 'number' && countryIsoOrNatId > 0) {
+          const meta = FGM.National?.getNationMeta(countryIsoOrNatId);
+          targetIds = meta ? meta.ids : [countryIsoOrNatId];
+        } else if (typeof countryIsoOrNatId === 'string' && this.getNationIdsByCountryCode) {
+          targetIds = this.getNationIdsByCountryCode(countryIsoOrNatId) || [];
+        }
+        targetIds.forEach(id => {
+          if (m.localReps && m.localReps[id] !== undefined) {
+            m.localReps[id] = clamp(m.localReps[id] + localDelta, 0, 100);
+          }
+        });
+      }
+    },
 
     hasSave() {
       try {
@@ -1020,7 +1080,10 @@ function compactStateForSave(st) {
       };
     },
 	
-	    getDynamicNamePool(countryId, natId = 0) {
+	 getDynamicNamePool(countryId, natId = 0) {
+	  if (natId && FGM.NATIONAL_NAMES && FGM.NATIONAL_NAMES.getPool(natId)) {
+        return FGM.NATIONAL_NAMES.getPool(natId);
+      }
       const s = this.state;
       this._namePoolCache = this._namePoolCache || {};
       const cacheKey = `${countryId || 'UNK'}_${natId || 0}`;
@@ -1088,7 +1151,7 @@ function compactStateForSave(st) {
       const isWildcard = Math.random() < wcChance, age = 16 + Math.floor(Math.random() * 2);
 
       const refLevel = Math.max(clubRep, Math.round((xiAvg || clubRep) * 0.90));
-      const maxPotCap = clamp(clubRep + 20, 62, 91); // Alt lig kulübünden 94 OVR çıkmasını önler
+      const maxPotCap = clamp(clubRep + 20, 62, 91);
 
       const ovr = isWildcard
         ? clamp(Math.round(Math.max(xiAvg - 1, refLevel + 3) + Math.random() * 3), 60, Math.min(78, maxPotCap - 10))
@@ -1099,10 +1162,29 @@ function compactStateForSave(st) {
         : clamp(Math.round(refLevel + 4 + Math.random() * 11), ovr + 6, Math.min(86, maxPotCap));
 
       const natIds = this.getNationIdsByCountryCode(club.countryId);
-      const nat = natIds.length ? natIds[0] : 0;
-      const fullName = this.generateUniqueYouthName(club.countryId, nat);
+      const domNat = natIds.length ? natIds[0] : 0;
+      const secNat = (FGM.National && FGM.National.rollAcademyHeritage)
+        ? FGM.National.rollAcademyHeritage(club.countryId, domNat)
+        : 0;
 
-      const cand = { id: FGM.Utils.uid(isAi ? 'aiac' : 'acad'), name: fullName, pos, age, ovr, targetOvr, isWildcard, nat };
+      let fullName = '';
+      if (secNat > 0) {
+        const secMeta = FGM.National.getNationMeta(secNat);
+        const secIso = secMeta ? secMeta.iso : club.countryId;
+        if (Math.random() < 0.5) {
+          fullName = this.generateUniqueYouthName(secIso, secNat);
+        } else {
+          const domPool = this.getDynamicNamePool(club.countryId, domNat);
+          const secPool = this.getDynamicNamePool(secIso, secNat);
+          const fn = domPool.first[Math.floor(Math.random() * domPool.first.length)];
+          const ln = secPool.last[Math.floor(Math.random() * secPool.last.length)];
+          fullName = `${fn} ${ln}`;
+        }
+      } else {
+        fullName = this.generateUniqueYouthName(club.countryId, domNat);
+      }
+
+      const cand = { id: FGM.Utils.uid(isAi ? 'aiac' : 'acad'), name: fullName, pos, age, ovr, targetOvr, isWildcard, nat: domNat, secNat };
       cand.wage = FGM.Rating.calcPeriodWage(cand);
       return cand;
     },
@@ -1125,13 +1207,15 @@ function compactStateForSave(st) {
         const best = cands[0];
         s.players[best.id] = {
           id: best.id, name: best.name, pos: best.pos, age: best.age, ovr: best.ovr, peakOvr: best.targetOvr,
+          pot: best.targetOvr, basePot: best.targetOvr, seasonStartOvr: best.ovr, devXp: 0, btCount: 0,
           clubId: c.id, loanFromClubId: null, injuredWeeks: 0, injuryType: '', injurySeverity: '', banMatches: 0,
           seasonGoals: 0, seasonAssists: 0, seasonCleanSheets: 0, seasonApps: 0, prevSeasonApps: 0,
           seasonYellows: 0, seasonReds: 0, leagueYellowAccum: 0,
           contractYears: 4, retiringEndOfSeason: false, negotiateLockUntilWeek: 0, wageDemandMult: 1.0,
           preContractClubId: null, isRegen: false, isAcademy: true, isWildcard: best.isWildcard,
           regenTargetOvr: best.targetOvr, regenSeasonsLeft: 4, wage: best.wage,
-		  status: 5, secPen: 0, nat: (this.getNationIdsByCountryCode(c.countryId)[0] || 0),
+          status: 5, secPen: 0, nat: best.nat || (this.getNationIdsByCountryCode(c.countryId)[0] || 0),
+          secNat: best.secNat || 0
         };
         c.roster.push(best.id);
       });
@@ -1147,6 +1231,7 @@ function compactStateForSave(st) {
       if (s.academyTrial.picksLeft <= 0) s.academyTrial.candidates = [];
       const p = {
         id: cand.id, name: cand.name, pos: cand.pos, age: cand.age, ovr: cand.ovr, peakOvr: cand.targetOvr,
+        pot: cand.targetOvr, basePot: cand.targetOvr, seasonStartOvr: cand.ovr, devXp: 0, btCount: 0,
         clubId: club.id, loanFromClubId: null, injuredWeeks: 0, injuryType: '', injurySeverity: '', banMatches: 0,
         seasonGoals: 0, seasonAssists: 0, seasonCleanSheets: 0, seasonApps: 0, prevSeasonApps: 0,
         seasonYellows: 0, seasonReds: 0, leagueYellowAccum: 0,
@@ -1154,13 +1239,13 @@ function compactStateForSave(st) {
         preContractClubId: null, isRegen: false, isAcademy: true, isWildcard: cand.isWildcard,
         regenTargetOvr: cand.targetOvr, regenSeasonsLeft: 4, wage: cand.wage,
         status: 5, secPen: 0, nat: cand.nat || (this.getNationIdsByCountryCode(club.countryId)[0] || 0),
+        secNat: cand.secNat || 0
       };
       s.players[p.id] = p; club.roster.push(p.id);
       FGM.Transfer.addNews(s, 'TRANSFER', FGM.L('newsAcadPromoted', { name: p.name, pos: p.pos, age: p.age, ovr: p.ovr, wc: cand.isWildcard ? ' 🌟 WILDCARD' : '', club: club.name }));
       this.save();
       return { ok: true, player: p, isWildcard: cand.isWildcard };
     },
-
 
     acceptJobOffer(newClubId) {
       const s = this.state, newClub = s.clubs[newClubId];
@@ -1172,12 +1257,104 @@ function compactStateForSave(st) {
       if (s.seasonFinished) this.finalizeSeasonAndAdvance(); else this.save();
       return true;
     },
+	
+	    processManagerJobMarket() {
+      const s = this.state, m = s?.manager;
+      if (!m) return;
+      m.jobOffers = (m.jobOffers || []).filter(o => (s.week - o.week) <= 3);
+
+      // 1. Kulüp Teklifleri (Sadece Milli Takım modunda kapalıysa gelmez)
+      const canGetClubOffers = m.mode !== 'NATIONAL_ONLY' || m.allowClubOffers;
+      if (canGetClubOffers && s.week >= 12 && Math.random() < 0.35) {
+        const troubledClubs = Object.values(s.clubs).filter(c => {
+          if (c.isTempEuro || c.id === s.userClubId) return false;
+          const lid = this.getClubActiveLeagueId(c);
+          const tbl = s.leagueTables[lid] || [];
+          const idx = tbl.findIndex(r => r.clubId === c.id);
+          if (idx === -1 || tbl[idx].o < 10) return false;
+          const expectedRank = Math.max(2, Math.round(tbl.length * 0.45));
+          return (c.reputation || 65) >= 68 && idx + 1 > expectedRank + 4;
+        });
+
+        if (troubledClubs.length) {
+          const cand = troubledClubs[Math.floor(Math.random() * troubledClubs.length)];
+          const effRep = this.getManagerEffectiveRep(cand.countryId);
+          if (effRep >= (cand.reputation || 65) - 12 && !m.jobOffers.some(o => o.targetId === cand.id)) {
+            m.jobOffers.push({
+              id: FGM.Utils.uid('job'),
+              kind: 'CLUB',
+              targetId: cand.id,
+              name: cand.name,
+              countryId: cand.countryId,
+              rep: cand.reputation,
+              week: s.week
+            });
+            FGM.Transfer.addNews(s, 'INTEREST', FGM.L('newsClubJobOffer', { club: cand.name }));
+            FGM.Utils.showToast(FGM.L('toastJobOfferTitle'), cand.name);
+          }
+        }
+      }
+
+      // 2. Milli Takım Teklifleri (Sadece Kulüp modunda kapalıdır)
+      if (m.mode !== 'CLUB_ONLY' && FGM.National && Math.random() < 0.30) {
+        const natList = FGM.National.NATION_CONFIG.filter(n => n.id !== m.natTeamId);
+        const candNat = natList[Math.floor(Math.random() * natList.length)];
+        if (candNat) {
+          const effRep = this.getManagerEffectiveRep(candNat.id);
+          if (effRep >= candNat.rep - 12 && !m.jobOffers.some(o => o.targetId === candNat.id)) {
+            const nName = this.getNationName(candNat.id);
+            const targetObj = candNat.rep >= 85 ? FGM.L('sf') : (candNat.rep >= 75 ? FGM.L('natTargetQual') : FGM.L('natTargetCompete'));
+            m.jobOffers.push({
+              id: FGM.Utils.uid('njob'),
+              kind: 'NATIONAL',
+              targetId: candNat.id,
+              name: nName,
+              iso: candNat.iso,
+              rep: candNat.rep,
+              targetDesc: targetObj,
+              week: s.week
+            });
+            FGM.Transfer.addNews(s, 'INTEREST', FGM.L('newsNatJobOffer', { nation: nName, target: targetObj }));
+            FGM.Utils.showToast(FGM.L('toastNatOfferTitle'), `${nName} (${targetObj})`);
+          }
+        }
+      }
+    },
+
+    acceptManagerJobOffer(offerId) {
+      const s = this.state, m = s?.manager;
+      if (!m || !Array.isArray(m.jobOffers)) return false;
+      const idx = m.jobOffers.findIndex(o => o.id === offerId);
+      if (idx === -1) return false;
+      const off = m.jobOffers.splice(idx, 1)[0];
+
+      if (off.kind === 'CLUB') {
+        return this.acceptJobOffer(off.targetId);
+      }
+      if (off.kind === 'NATIONAL') {
+        m.natTeamId = Number(off.targetId);
+        if (m.mode === 'CLUB_ONLY') m.mode = 'BOTH';
+        this.save();
+        return true;
+      }
+      return false;
+    },
 
     getJobOffersForSackedUser() {
-      const s = this.state, oldClub = this.getUserClub(), refRep = (oldClub?.reputation || 68) - 4;
+      const s = this.state;
+      const list = Object.values(s.clubs)
+        .filter(c => {
+          if (c.id === s.userClubId || c.isTempEuro) return false;
+          const effRep = this.getManagerEffectiveRep(c.countryId);
+          return (c.reputation || 50) <= effRep + 12;
+        })
+        .sort((a, b) => Math.abs((a.reputation || 50) - this.getManagerEffectiveRep(a.countryId)) - Math.abs((b.reputation || 50) - this.getManagerEffectiveRep(b.countryId)))
+        .slice(0, 4);
+
+      if (list.length) return list;
       return Object.values(s.clubs)
-        .filter(c => c.id !== s.userClubId && !c.isTempEuro && (c.reputation || 60) <= refRep + 3 && (c.reputation || 60) >= refRep - 14)
-        .sort((a, b) => Math.abs((a.reputation || 60) - refRep) - Math.abs((b.reputation || 60) - refRep))
+        .filter(c => c.id !== s.userClubId && !c.isTempEuro)
+        .sort((a, b) => (a.reputation || 50) - (b.reputation || 50))
         .slice(0, 4);
     },
 
@@ -1214,16 +1391,16 @@ function compactStateForSave(st) {
     },
 
 
-    startNewCareer(userClubId) {
+startNewCareer(selectedId, managerDraft = null) {
+      const mgr = managerDraft || { name: 'Manager', dob: '1968-06-15', nat1: 192, nat2: 0, mode: 'CLUB_ONLY', allowClubOffers: true };
+      const isNatOnlyStart = mgr.mode === 'NATIONAL_ONLY';
+      const userClubId = isNatOnlyStart ? null : selectedId;
+
       const clubs = {}, players = {}, clubNames = new Set();
       FGM.Registry.getAllLeagues().forEach(league => {
         league.clubs.forEach(rawClub => {
           const c = deepClone(rawClub);
           c.leagueId = league.id; c.countryId = league.countryId; c.roster = []; c.lineup = [];
-          const cReg = FGM.Registry.countries[league.countryId];
-          //if (cReg && cReg.uefaRank > 5 && (c.reputation || 65) >= 74) {
-            //c.reputation = clamp(c.reputation - (c.reputation >= 78 ? 4 : 2), 40, 97);
-          //}
           (rawClub.players || []).forEach((rp, idx) => {
             const isInitLoan = typeof rp.loan === 'string' && !!rp.loan;
             const pid = `${c.id}_p${idx + 1}`, maxInitYrs = rp.age >= 33 ? 2 : 4;
@@ -1231,13 +1408,16 @@ function compactStateForSave(st) {
             const p = {
               id: pid, name: rp.name, pos: rp.pos, age: rp.age, ovr: rp.ovr,
               pot: rp.pot || rp.ovr,
+              basePot: rp.pot || rp.ovr,
+              seasonStartOvr: rp.ovr,
+              devXp: 0, btCount: 0,
               peakOvr: Math.max(rp.ovr, rp.pot || rp.ovr),
               initOvr: rp.ovr,
               baseMarketVal: rp.val > 0 ? +Math.max(0.05, rp.val / 1000000).toFixed(2) : 0,
               rep: rp.rep || 45,
               worldRep: rp.wrep || 40,
               clubId: c.id,
-			  status: (rp.status !== undefined && rp.status !== null) ? Number(rp.status) : 4,
+              status: (rp.status !== undefined && rp.status !== null) ? Number(rp.status) : 4,
               secPen: (rp.secPen !== undefined && rp.secPen !== null) ? Number(rp.secPen) : 0,
               unsettledRoleWeeks: 0,
               loanFromClubId: (typeof rp.loan === 'string' && rp.loan) ? rp.loan : null,
@@ -1248,15 +1428,15 @@ function compactStateForSave(st) {
               contractYears: isInitLoan ? (2 + Math.floor(Math.random() * 2)) : (1 + Math.floor(Math.random() * maxInitYrs)), retiringEndOfSeason: false,
               negotiateLockUntilWeek: 0, wageDemandMult: 1.0, preContractClubId: null, isRegen: false, regenTargetOvr: 0, regenSeasonsLeft: 0,
               nat: (rp.nat !== undefined && rp.nat !== null) ? Number(rp.nat) : 0,
-			  cmId: (rp.cmId !== undefined && rp.cmId !== null) ? Number(rp.cmId) : 0,
-			  basePot: rp.pot || rp.ovr, seasonStartOvr: rp.ovr, devXp: 0, btCount: 0,
-			};
+              secNat: 0,
+              cmId: (rp.cmId !== undefined && rp.cmId !== null) ? Number(rp.cmId) : 0,
+            };
             p.wage = rp.wage > 0 ? +Math.max(0.01, (rp.wage * 26) / 1000000).toFixed(2) : FGM.Rating.calcPeriodWage(p, c);
             players[pid] = p; c.roster.push(pid);
           });
           delete c.players; FGM.Rating.autoPickXI(c, players);
           const initWages = FGM.Rating.calcClubWageBill(c, players), initSponsor = FGM.Rating.calcWindowSponsorIncome(c);
-		  c.budget = +(Math.max(0.1, rawClub.budget !== undefined ? rawClub.budget : 5) + initWages - initSponsor).toFixed(2);
+          c.budget = +(Math.max(0.1, rawClub.budget !== undefined ? rawClub.budget : 5) + initWages - initSponsor).toFixed(2);
           clubs[c.id] = c;
         });
       });
@@ -1268,7 +1448,8 @@ function compactStateForSave(st) {
           const pid = `${c.id}_p${idx + 1}`;
           const p = {
             id: pid, name: rp.name, pos: rp.pos, age: rp.age, ovr: rp.ovr,
-            pot: rp.pot || rp.ovr, peakOvr: Math.max(rp.ovr, rp.pot || rp.ovr), initOvr: rp.ovr,
+            pot: rp.pot || rp.ovr, basePot: rp.pot || rp.ovr, seasonStartOvr: rp.ovr,
+            peakOvr: Math.max(rp.ovr, rp.pot || rp.ovr), initOvr: rp.ovr,
             baseMarketVal: rp.val > 0 ? +Math.max(0.05, rp.val / 1000000).toFixed(2) : 0,
             rep: rp.rep || 55, worldRep: rp.wrep || 50,
             clubId: c.id, injuredWeeks: 0, injuryType: '', injurySeverity: '', banMatches: 0,
@@ -1281,9 +1462,26 @@ function compactStateForSave(st) {
         delete c.players; FGM.Rating.autoPickXI(c, players); clubs[c.id] = c;
       });
 
+      const localReps = {};
+      if (mgr.nat1) localReps[Number(mgr.nat1)] = 30;
+      if (mgr.nat2 && Number(mgr.nat2) !== Number(mgr.nat1)) localReps[Number(mgr.nat2)] = 20;
+
       const freeAgents = this.createFreeAgentsPool(players, clubNames);
       const state = {
         season: 1, yearLabel: '2001–2002', week: 1, userClubId, clubs, players, freeAgents,
+        manager: {
+          name: mgr.name || 'Manager',
+          dob: mgr.dob || '1968-06-15',
+          nat1: Number(mgr.nat1) || 192,
+          nat2: Number(mgr.nat2) || 0,
+          mode: mgr.mode || 'CLUB_ONLY',
+          allowClubOffers: isNatOnlyStart ? !!mgr.allowClubOffers : true,
+          natTeamId: isNatOnlyStart ? Number(selectedId) : 0,
+          localReps,
+          globalRep: 10,
+          jobOffers: []
+        },
+        national: null,
         leagueTables: {}, leagueSchedules: {}, leagueClubIds: {}, calendar: [], winterWindowStart: 27,
         lastWageWindowProcessed: null, uefaRanking: null, euro: null, domesticCups: {},
         splitTiers: {}, clubPhase2League: {}, clubBaseLeagueId: {}, virtualLeagues: {},
@@ -1292,8 +1490,11 @@ function compactStateForSave(st) {
         turfRemember: false, userTurfSelectedSeason: 0
       };
       FGM.Registry.getAllLeagues().forEach(l => { state.leagueClubIds[l.id] = l.clubs.map(c => c.id); });
-      this.state = state; FGM.EuroCups.initUefaRanking(this.state);
-      this.setupSeasonData(null, true, null, null); this.save();
+      this.state = state;
+      FGM.EuroCups.initUefaRanking(this.state);
+      if (FGM.National) FGM.National.initCycle(this.state);
+      this.setupSeasonData(null, true, null, null);
+      this.save();
       return state;
     },
 
@@ -1376,8 +1577,10 @@ function compactStateForSave(st) {
       s.euro = FGM.EuroCups.buildSeasonCups(s, prevStandings, prevCupResults, prevChampions);
       s.domesticCups = FGM.EuroCups.buildCountryCups(s);
       this.assignSeasonTurfPatterns();
-      this.assignBoardObjective();
-      this.generateAcademyTrial();
+      if (uc) {
+        this.assignBoardObjective();
+        this.generateAcademyTrial();
+      }
       this.runAiAcademySelections();
       this.decideSeasonRetirements(isInitialSeason);
       this.processWindowWagesIfNeeded();
@@ -1386,7 +1589,6 @@ function compactStateForSave(st) {
         if (!c.isTempEuro) c.seasonStartBudget = Math.max(0.5, Number(c.budget) || 0.5);
       });
     },
-
 
     processWindowWagesIfNeeded() {
       const s = this.state, win = FGM.Transfer.getWindowStatus(s);
@@ -1463,7 +1665,7 @@ function compactStateForSave(st) {
       });
 
       const userClub = this.getUserClub();
-      if (userClub.budget < 0) FGM.Utils.showToast(FGM.L('toastDebtAlert'), FGM.Utils.fmtMoney(userClub.budget));
+      if (userClub && userClub.budget < 0) FGM.Utils.showToast(FGM.L('toastDebtAlert'), FGM.Utils.fmtMoney(userClub.budget));
       this.save();
     },
 
@@ -1543,6 +1745,7 @@ function compactStateForSave(st) {
       const s = this.state, slot = this.getCurrentCalendarSlot();
       if (!slot || slot.type === 'PRESEASON' || slot.type === 'WINTER_BREAK') return null;
       const uid = s.userClubId;
+	  if (!uid) return null;
 
       if (slot.type === 'LEAGUE_EXTRA') {
         const uc = this.getUserClub(), activeLid = this.getClubActiveLeagueId(uc);
@@ -2250,17 +2453,17 @@ function compactStateForSave(st) {
 	 },
 
 
-    completeWeek(userMatch, userGoals, oppGoals, winnerId, extraNote, metrics = {}, preSimMap = {}) {
+ completeWeek(userMatch, userGoals, oppGoals, winnerId, extraNote, metrics = {}, preSimMap = {}) {
       this._playedThisSlot = new Set();
       this._justInjuredThisSlot = new Set();
       const s = this.state, slot = this.getCurrentCalendarSlot();
       if (!slot) return;
       this._skipCardsForClubId = (metrics && metrics.isLiveMatch) ? s.userClubId : null;
-	  this._liveExcludedIds = new Set([...(metrics.bannedPlayerIds || []), ...(metrics.oppBannedPlayerIds || [])]);
+      this._liveExcludedIds = new Set([...(metrics.bannedPlayerIds || []), ...(metrics.oppBannedPlayerIds || [])]);
       const slotComp = slot.type === 'CUP' ? 'CUP' : (slot.type === 'EURO' || slot.type === 'EURO_Q' ? 'CL' : 'LEAGUE');
-	   Object.values(s.clubs).forEach(c => {
-		 if (!c.isTempEuro && c.id !== s.userClubId) FGM.Rating.autoPickXI(c, s.players, slotComp);
-	   });
+      Object.values(s.clubs).forEach(c => {
+        if (!c.isTempEuro && c.id !== s.userClubId) FGM.Rating.autoPickXI(c, s.players, slotComp);
+      });
 
       const uComp = userMatch ? (slot.type === 'CUP' ? 'CUP' : (userMatch.comp === 'CL' ? 'CL' : (userMatch.comp === 'UEFA' ? 'UEFA' : 'LEAGUE'))) : 'LEAGUE';
       if (userMatch && metrics.userScorers) {
@@ -2365,20 +2568,20 @@ function compactStateForSave(st) {
       }
 
       this._skipCardsForClubId = null;
-	  this._liveExcludedIds = null;
+      this._liveExcludedIds = null;
       this.applyWeeklyFitnessRecovery(slot);
       this.advanceCalendarInjuries(slot);
-	  this.processWeeklyPlayerDevelopment(slot);
+      this.processWeeklyPlayerDevelopment(slot);
       this.checkMidseasonWageRaises();
-	  this.checkSquadRoleHappiness();
+      this.checkSquadRoleHappiness();
       this.checkSplitTiersPhaseTransition();
       Object.values(s.clubs).forEach(c => {
         if (!c.isTempEuro && c.id !== s.userClubId) FGM.Rating.autoPickXI(c, s.players);
       });
       this._playedThisSlot = null;
       this._justInjuredThisSlot = null;
-	  
-	        // Kış (Bosman) dönemi açılmadan önce AI kulüpler kilit/süperstar oyuncularıyla sözleşme yeniler
+
+      // Kış (Bosman) dönemi açılmadan önce AI kulüpler kilit/süperstar oyuncularıyla sözleşme yeniler
       const preBosmanWeek = Math.max(8, (s.winterWindowStart || 27) - 2);
       if (s.week === preBosmanWeek) {
         Object.values(s.players).forEach(pl => {
@@ -2389,7 +2592,7 @@ function compactStateForSave(st) {
           const cRep = aiCl.reputation || 65;
           const cBud = Math.max(0.1, Number(aiCl.budget) || 0.1);
           const pWage = pl.wage || FGM.Rating.calcPeriodWage(pl);
-          if ((pl.ovr || 50) >= cRep + 11 || pWage > cBud * 0.35) return; // Kulübü aşanları satmak için yenilemez
+          if ((pl.ovr || 50) >= cRep + 11 || pWage > cBud * 0.35) return;
 
           const isSuperstar = (pl.ovr || 50) >= 82;
           const inXI = (aiCl.lineup || []).includes(pl.id);
@@ -2401,12 +2604,25 @@ function compactStateForSave(st) {
           }
         });
       }
+
+      // Milli Takım Ara Haftaları (Eylül, Ekim, Kasım, Mart, Mayıs)
+      const natBreakWIdxs = new Set([3, 7, 11, 24, 30]);
+      if (slot.type === 'LEAGUE' && natBreakWIdxs.has(slot.wIdx) && FGM.National && s.national?.phase === 'QUALIFIERS') {
+        FGM.National.simulateQualifierWindow(s, null);
+      } else {
+        s._onNationalDuty = new Set();
+      }
+
+      // AI Kulüp / Milli Takım T.D. Kovulmaları & Menajer İş Teklifleri
+      if (this.processManagerJobMarket) {
+        this.processManagerJobMarket();
+      }
+
       FGM.Transfer.runAiTransfers(s);
       s.week++;
-	  FGM.Transfer.processOutgoingOffers(s);
+      FGM.Transfer.processOutgoingOffers(s);
       FGM.Transfer.generateAgentOffers(s);
 
-      
       s.news = (s.news || []).filter(n => n.season === s.season && (s.week - n.week) <= 4);
       if (s.financeLog && s.financeLog.length > 60) s.financeLog.length = 60;
 
@@ -2469,7 +2685,7 @@ function compactStateForSave(st) {
       else this.processWindowWagesIfNeeded();
       this.save();
     },
-
+	
     resolveClRound(userMatch, uG, oG, winnerId, note, preSimMap) {
       const s = this.state, cl = s.euro.cl;
       if (cl.phase === 'GROUP') {
@@ -2560,6 +2776,21 @@ function compactStateForSave(st) {
       const s = this.state;
       if (!s || !s.calendar) return [];
       const list = [];
+      const natBreakWIdxs = new Set([3, 7, 11, 24, 30]);
+      const userNatId = Number(s.manager?.natTeamId) || 0;
+      const natMeta = (userNatId && FGM.National) ? FGM.National.getNationMeta(userNatId) : null;
+      const natFixList = [];
+      if (natMeta && s.national?.qualifiers?.[natMeta.conf]) {
+        const q = s.national.qualifiers[natMeta.conf];
+        Object.keys(q.fixtures || {}).forEach(gk => {
+          (q.fixtures[gk] || []).forEach(rnd => {
+            const pair = rnd.find(m => m[0] === userNatId || m[1] === userNatId);
+            if (pair && pair[2] === undefined) natFixList.push(pair);
+          });
+        });
+      }
+      let natMatchCursor = 0;
+
       for (let w = s.week; w <= s.calendar.length; w++) {
         const slot = s.calendar[w - 1];
         if (!slot) continue;
@@ -2579,19 +2810,29 @@ function compactStateForSave(st) {
           const opp = s.clubs[um.oppId];
           const compTag = um.comp === 'LEAGUE' ? FGM.L('calCompLeague') : (um.comp === 'CUP' ? FGM.L('calCompCup') : um.comp);
           matchDesc = `[${compTag}] ${um.isHome ? 'vs' : '@'} ${opp ? opp.name : um.oppId}`;
+        } else if (userNatId && slot.type === 'LEAGUE' && natBreakWIdxs.has(slot.wIdx) && s.national?.phase === 'QUALIFIERS') {
+          const pair = natFixList[natMatchCursor++];
+          if (pair) {
+            const isH = pair[0] === userNatId;
+            const oppId = isH ? pair[1] : pair[0];
+            matchDesc = `[${FGM.L('natTabQual')}] ${isH ? 'vs' : '@'} ${this.getNationName(oppId)}`;
+          } else {
+            matchDesc = `🌍 ${FGM.L('natTabQual')}`;
+          }
         }
         list.push({ week: w, dateStr, isoStr, type: slot.type, matchDesc });
       }
       return list;
     },
 
-        simulateUntilWeek(targetWeek, autoRotate = true) {
+    simulateUntilWeek(targetWeek, autoRotate = true) {
       const s = this.state;
       if (!s || s.seasonFinished) return null;
-	  this._simProgressedMap = {};
+      this._simProgressedMap = {};
 
       const targetIdx = Math.min(s.calendar.length - 1, Math.max(0, (Number(targetWeek) || s.week) - 1));
       const targetDayOffset = s.calendar[targetIdx]?.dayOffset ?? (targetIdx * 7);
+      const natBreakWIdxs = new Set([3, 7, 11, 24, 30]);
 
       const summary = {
         weeksSimulated: 0,
@@ -2620,21 +2861,30 @@ function compactStateForSave(st) {
           summary.stoppedReason = FGM.L('simDebtStopReason');
           break;
         }
-
-        this.quickFixLineup();
-        if (autoRotate) this.rotateTiredLineup(72);
+        // Sadece Milli Takım modundaysa ve kendi eleme maçı haftasına gelindiyse simülasyonu durdur
+        if (!s.userClubId && s.manager?.natTeamId && curSlot.type === 'LEAGUE' && natBreakWIdxs.has(curSlot.wIdx) && FGM.National?.getUserNextNationalMatch(s)) {
+          summary.stoppedReason = FGM.L('natTabQual');
+          break;
+        }
 
         const uc = this.getUserClub();
+        if (uc) {
+          this.quickFixLineup();
+          if (autoRotate) this.rotateTiredLineup(72);
+        }
+
         const prevInj = {}, prevYel = {}, prevRed = {}, prevRaise = {}, prevTr = {};
-        (uc.roster || []).forEach(pid => {
-          const p = s.players[pid];
-          if (!p) return;
-          prevInj[pid] = p.injuredWeeks || 0;
-          prevYel[pid] = p.seasonYellows || 0;
-          prevRed[pid] = p.seasonReds || 0;
-          prevRaise[pid] = !!p.wantsRaise;
-          prevTr[pid] = !!p.wantsTransfer;
-        });
+        if (uc) {
+          (uc.roster || []).forEach(pid => {
+            const p = s.players[pid];
+            if (!p) return;
+            prevInj[pid] = p.injuredWeeks || 0;
+            prevYel[pid] = p.seasonYellows || 0;
+            prevRed[pid] = p.seasonReds || 0;
+            prevRaise[pid] = !!p.wantsRaise;
+            prevTr[pid] = !!p.wantsTransfer;
+          });
+        }
 
         const simWeekNum = s.week;
         const res = this.quickSimWeek();
@@ -2652,33 +2902,35 @@ function compactStateForSave(st) {
           });
         }
 
-        (uc.roster || []).forEach(pid => {
-          const p = s.players[pid];
-          if (!p) return;
-          if ((p.injuredWeeks || 0) > (prevInj[pid] || 0)) {
-            summary.injuries.push(`${p.name} (${p.injuredWeeks} ${FGM.L('wkShort')})`);
-          }
-          if ((p.seasonReds || 0) > (prevRed[pid] || 0)) {
-            summary.cards.push(FGM.L('simCardRed', { name: p.name }));
-          } else if ((p.seasonYellows || 0) > (prevYel[pid] || 0)) {
-            summary.cards.push((p.banMatches || 0) > 0
-              ? FGM.L('simCardYellowBan', { name: p.name })
-              : FGM.L('simCardYellow', { name: p.name }));
-          }
-          if (p.wantsRaise && !prevRaise[pid] && !seenRaise.has(pid)) {
-            seenRaise.add(pid);
-            summary.raiseRequests.push(`${p.name} (OVR ${p.ovr})`);
-          }
-          if (p.wantsTransfer && !prevTr[pid] && !seenTransfer.has(pid)) {
-            seenTransfer.add(pid);
-            const why = p.unsettledRoleWeeks >= 8 ? FGM.L('simWhyUnhappyRole') : FGM.L('simWhyRaiseFailed');
-            summary.transferRequests.push(`${p.name} (${why})`);
-          }
-        });
+        if (uc) {
+          (uc.roster || []).forEach(pid => {
+            const p = s.players[pid];
+            if (!p) return;
+            if ((p.injuredWeeks || 0) > (prevInj[pid] || 0)) {
+              summary.injuries.push(`${p.name} (${p.injuredWeeks} ${FGM.L('wkShort')})`);
+            }
+            if ((p.seasonReds || 0) > (prevRed[pid] || 0)) {
+              summary.cards.push(FGM.L('simCardRed', { name: p.name }));
+            } else if ((p.seasonYellows || 0) > (prevYel[pid] || 0)) {
+              summary.cards.push((p.banMatches || 0) > 0
+                ? FGM.L('simCardYellowBan', { name: p.name })
+                : FGM.L('simCardYellow', { name: p.name }));
+            }
+            if (p.wantsRaise && !prevRaise[pid] && !seenRaise.has(pid)) {
+              seenRaise.add(pid);
+              summary.raiseRequests.push(`${p.name} (OVR ${p.ovr})`);
+            }
+            if (p.wantsTransfer && !prevTr[pid] && !seenTransfer.has(pid)) {
+              seenTransfer.add(pid);
+              const why = p.unsettledRoleWeeks >= 8 ? FGM.L('simWhyUnhappyRole') : FGM.L('simWhyRaiseFailed');
+              summary.transferRequests.push(`${p.name} (${why})`);
+            }
+          });
+        }
       }
 
       summary.offersCount = (s.incomingOffers || []).length;
-	  summary.progressed = Object.values(this._simProgressedMap || {}).filter(x => x.delta !== 0);
+      summary.progressed = Object.values(this._simProgressedMap || {}).filter(x => x.delta !== 0);
       this._simProgressedMap = null;
       if (s.seasonFinished && !summary.stoppedReason) {
         summary.stoppedReason = FGM.L('calStopSeasonDone');
@@ -3259,6 +3511,42 @@ function compactStateForSave(st) {
         FGM.Rating.autoPickXI(c, s.players);
       });
 
+
+      // 1. Menajer Yerel & Global Repütasyon Güncellemesi (Sezon Sonu Başarıları)
+      if (uc && s.manager) {
+        const wasPromo = report.promotions.includes(uc.id);
+        const wasRel = report.relegations.includes(uc.id);
+        if (report.userLeagueWinner === uc.id) this.awardManagerRep(4, 2, uc.countryId);
+        else if (wasPromo) this.awardManagerRep(2, 0, uc.countryId);
+        else if (wasRel || report.sacked) this.awardManagerRep(-4, -2, uc.countryId);
+
+        if (report.userCupWinner === uc.id) this.awardManagerRep(3, 1, uc.countryId);
+        if (report.clWinner === uc.id) this.awardManagerRep(5, 8, uc.countryId);
+        else if (report.uefaWinner === uc.id) this.awardManagerRep(3, 5, uc.countryId);
+      }
+
+      // 2. 23 Yaşına Gelip Ana Ülkesinde Oynamayan Çift Uyruklu Oyuncuların Milli Tercih Değişimi
+      if (FGM.National && FGM.National.processDualNationalitySwitches) {
+        FGM.National.processDualNationalitySwitches(s);
+      }
+
+      // 3. Yerel Milli Havuz (isNatOnly) Yaşlanma ve Yenilenme
+      Object.values(s.players).forEach(p => {
+        if (!p || !p.isNatOnly) return;
+        p.age = (p.age || 22) + 1;
+        if (p.age <= 23 && p.ovr < (p.pot || p.ovr)) p.ovr += 1;
+        else if (p.age >= 33) p.ovr = Math.max(40, p.ovr - 1);
+        if (p.age >= 36) delete s.players[p.id];
+      });
+
+      // 4. Dünya Kupası veya Avrupa Şampiyonası Yılıysa Hemen Yaz Turnuvası (Finaller) Aşamasına Geç
+      // (Final oynanıp bitene kadar transfer penceresi kapalı kalır; kontrol geri geçince yeni sezon açılır)
+      const nextStartYr = 2001 + s.season;
+      const isTourneySummer = s.national && s.national.tourneyYear === nextStartYr && s.national.phase === 'QUALIFIERS';
+      if (isTourneySummer && FGM.National) {
+        FGM.National.buildFinalsTournament(s);
+        report.startedFinals = true;
+      }
 
       s.season += 1; const startYr = 2000 + s.season; s.yearLabel = `${startYr}–${startYr + 1}`;
       FGM.EuroCups.rolloverUefaRanking(s);

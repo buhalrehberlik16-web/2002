@@ -49,7 +49,7 @@
 
         <button class="menu-tile gold-tile" id="menuCardNewCareer">
           <div class="mt-icon">🏟️</div>
-          <div class="mt-title" id="mtNewTitle" data-i18n="mtNewT">Yeni Kulüp Kariyeri Başlat</div>
+          <div class="mt-title" id="mtNewTitle" data-i18n="mtNewCareerAny">Yeni Kulüp Kariyeri Başlat</div>
           <div class="mt-desc" id="mtNewDesc" data-i18n="mtNewD"></div>
           <div class="mt-badge" id="mtNewBadge">2001-02</div>
         </button>
@@ -57,6 +57,69 @@
         <div class="card loaded-leagues-card">
           <h3 id="lblLoadedLeagues" data-i18n="loadedLeagues">Yüklü Lig Modülleri (Tak-Çıkar)</h3>
           <div id="menuLoadedLeagues" class="loaded-leagues-list"></div>
+        </div>
+      </div>
+    </section>
+	
+	    <!-- 0.5 MENAJER PROFİLİ OLUŞTURMA (KAYAR MENÜ) -->
+    <section id="viewManagerCreate" class="hidden">
+      <div class="hero-box">
+        <div>
+          <h1 data-i18n="mgrCreateTitle">Menajer Profili Oluştur</h1>
+          <p data-i18n="mgrCreateSub">Kariyer modunu, uyruklarını ve başlangıç itibarını belirle.</p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="btnMgrBackMenu" data-i18n="homeMenu">🏠 Ana Menü</button>
+          <button id="btnMgrProceed" class="primary" data-i18n="mgrProceedBtn">Devam Et ➡️</button>
+        </div>
+      </div>
+
+      <div class="card" style="max-width:780px;margin:0 auto;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+          <div>
+            <label class="filter-label" data-i18n="mgrNameLbl">Ad Soyad</label>
+            <input type="text" id="inpMgrName" maxlength="32" value="Alex Hunter" style="width:100%;" />
+          </div>
+          <div>
+            <label class="filter-label" data-i18n="mgrDobLbl">Doğum Tarihi</label>
+            <input type="date" id="inpMgrDob" value="1968-06-15" min="1935-01-01" max="1983-12-31" style="width:100%;" />
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+          <div>
+            <label class="filter-label" data-i18n="mgrNat1Lbl">1. Uyruk (Yerel Rep: 30)</label>
+            <select id="selMgrNat1" style="width:100%;"></select>
+          </div>
+          <div>
+            <label class="filter-label" style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="chkMgrNat2" />
+              <span data-i18n="mgrNat2Chk">2. Uyruk Ekle (Opsiyonel • Yerel Rep: 20)</span>
+            </label>
+            <select id="selMgrNat2" disabled style="width:100%;opacity:0.5;"></select>
+          </div>
+        </div>
+
+        <div class="neg-box" style="display:flex;justify-content:space-around;text-align:center;margin-bottom:16px;">
+          <div><small style="color:var(--muted);" data-i18n="mgrLocalRep1Lbl">1. Ülke Yerel Rep</small><div style="font-size:1.15rem;font-weight:900;color:#86efac;">30</div></div>
+          <div id="mgrNat2RepBox" class="hidden"><small style="color:var(--muted);" data-i18n="mgrLocalRep2Lbl">2. Ülke Yerel Rep</small><div style="font-size:1.15rem;font-weight:900;color:#7dd3fc;">20</div></div>
+          <div><small style="color:var(--muted);" data-i18n="mgrGlobalRepLbl">Global Rep</small><div style="font-size:1.15rem;font-weight:900;color:var(--gold);">10</div></div>
+        </div>
+
+        <div class="filter-label" data-i18n="mgrModeTitle">Kariyer Modu Seçimi</div>
+        <div class="pill-tabs" id="mgrModeTabs" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
+          <button type="button" class="tab-btn active" data-mgrmode="CLUB_ONLY" style="justify-content:center;padding:12px;" data-i18n="mgrModeClub">🏟️ Sadece Kulüp</button>
+          <button type="button" class="tab-btn" data-mgrmode="NATIONAL_ONLY" style="justify-content:center;padding:12px;" data-i18n="mgrModeNat">🌍 Sadece Milli Takım</button>
+          <button type="button" class="tab-btn" data-mgrmode="BOTH" style="justify-content:center;padding:12px;" data-i18n="mgrModeBoth">🏆 Kulüp + Milli Takım</button>
+        </div>
+
+        <div id="mgrModeDescBox" class="neg-box" style="border-color:var(--gold);"></div>
+
+        <div id="mgrNatClubOfferWrap" class="hidden" style="margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:8px;background:rgba(4,11,18,0.65);">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.85rem;font-weight:800;color:#7dd3fc;">
+            <input type="checkbox" id="chkAllowClubOffers" checked />
+            <span data-i18n="mgrAllowClubOffersLbl">Kulüp takımlarından da teklif al (Kapalıysa sadece milli takımlardan teklif gelir)</span>
+          </label>
         </div>
       </div>
     </section>
@@ -105,6 +168,7 @@
         <button class="tab-btn" data-tab="coeff" id="tabBtnCoeff" data-i18n="tabCoeff">📊 Ülke Puanı</button>
         <button class="tab-btn" data-tab="board" id="tabBtnBoard" data-i18n="tabBoard">🏛️ Yönetim</button>
         <button class="tab-btn" data-tab="museum" id="tabBtnMuseum" data-i18n="tabMuseum">🏆 Müze &amp; Arşiv</button>
+		<button class="tab-btn" data-tab="national" id="tabBtnNational" data-i18n="tabNational">🌍 Milli Takımlar</button>
         <button class="tab-btn" data-tab="news" id="tabBtnNews" data-i18n="tabNews">📰 Haberler</button>
       </div>
 
@@ -316,6 +380,9 @@
       <div id="tabMuseum" class="hub-panel hidden">
         <div class="card" id="museumContentBox"></div>
       </div>
+	  <!-- TAB: MİLLİ TAKIMLAR & ULUSLARARASI TURNUVALAR -->
+      <div id="tabNational" class="hub-panel hidden"></div>
+    </section>
     </section>
 
     <!-- 3. MAÇ EKRANI (AIR HOCKEY) -->
@@ -405,6 +472,8 @@
   <script defer src="js/core/i18n.js"></script>
   <script defer src="data/lang_tr.js"></script>
   <script defer src="data/lang_en.js"></script>
+  <script defer src="data/national_names.js"></script>
+  <script defer src="js/core/nation_flags.js"></script>
   <script defer src="js/core/svg.js"></script>
   <script defer src="js/core/audio.js"></script>
 
@@ -460,6 +529,7 @@
   <script defer src="js/engine/rating.js"></script>
   <script defer src="js/engine/transfer.js"></script>
   <script defer src="js/engine/euro_cups.js"></script>
+  <script defer src="js/engine/national_teams.js"></script>
   <script defer src="js/engine/career.js"></script>
   <script defer src="js/engine/match_engine.js"></script>
 
@@ -468,6 +538,7 @@
   <script defer src="js/ui/ui_squad.js"></script>
   <script defer src="js/ui/ui_transfer.js"></script>
   <script defer src="js/ui/ui_hub.js"></script>
+  <script defer src="js/ui/ui_national.js"></script>
   <script defer src="js/main.js"></script>
 </body>
 </html>

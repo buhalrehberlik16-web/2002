@@ -127,8 +127,10 @@ window.FGM = window.FGM || {};
       }).length;
     },
 
-
     getWindowStatus(state) {
+      if (state && state.national && state.national.phase === 'FINALS') {
+        return 'CLOSED';
+      }
       if (FGM.Career && FGM.Career.getWeekDateObj) {
         const d = FGM.Career.getWeekDateObj(state);
         if (d) {
@@ -143,6 +145,7 @@ window.FGM = window.FGM || {};
       if (w >= mid && w <= mid + 3) return 'WINTER';
       return 'CLOSED';
     },
+
 
     isWindowOpen(state) { return this.getWindowStatus(state) !== 'CLOSED'; },
     isBosmanActive(state) {
