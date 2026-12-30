@@ -999,6 +999,9 @@
   mtNewCareerAny: 'Yeni Kariyer Başlat',
   worldCupName: 'Dünya Kupası',
   euroChampName: 'Avrupa Şampiyonası',
+  localRepCountry: '{country} Yerel İtb',
+  mgrGlobalRepLbl: 'Global İtibar',
+
 
   });
 })(window.FGM);

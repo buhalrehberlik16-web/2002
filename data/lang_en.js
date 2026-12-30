@@ -1001,6 +1001,8 @@
   mtNewCareerAny: 'Start New Career',
   worldCupName: 'Dünya Kupası',
   euroChampName: 'Avrupa Şampiyonası',
+  localRepCountry: '{country} Local Rep',
+  mgrGlobalRepLbl: 'Global Rep',
 
   });
 })(window.FGM);
