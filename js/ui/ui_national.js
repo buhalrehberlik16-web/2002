@@ -39,8 +39,8 @@ FGM.UI = FGM.UI || {};
           <div>
             <strong style="color:var(--gold);font-size:0.95rem;">👔 ${m.name || 'Manager'}</strong>
             <div style="font-size:0.78rem;color:var(--silver);margin-top:2px;">
-              ${n1Name}: <strong style="color:#86efac;">${r1}</strong>
-              ${n2Name ? ` • ${n2Name}: <strong style="color:#7dd3fc;">${r2}</strong>` : ''}
+              ${FGM.L('localRepCountry', { country: n1Name })}: <strong style="color:#86efac;">${r1}</strong>
+              ${n2Name ? ` • ${FGM.L('localRepCountry', { country: n2Name })}: <strong style="color:#7dd3fc;">${r2}</strong>` : ''}
               • ${FGM.L('mgrGlobalRepLbl')}: <strong style="color:var(--gold);">${m.globalRep ?? 10}</strong>
             </div>
           </div>

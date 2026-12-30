@@ -303,17 +303,46 @@ FGM.UI = FGM.UI || {};
       const natBtn = document.getElementById('tabBtnNational');
       if (natBtn) natBtn.classList.toggle('hidden', s?.manager?.mode === 'CLUB_ONLY');
      if (!club) {
-       const nid = s?.manager?.natTeamId;
+       const nid = Number(s?.manager?.natTeamId) || 0;
        const meta = nid && FGM.National ? FGM.National.getNationMeta(nid) : null;
+       const natName = nid ? FGM.Career.getNationName(nid) : (s?.manager?.name || 'Manager');
+       const natOvr = nid && FGM.National ? FGM.National.calcNationalRating(nid, s) : 50;
+       const dateStr = FGM.Career.getWeekDateLabel(s);
+       const locRep = s?.manager?.localReps?.[s?.manager?.nat1] ?? 30;
+       const globRep = s?.manager?.globalRep ?? 10;
+
        document.getElementById('hdrClubStatus').classList.remove('hidden');
        document.getElementById('btnSaveCareer').classList.remove('hidden');
        document.getElementById('hdrClubCrest').innerHTML = meta ? FGM.SVG.flag(meta.iso) : '🌍';
-       document.getElementById('hdrClubName').textContent = nid ? FGM.Career.getNationName(nid) : (s?.manager?.name || 'Manager');
-       document.getElementById('hdrOvrPill').textContent = nid && FGM.National ? `OVR ${FGM.National.calcNationalRating(nid, s)}` : `REP ${s?.manager?.globalRep || 10}`;
-       document.getElementById('hdrBudgetPill').textContent = `REP ${s?.manager?.globalRep || 10}`;
-       document.getElementById('hdrWeekPill').textContent = `${FGM.L('weekWord')} ${s?.week || 1}/${s?.calendar?.length || 45}`;
+       document.getElementById('hdrClubName').textContent = meta ? meta.iso : natName;
+       document.getElementById('hdrOvrPill').textContent = `OVR ${natOvr}`;
+       document.getElementById('hdrBudgetPill').textContent = `REP ${globRep}`;
+       document.getElementById('hdrWeekPill').textContent = `${dateStr} • ${FGM.L('weekWord')} ${Math.min(s.week, s.calendar.length)}/${s.calendar.length}`;
+
+       const n1Name = FGM.Career.getNationName(s?.manager?.nat1);
+       const n2Id = Number(s?.manager?.nat2) || 0;
+       const n2Name = n2Id ? FGM.Career.getNationName(n2Id) : '';
+       const locRep2 = n2Id ? (s?.manager?.localReps?.[n2Id] ?? 20) : 0;
+
        const topBar = document.getElementById('clubTopBar');
-       if (topBar) topBar.innerHTML = '';
+       if (topBar) {
+         topBar.innerHTML = `
+           <div class="ctb-left">${meta ? FGM.SVG.flag(meta.iso) : '🌍'}<div>
+             <div class="ctb-title">${natName}</div>
+             <div class="ctb-sub">${meta ? meta.conf : 'FIFA'} • 📅 <strong>${dateStr}</strong> (${s.yearLabel}) • ${s.national?.tourneyType === 'EURO' ? FGM.L('euroChampName') : FGM.L('worldCupName')} ${s.national?.tourneyYear || 2002}</div>
+           </div></div>
+           <div class="ctb-pills">
+             <div class="ctb-pill"><span>OVR</span><strong>${natOvr}</strong></div>
+             <div class="ctb-pill"><span>${FGM.L('repLbl')}</span><strong>${meta?.rep || '-'}</strong></div>
+             <div class="ctb-pill"><span>${FGM.L('localRepCountry', { country: n1Name })}</span><strong style="color:#86efac;">${locRep}</strong></div>
+             ${n2Id ? `<div class="ctb-pill"><span>${FGM.L('localRepCountry', { country: n2Name })}</span><strong style="color:#7dd3fc;">${locRep2}</strong></div>` : ''}
+             <div class="ctb-pill"><span>${FGM.L('mgrGlobalRepLbl')}</span><strong style="color:var(--gold);">${globRep}</strong></div>
+           </div>`;
+       }
+
+
+       const debtEl = document.getElementById('debtLockBanner');
+       if (debtEl) debtEl.classList.add('hidden');
 
        ['tabBtnSquad', 'tabBtnTransfer', 'tabBtnFinances', 'tabBtnBoard', 'tabBtnMuseum'].forEach(bid => {
          const el = document.getElementById(bid);
@@ -502,12 +531,17 @@ FGM.UI = FGM.UI || {};
         const rankIdx = grpRows.findIndex(r => r.natId === nid);
         const myRow = rankIdx >= 0 ? grpRows[rankIdx] : { o: 0, g: 0, b: 0, m: 0, gf: 0, ga: 0, pts: 0 };
 
+        const n1Name = FGM.Career.getNationName(s.manager?.nat1);
+        const n2Id = Number(s.manager?.nat2) || 0;
+        const n2Name = n2Id ? FGM.Career.getNationName(n2Id) : '';
+
         document.getElementById('clubStatsSummary').innerHTML = `
           <div class="stat-box"><div class="val">${rankIdx >= 0 ? '#' + (rankIdx + 1) : '-'}</div><div class="lbl">${FGM.L('stRank')}</div></div>
           <div class="stat-box"><div class="val">${myRow.pts}</div><div class="lbl">${FGM.L('tblPts')}</div></div>
           <div class="stat-box"><div class="val">${myRow.g}/${myRow.b}/${myRow.m}</div><div class="lbl">${FGM.L('stRecord')}</div></div>
           <div class="stat-box"><div class="val">${nid && FGM.National ? FGM.National.calcNationalRating(nid, s) : '-'}</div><div class="lbl">OVR</div></div>
-          <div class="stat-box"><div class="val" style="color:#86efac;">${s.manager?.localReps?.[s.manager?.nat1] ?? 30}</div><div class="lbl">${FGM.L('mgrLocalRep1Lbl')}</div></div>
+          <div class="stat-box"><div class="val" style="color:#86efac;">${s.manager?.localReps?.[s.manager?.nat1] ?? 30}</div><div class="lbl">${FGM.L('localRepCountry', { country: n1Name })}</div></div>
+          ${n2Id ? `<div class="stat-box"><div class="val" style="color:#7dd3fc;">${s.manager?.localReps?.[n2Id] ?? 20}</div><div class="lbl">${FGM.L('localRepCountry', { country: n2Name })}</div></div>` : ''}
           <div class="stat-box"><div class="val" style="color:var(--gold);">${s.manager?.globalRep ?? 10}</div><div class="lbl">${FGM.L('mgrGlobalRepLbl')}</div></div>`;
 
         document.getElementById('lblMiniStandings').textContent = grpTitle;
