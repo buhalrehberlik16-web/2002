@@ -97,8 +97,12 @@ FGM.UI = FGM.UI || {};
           const lgYel = (p.yellowAccum && p.yellowAccum.LEAGUE) || 0;
           const accBadge = (csKey === 'ALL' || csKey === 'LEAGUE') && lgYel > 0
             ? ` <small style="color:var(--muted);">(${lgYel}/4)</small>` : '';
+          const dStat = p.ovr - (p.seasonStartOvr || p.ovr);
+          const dStatTag = dStat > 0
+            ? ` <span style="color:#4ade80;font-size:0.72rem;font-weight:900;">▲ ${dStat}</span>`
+            : (dStat < 0 ? ` <span style="color:#f87171;font-size:0.72rem;font-weight:900;">▼ ${Math.abs(dStat)}</span>` : '');
           return `<tr class="${this.selectedBenchPid === p.id ? 'selected-row' : ''}" data-pid="${p.id}" style="cursor:pointer;">
-            <td><strong>${p.name}</strong></td><td>${p.pos}</td><td>${p.age}</td><td><strong style="color:var(--gold);">${p.ovr}</strong></td>
+            <td><strong>${p.name}</strong></td><td>${p.pos}</td><td>${p.age}</td><td><strong style="color:var(--gold);">${p.ovr}</strong>${dStatTag}</td>
             <td>${st.apps}</td><td><strong>${st.g}</strong></td><td style="color:#7dd3fc;"><strong>${st.a}</strong></td>
             <td style="color:#86efac;"><strong>${csTxt}</strong></td>
             <td style="color:#fde047;"><strong>${st.yc || 0}</strong>${accBadge}</td>
@@ -152,8 +156,12 @@ FGM.UI = FGM.UI || {};
           const contractBadge = p.loanFromClubId
             ? `<span class="status-badge status-bosman">🤝 ${FGM.L('loanTag')}${loanParent ? ` (${loanParent})` : ''}</span>`
             : (p.retiringEndOfSeason ? FGM.L('retiringShort') : `${yrs}${FGM.L('yrShort')}`);
+          const delta = p.ovr - (p.seasonStartOvr || p.ovr);
+          const deltaTag = delta > 0
+            ? ` <span style="color:#4ade80;font-size:0.72rem;font-weight:900;">▲ ${delta}</span>`
+            : (delta < 0 ? ` <span style="color:#f87171;font-size:0.72rem;font-weight:900;">▼ ${Math.abs(delta)}</span>` : '');
           return `<tr class="${this.selectedBenchPid === p.id ? 'selected-row' : ''}" data-pid="${p.id}" style="cursor:pointer;">
-            <td><strong>${p.name}</strong></td><td>${p.pos}</td><td>${p.age}</td><td><strong style="color:var(--gold);">${p.ovr}</strong></td>
+            <td><strong>${p.name}</strong></td><td>${p.pos}</td><td>${p.age}</td><td><strong style="color:var(--gold);">${p.ovr}</strong>${deltaTag}</td>
             <td><span class="tier-tag tier-${tier}">${tierLbl}</span></td><td>${stHtml}</td>
             <td style="color:${yrs <= 1 && !p.retiringEndOfSeason && !p.loanFromClubId ? '#fca5a5' : 'var(--silver)'};font-weight:800;">${contractBadge}</td>
             <td>${healthHtml}</td><td style="color:var(--gold);"><strong>${fmtMoney(val)}</strong></td><td>${fmtWage(p.wage)}</td></tr>`;
@@ -319,6 +327,13 @@ FGM.UI = FGM.UI || {};
         </div>`;
 
       const hist = Array.isArray(p.history) ? p.history : [];
+      const renderHistClub = (cObj, fallbackName) => {
+        if (cObj && !cObj.isTempEuro) {
+          return `<span data-inspect-club="${cObj.id}" style="display:inline-flex;align-items:center;gap:5px;">${FGM.SVG.crest(cObj, 'sm')} <strong>${fallbackName || cObj.name}</strong></span>`;
+        }
+        return `${cObj ? FGM.SVG.crest(cObj, 'sm') + ' ' : ''}<strong>${fallbackName || '-'}</strong>`;
+      };
+
       let historyHtml = '';
       if (!hist.length && (p.seasonApps || 0) === 0) {
         historyHtml = `<div class="neg-box" style="color:var(--muted);font-size:0.84rem;">${FGM.L('pCardHistEmpty')}</div>`;
@@ -333,7 +348,7 @@ FGM.UI = FGM.UI || {};
             return `<tr style="background:rgba(56,189,248,0.08);">
               <td><strong>${h.yearLabel}</strong></td>
               <td colspan="2" style="text-align:left;color:#7dd3fc;">
-                🔄 ${h.fromName || '-'} → ${toCl ? FGM.SVG.crest(toCl, 'sm') : ''} <strong>${h.toName}</strong>
+                🔄 ${h.fromName || '-'} → ${renderHistClub(toCl, h.toName)}
               </td>
               <td colspan="4" style="text-align:right;color:var(--gold);font-weight:800;">${FGM.L('pCardHistFee')}: ${feeStr}</td>
             </tr>`;
@@ -345,7 +360,7 @@ FGM.UI = FGM.UI || {};
           const cObj = h.clubId ? s.clubs[h.clubId] : null;
           return `<tr>
             <td><strong>${h.yearLabel}</strong></td>
-            <td style="text-align:left;">${cObj ? FGM.SVG.crest(cObj, 'sm') : ''} ${h.clubName}${h.isLoan ? ` <small style="color:#7dd3fc;">(${FGM.L('loanTag')})</small>` : ''}</td>
+            <td style="text-align:left;">${renderHistClub(cObj, h.clubName)}${h.isLoan ? ` <small style="color:#7dd3fc;">(${FGM.L('loanTag')})</small>` : ''}</td>
             <td><strong>${h.ovr || '-'}</strong></td>
             <td>${h.apps || 0}</td>
             <td style="color:var(--gold);"><strong>${h.g || 0}</strong></td>
@@ -362,7 +377,7 @@ FGM.UI = FGM.UI || {};
           totCs += (p.seasonCleanSheets || 0);
           curSeasonRow = `<tr class="player-row">
             <td><strong>${s.yearLabel}*</strong></td>
-            <td style="text-align:left;">${FGM.SVG.crest(club, 'sm')} ${club.name}${p.loanFromClubId ? ` <small style="color:#7dd3fc;">(${FGM.L('loanTag')})</small>` : ''}</td>
+            <td style="text-align:left;">${renderHistClub(club, club.name)}${p.loanFromClubId ? ` <small style="color:#7dd3fc;">(${FGM.L('loanTag')})</small>` : ''}</td>
             <td><strong style="color:var(--gold);">${p.ovr}</strong></td>
             <td>${p.seasonApps || 0}</td>
             <td style="color:var(--gold);"><strong>${p.seasonGoals || 0}</strong></td>
@@ -399,7 +414,7 @@ FGM.UI = FGM.UI || {};
             </table>
           </div>`;
       }
-
+	  
       let marketActionsHtml = '';
       if (!isOwnPlayer && FGM.Transfer && FGM.UI.Transfer) {
         const watched = FGM.Transfer.isWatched(p.id, s);
@@ -435,13 +450,20 @@ FGM.UI = FGM.UI || {};
                 ${club && club.captainId === p.id ? `<span class="status-badge" style="background:rgba(245,197,24,0.25);color:var(--gold);">${FGM.L('pCardCaptainTag')}</span>` : ''}
               </h2>
               <div style="font-size:0.82rem;color:var(--silver);margin-top:3px;">
-                ${club ? club.name : FGM.L('freeWord')} • 🌍 <strong>${nationName}</strong> • ${p.age} ${FGM.L('ageWord')}
+                ${club && !club.isTempEuro ? `<span data-inspect-club="${club.id}" style="font-weight:700;">${club.name}</span>` : (club ? club.name : FGM.L('freeWord'))} • 🌍 <strong>${nationName}</strong> • ${p.age} ${FGM.L('ageWord')}
               </div>
             </div>
           </div>
           <div style="text-align:center;background:rgba(245,197,24,0.16);border:1px solid var(--gold);border-radius:10px;padding:6px 14px;">
             <div style="font-size:0.68rem;color:var(--silver);font-weight:800;">${FGM.L('tblOvr')}</div>
             <div style="font-size:1.45rem;font-weight:900;color:var(--gold);line-height:1.1;">${p.ovr}</div>
+            ${(() => {
+              const d = p.ovr - (p.seasonStartOvr || p.ovr);
+              if (!d) return '';
+              const col = d > 0 ? '#4ade80' : '#f87171';
+              const arrow = d > 0 ? '▲' : '▼';
+              return `<div style="font-size:0.72rem;font-weight:900;color:${col};margin-top:2px;">${arrow} ${Math.abs(d)}</div>`;
+            })()}
           </div>
         </div>
 
@@ -495,6 +517,19 @@ FGM.UI = FGM.UI || {};
         const negBtn = document.getElementById('btnCardNegotiate');
         if (negBtn) negBtn.onclick = () => FGM.UI.Transfer.openNegotiationModal(p, 'BUY');
       }
+      body.querySelectorAll('[data-inspect-club]').forEach(el => {
+        el.onclick = e => {
+          e.stopPropagation();
+          const cid = el.dataset.inspectClub;
+          if (!cid) return;
+          modal.classList.add('hidden');
+          if (cid === s.userClubId) {
+            FGM.UI.Hub?.switchTab?.('squad');
+          } else {
+            FGM.UI.Hub?.openClubSquadModal?.(cid);
+          }
+        };
+      });
 
       document.getElementById('btnClosePlayerCard').onclick = () => modal.classList.add('hidden');
     }

@@ -3,7 +3,7 @@ window.FGM = window.FGM || {};
 (function (FGM) {
   const { clamp, shuffle, deepClone } = FGM.Utils;
   const SAVE_KEY = 'fgm2002_career_v2';
-    const IDB_NAME = 'fgm2002_db';
+  const IDB_NAME = 'fgm2002_db';
   const IDB_STORE = 'saves';
 
   function idbWriteSave(key, jsonStr) {
@@ -52,61 +52,15 @@ window.FGM = window.FGM || {};
     });
   }
 
-  
-    const CM_NATIONS = {
-    1: 'Afghanistan', 2: 'Albania', 3: 'Algeria', 4: 'American Samoa', 5: 'Andorra',
-    6: 'Angola', 7: 'Anguilla', 8: 'Antigua & Barbuda', 9: 'Argentina', 10: 'Armenia',
-    11: 'Aruba', 12: 'Austria', 13: 'Azerbaijan', 14: 'Bahamas', 15: 'Bahrain',
-    16: 'Bangladesh', 17: 'Barbados', 18: 'Belarus', 19: 'Belgium', 20: 'Belize',
-    21: 'Benin', 22: 'Bermuda', 23: 'Bhutan', 24: 'Bolivia', 25: 'Bosnia-Herzegovina',
-    26: 'Botswana', 27: 'Brazil', 28: 'British Virgin Islands', 29: 'Brunei', 30: 'Bulgaria',
-    31: 'Burkina Faso', 32: 'Burundi', 33: 'Cambodia', 34: 'Cameroon', 35: 'Canada',
-    36: 'Cape Verde Islands', 37: 'Cayman Islands', 38: 'Central African Republic', 39: 'Chad', 40: 'Chile',
-    41: 'China', 42: 'Colombia', 43: 'Congo', 44: 'Cook Islands', 45: 'Costa Rica',
-    46: 'Croatia', 47: 'Cuba', 48: 'Cyprus', 49: 'Czech Republic', 50: 'Czech Republic',
-    51: 'Denmark', 52: 'Denmark', 53: 'Djibouti', 54: 'Dominica', 55: 'Dominican Republic',
-    56: 'DR Congo', 57: 'Ecuador', 58: 'Egypt', 59: 'El Salvador', 60: 'England',
-    61: 'Equatorial Guinea', 62: 'Eritrea', 63: 'Estonia', 64: 'Ethiopia', 65: 'Faroe Islands',
-    66: 'Fiji', 67: 'Finland', 68: 'France', 69: 'France', 70: 'Gabon',
-    71: 'Gambia', 72: 'Georgia', 73: 'Germany', 74: 'Ghana', 75: 'Greece',
-    76: 'Grenada', 77: 'Guam', 78: 'Guatemala', 79: 'Guinea', 80: 'Guinea-Bissau',
-    81: 'Guyana', 82: 'Haiti', 83: 'Holland', 84: 'Honduras', 85: 'Hong Kong',
-    86: 'Hungary', 87: 'Iceland', 88: 'India', 89: 'Indonesia', 90: 'Iran',
-    91: 'Iraq', 92: 'Ireland', 93: 'Israel', 94: 'Italy', 95: 'Ivory Coast',
-    96: 'Jamaica', 97: 'Japan', 98: 'Jordan', 99: 'Kazakhstan', 100: 'Kenya',
-    101: 'Kuwait', 102: 'Kyrgyzstan', 103: 'Laos', 104: 'Latvia', 105: 'Lebanon',
-    106: 'Lesotho', 107: 'Liberia', 108: 'Libya', 109: 'Liechtenstein', 110: 'Lithuania',
-    111: 'Luxembourg', 112: 'Macau', 113: 'Macedonia', 114: 'Madagascar', 115: 'Malawi',
-    116: 'Malaysia', 117: 'Maldives', 118: 'Mali', 119: 'Malta', 120: 'Mauritania',
-    121: 'Mauritius', 122: 'Mexico', 123: 'Moldova', 124: 'Mongolia', 125: 'Montserrat',
-    126: 'Morocco', 127: 'Mozambique', 128: 'Myanmar', 129: 'Namibia', 130: 'Nepal',
-    131: 'Netherlands Antilles', 132: 'New Caledonia', 133: 'New Zealand', 134: 'Nicaragua', 135: 'Niger',
-    136: 'Nigeria', 137: 'Northern Ireland', 138: 'Norway', 139: 'Oman', 140: 'Pakistan',
-    141: 'Palestine', 142: 'Panama', 143: 'Papua New Guinea', 144: 'Paraguay', 145: 'Peru',
-    146: 'Philippines', 147: 'Poland', 148: 'Poland', 149: 'Portugal', 150: 'Puerto Rico',
-    151: 'Qatar', 152: 'Romania', 153: 'Russia', 154: 'Russia', 155: 'Rwanda',
-    156: 'Samoa', 157: 'San Marino', 158: 'Sao Tome & Principe', 159: 'Saudi Arabia', 160: 'Scotland',
-    161: 'Senegal', 162: 'Seychelles', 163: 'Sierra Leone', 164: 'Singapore', 165: 'Slovakia',
-    166: 'Slovenia', 167: 'Solomon Islands', 168: 'Somalia', 169: 'South Africa', 170: 'South Korea',
-    171: 'Spain', 172: 'Sri Lanka', 173: 'St. Kitts & Nevis', 174: 'St. Lucia', 175: 'St. Vincent & Grenadines',
-    176: 'Sudan', 177: 'Surinam', 178: 'Swaziland', 179: 'Sweden', 180: 'Switzerland',
-    181: 'Syria', 182: 'Tahiti', 183: 'Taiwan', 184: 'Tajikistan', 185: 'Tanzania',
-    186: 'Thailand', 187: 'Togo', 188: 'Tonga', 189: 'Trinidad & Tobago', 190: 'Tunisia',
-    191: 'Turkey', 192: 'Turkey', 193: 'Turkmenistan', 194: 'Turks & Caicos Islands', 195: 'Uganda',
-    196: 'Ukraine', 197: 'United Arab Emirates', 198: 'Uruguay', 199: 'U.S.A.', 200: 'Ukraine',
-    201: 'Uzbekistan', 202: 'Vanuatu', 203: 'Venezuela', 204: 'Vietnam', 205: 'US Virgin Islands',
-    206: 'Wales', 207: 'Yemen', 208: 'Yugoslavia', 209: 'Zambia', 210: 'Zimbabwe'
-  };
-
   const ISO_TO_NAT_IDS = {
-    TUR: [192], ENG: [60], ESP: [171], ITA: [94], GER: [73], FRA: [69, 68],
-    NED: [83], POR: [149], BEL: [19], SCO: [160], RUS: [154, 153], UKR: [200, 196],
-    GRE: [75], AUT: [12], SUI: [180], DEN: [52, 51], SWE: [179], NOR: [138],
-    POL: [148, 147], CZE: [50, 49], CRO: [46], SRB: [208], ROU: [152], BUL: [30],
-    HUN: [86], BRA: [27], ARG: [9], URU: [198], COL: [42], CHI: [40],
-    MEX: [122], USA: [199], JPN: [97], KOR: [170], IRL: [92], NIR: [137], WAL: [206],
-    SVK: [165], SVN: [166], BIH: [25], MKD: [113], ALB: [2], FIN: [67], ISL: [87],
-    MAR: [126], NGA: [136], CMR: [34], SEN: [161], GHA: [74], CIV: [95], EGY: [58], TUN: [190], ALG: [3], RSA: [169]
+    TUR: [192], ENG: [60], ESP: [171], ITA: [94], GER: [73], FRA: [69],
+    NED: [83], POR: [149], BEL: [19], SCO: [160], RUS: [154], UKR: [200],
+    GRE: [75], AUT: [12], SUI: [180], DEN: [52], SWE: [179], NOR: [138],
+    POL: [148], CZE: [50], CRO: [47], SRB: [209], ROU: [153], BUL: [30],
+    HUN: [86], BRA: [27], ARG: [8], URU: [201], COL: [43], CHI: [41],
+    MEX: [121], USA: [196], JPN: [97], KOR: [170], IRL: [92], NIR: [128], WAL: [207],
+    SVK: [165], SVN: [166], BIH: [25], MKD: [65], ALB: [1], FIN: [68], ISL: [87],
+    MAR: [125], NGA: [136], CMR: [35], SEN: [161], GHA: [74], CIV: [95], EGY: [58], TUN: [191], ALG: [2], RSA: [169]
   };
 
 
@@ -186,6 +140,10 @@ function compactStateForSave(st) {
 	  if (p.raiseResolvedSeason) ex.rrs = p.raiseResolvedSeason;
 	  if (p.loanReturnWindow === 'WINTER') ex.lrw = 1;
 	  if (p.freeSeasons) ex.fs = p.freeSeasons;
+	  if (p.basePot && p.basePot !== p.pot) ex.bp = p.basePot;
+      if (p.seasonStartOvr && p.seasonStartOvr !== p.ovr) ex.so = p.seasonStartOvr;
+      if (p.devXp) ex.dx = +p.devXp.toFixed(1);
+      if (p.btCount) ex.btc = p.btCount;
 	  if (Array.isArray(p.history) && p.history.length) ex.hs = p.history;
       const arr = [p.name, p.pos, p.age, p.ovr, p.wage, p.contractYears || 0];
       if (Object.keys(ex).length) arr.push(ex);
@@ -243,6 +201,10 @@ function compactStateForSave(st) {
 		  raiseResolvedSeason: ex.rrs || 0,
 		  loanReturnWindow: ex.lrw ? 'WINTER' : null,
 		  freeSeasons: ex.fs || 0,
+          basePot: ex.bp || ex.pt || ex.po || rawP[3],
+          seasonStartOvr: ex.so || rawP[3],
+          devXp: ex.dx || 0,
+          btCount: ex.btc || 0,
 		  history: Array.isArray(ex.hs) ? ex.hs : [],
         };
       } else {
@@ -266,6 +228,7 @@ function compactStateForSave(st) {
         if (p.secPen === undefined || p.secPen === null) p.secPen = 0;
         p.unsettledRoleWeeks = p.unsettledRoleWeeks || 0;
 		p.nat = p.nat || 0; p.cmId = p.cmId || 0;
+		p.basePot = p.basePot || p.pot || p.ovr; p.seasonStartOvr = p.seasonStartOvr || p.ovr; p.devXp = p.devXp || 0; p.btCount = p.btCount || 0;
 		p.history = Array.isArray(p.history) ? p.history : [];
       }
       unpackedPlayers[pid] = p;
@@ -293,9 +256,14 @@ function compactStateForSave(st) {
 
   FGM.Career = {
     state: null,
-		 getNationName(natId) {
-   return CM_NATIONS[Number(natId) || 0] || '';
- },
+
+    getNationName(natId) {
+      const id = Number(natId) || 0;
+      if (!id) return '';
+      const key = `nat_${id}`;
+      const lbl = FGM.L ? FGM.L(key) : '';
+      return (lbl && lbl !== key) ? lbl : '';
+    },
 
  logPlayerHistory(player, entry) {
    if (!player || !this.state) return;
@@ -499,6 +467,143 @@ function compactStateForSave(st) {
     buildDoubleRoundRobin(clubIds) {
       const halfRounds = this.buildSingleRoundRobin(clubIds);
       return [...halfRounds, ...halfRounds.map(rm => rm.map(([a, b]) => [b, a]))];
+    },
+	
+	    processWeeklyPlayerDevelopment(slot) {
+      const s = this.state;
+      if (!s || !s.players) return;
+      const played = this._playedThisSlot || new Set();
+      const isBreak = slot && (slot.type === 'PRESEASON' || slot.type === 'WINTER_BREAK');
+      const isEuro = slot && (slot.type === 'EURO' || slot.type === 'EURO_Q');
+
+      Object.values(s.players).forEach(p => {
+        if (!p || !p.clubId) return;
+        const club = s.clubs[p.clubId];
+        if (!club || club.isTempEuro) return;
+
+        if (!p.basePot) p.basePot = Math.max(p.ovr, p.pot || p.peakOvr || p.ovr);
+        if (!p.pot) p.pot = p.basePot;
+        if (!p.seasonStartOvr) p.seasonStartOvr = p.ovr;
+        p.devXp = p.devXp || 0;
+        p.btCount = p.btCount || 0;
+
+        const age = Number(p.age) || 25;
+        const primPos = FGM.Rating.parsePosParts(p.pos).primary;
+        const didPlay = played.has(p.id);
+        const isInjured = (p.injuredWeeks || 0) > 0;
+        const maxBtCap = Math.min(94, p.basePot + 5);
+
+        // 1. Breakthrough (Tavan Aşımı) Kontrolü
+        if (age <= 28 && p.ovr >= p.pot && p.pot < maxBtCap && (p.btCount || 0) < 2) {
+          const g = p.seasonGoals || 0;
+          const a = p.seasonAssists || 0;
+          const cs = p.seasonCleanSheets || 0;
+          let hitBt = false;
+          if (primPos === 'FV' && (g + a) >= 18) hitBt = true;
+          else if (primPos === 'OS' && (g + a) >= 14) hitBt = true;
+          else if (primPos === 'DEF' && (g + a + cs) >= 12) hitBt = true;
+          else if (primPos === 'KL' && cs >= 8) hitBt = true;
+
+          if (hitBt) {
+            const roomToMax = maxBtCap - p.pot;
+            const boost = Math.min(roomToMax, roomToMax >= 3 ? 3 : roomToMax);
+            p.pot = Math.min(94, p.pot + boost);
+            p.peakOvr = Math.max(p.peakOvr || 0, p.pot);
+            p.btCount = (p.btCount || 0) + 1;
+            p.devXp += 68;
+            if (club.id === s.userClubId) {
+              FGM.Utils.showToast(
+                FGM.L('toastBreakthrough', { player: p.name }),
+                FGM.L('toastBreakthroughSub', { ovr: p.pot })
+              );
+            }
+          }
+        }
+
+        const gap = Math.min(94, p.pot) - p.ovr;
+        let deltaXp = 0;
+
+        // 2. Gelişim Dönemi (gap > 0 ve yaş <= 29)
+        if (!isInjured && gap > 0 && age <= 29) {
+          // Antrenman baz puanı
+          if (age <= 20) deltaXp += 2.6;
+          else if (age <= 24) deltaXp += 1.7;
+          else deltaXp += 0.9;
+
+          // Maç oynama ivmesi (85+ OVR freni yok; gap büyüklüğüne göre tam hız)
+          if (didPlay) {
+            let matchGain = gap >= 10 ? 7.2 : (gap >= 5 ? 5.0 : 3.2);
+            const lg = FGM.Career.getLeagueMeta(FGM.Career.getClubActiveLeagueId(club)) || FGM.Registry.getLeague(club.leagueId);
+            const tier = lg ? lg.tier : 1;
+            // Çok yüksek potansiyelli oyuncu 4. ligde oynuyorsa ivme biraz düşer, Avrupa kupalarında artar
+            if (tier >= 4 && p.ovr >= 66) matchGain *= 0.70;
+            if (isEuro) matchGain *= 1.25;
+            deltaXp += matchGain;
+
+            // Gol / Asist / Clean Sheet anlık katkı bonusu
+            const gNow = p.seasonGoals || 0, aNow = p.seasonAssists || 0, csNow = p.seasonCleanSheets || 0;
+            const prevG = p._xpLastG || 0, prevA = p._xpLastA || 0, prevCs = p._xpLastCs || 0;
+            if (gNow > prevG) deltaXp += (gNow - prevG) * 2.5;
+            if (aNow > prevA) deltaXp += (aNow - prevA) * 2.0;
+            if (csNow > prevCs) deltaXp += (csNow - prevCs) * 1.8;
+          }
+        } else if (isInjured && (p.injuredWeeks || 0) >= 5 && age >= 27) {
+          deltaXp -= 2.2;
+        }
+
+        // 3. Breakthrough Dinamik Form Koruması: basePot üzerine çıkmış oyuncu oynamazsa basePot'a geri çekilir
+        if (p.ovr > p.basePot && !isBreak && !didPlay && s.week >= 10) {
+          const expectedApps = Math.max(3, Math.floor((s.week - 4) * 0.35));
+          if ((p.seasonApps || 0) < expectedApps) {
+            deltaXp -= 3.8;
+          }
+        }
+
+        // 4. Yaşlanma Düşüşü (32+ yaş, Kalecilerde 35+ yaş)
+        const declineStart = primPos === 'KL' ? 35 : 32;
+        if (age >= declineStart && !isBreak) {
+          const overAge = age - declineStart;
+          let decay = 2.4 + overAge * 1.15;
+          if (didPlay && (p.fitness ?? 100) >= 65) decay *= 0.68; // Düzenli oynayan fit veteranda düşüş yavaşlar
+          deltaXp -= decay;
+        }
+
+        p._xpLastG = p.seasonGoals || 0;
+        p._xpLastA = p.seasonAssists || 0;
+        p._xpLastCs = p.seasonCleanSheets || 0;
+
+        p.devXp += deltaXp;
+
+        // 5. Seviye Atlama (+1 OVR) veya Düşüş (-1 OVR) Uygula
+        if (p.devXp >= 100 && p.ovr < Math.min(94, p.pot)) {
+          p.devXp -= 100;
+          p.ovr = clamp(p.ovr + 1, 42, Math.min(94, p.pot));
+          if (p.ovr > (p.peakOvr || 0)) p.peakOvr = p.ovr;
+
+          if (club.id === s.userClubId) {
+            if (this._simProgressedMap) {
+              this._simProgressedMap[p.id] = { id: p.id, name: p.name, pos: p.pos, ovr: p.ovr, delta: p.ovr - (p.seasonStartOvr || p.ovr) };
+            } else {
+              FGM.Utils.showToast(FGM.L('toastOvrUp', { player: p.name, ovr: p.ovr }), FGM.L('toastOvrUpSub'));
+            }
+          }
+        } else if (p.devXp <= -100) {
+          const minFloor = (p.ovr > p.basePot && age < declineStart) ? p.basePot : 42;
+          if (p.ovr > minFloor) {
+            p.devXp += 100;
+            p.ovr = clamp(p.ovr - 1, minFloor, 94);
+            if (club.id === s.userClubId) {
+              if (this._simProgressedMap) {
+                this._simProgressedMap[p.id] = { id: p.id, name: p.name, pos: p.pos, ovr: p.ovr, delta: p.ovr - (p.seasonStartOvr || p.ovr) };
+              } else {
+                FGM.Utils.showToast(FGM.L('toastOvrDown', { player: p.name, ovr: p.ovr }), FGM.L('toastOvrDownSub'));
+              }
+            }
+          } else {
+            p.devXp = 0;
+          }
+        }
+      });
     },
 
 	createFreeAgentsPool(playersMap, clubNames = null) {
@@ -1144,6 +1249,7 @@ function compactStateForSave(st) {
               negotiateLockUntilWeek: 0, wageDemandMult: 1.0, preContractClubId: null, isRegen: false, regenTargetOvr: 0, regenSeasonsLeft: 0,
               nat: (rp.nat !== undefined && rp.nat !== null) ? Number(rp.nat) : 0,
 			  cmId: (rp.cmId !== undefined && rp.cmId !== null) ? Number(rp.cmId) : 0,
+			  basePot: rp.pot || rp.ovr, seasonStartOvr: rp.ovr, devXp: 0, btCount: 0,
 			};
             p.wage = rp.wage > 0 ? +Math.max(0.01, (rp.wage * 26) / 1000000).toFixed(2) : FGM.Rating.calcPeriodWage(p, c);
             players[pid] = p; c.roster.push(pid);
@@ -1219,7 +1325,7 @@ function compactStateForSave(st) {
         p.prevSeasonApps = p.seasonApps || 0;
         p.prevSeasonGoals = p.seasonGoals || 0;
         p.prevSeasonAssists = p.seasonAssists || 0;
-        p.seasonGoals = 0; p.seasonAssists = 0; p.seasonCleanSheets = 0; p.seasonApps = 0;
+        p.seasonGoals = 0; p.seasonAssists = 0; p.seasonCleanSheets = 0; p.seasonApps = 0; p.seasonStartOvr = p.ovr;
         p.seasonYellows = 0; p.seasonReds = 0; p.leagueYellowAccum = 0;
         p.banMatches = 0; p.bans = {}; p.yellowAccum = {};
         p.compStats = {};
@@ -1644,12 +1750,19 @@ function compactStateForSave(st) {
       }
     });
 
-      if (goalsAgainst === 0 && c.lineup && c.lineup[0]) {
-        const gk = s.players[c.lineup[0]];
-        if (gk && gk.pos === 'KL' && FGM.Rating.isPlayerAvailable(gk)) {
-          gk.seasonCleanSheets = (gk.seasonCleanSheets || 0) + 1; this.addCompStat(gk, compType, 'cs', 1);
+    if (goalsAgainst === 0) {
+      (c.lineup || []).forEach((pid, idx) => {
+        const pl = s.players[pid];
+        if (!pl || !FGM.Rating.isPlayerAvailable(pl)) return;
+        const prim = FGM.Rating.parsePosParts(pl.pos).primary;
+        if (idx === 0 && prim === 'KL') {
+          pl.seasonCleanSheets = (pl.seasonCleanSheets || 0) + 1;
+          this.addCompStat(pl, compType, 'cs', 1);
+        } else if (prim === 'DEF') {
+          pl.seasonCleanSheets = (pl.seasonCleanSheets || 0) + 1;
         }
-      }
+      });
+    }
 
       if (!c.isTempEuro && playedIds.length) {
         const candId = playedIds[Math.floor(Math.random() * playedIds.length)], cand = s.players[candId];
@@ -2255,6 +2368,7 @@ function compactStateForSave(st) {
 	  this._liveExcludedIds = null;
       this.applyWeeklyFitnessRecovery(slot);
       this.advanceCalendarInjuries(slot);
+	  this.processWeeklyPlayerDevelopment(slot);
       this.checkMidseasonWageRaises();
 	  this.checkSquadRoleHappiness();
       this.checkSplitTiersPhaseTransition();
@@ -2474,6 +2588,7 @@ function compactStateForSave(st) {
         simulateUntilWeek(targetWeek, autoRotate = true) {
       const s = this.state;
       if (!s || s.seasonFinished) return null;
+	  this._simProgressedMap = {};
 
       const targetIdx = Math.min(s.calendar.length - 1, Math.max(0, (Number(targetWeek) || s.week) - 1));
       const targetDayOffset = s.calendar[targetIdx]?.dayOffset ?? (targetIdx * 7);
@@ -2563,6 +2678,8 @@ function compactStateForSave(st) {
       }
 
       summary.offersCount = (s.incomingOffers || []).length;
+	  summary.progressed = Object.values(this._simProgressedMap || {}).filter(x => x.delta !== 0);
+      this._simProgressedMap = null;
       if (s.seasonFinished && !summary.stoppedReason) {
         summary.stoppedReason = FGM.L('calStopSeasonDone');
       }
@@ -2865,6 +2982,25 @@ function compactStateForSave(st) {
         }
       }
 
+      // 1. ÖNCE sezon sonu kariyer geçmişini (kiralık oynadığı takım ve isLoan bilgisiyle) kaydet
+      Object.values(s.players).forEach(p => {
+        if (p.clubId && !s.clubs[p.clubId]?.isTempEuro) {
+          const cObj = s.clubs[p.clubId];
+          this.logPlayerHistory(p, {
+            type: 'SEASON',
+            clubId: p.clubId,
+            clubName: cObj ? cObj.name : '-',
+            isLoan: !!p.loanFromClubId,
+            ovr: p.ovr,
+            apps: p.seasonApps || 0,
+            g: p.seasonGoals || 0,
+            a: p.seasonAssists || 0,
+            cs: p.seasonCleanSheets || 0
+          });
+        }
+      });
+
+      // 2. SONRA kiralık oyuncuları asıl kulüplerine geri döndür
       Object.values(s.players).forEach(p => {
         if (p.loanFromClubId) {
           const curClub = s.clubs[p.clubId], parent = s.clubs[p.loanFromClubId];
@@ -2945,56 +3081,19 @@ function compactStateForSave(st) {
           return;
         }
 
-        const strongPerf = (p.pos === 'FV' && g >= 10) || (p.pos === 'OS' && (g + a * 1.5) >= 10) || (p.pos === 'DEF' && (g + a) >= 4) || (p.pos === 'KL' && cs >= 11);
-        const elitePerf = g >= 18 || a >= 10 || (p.pos === 'KL' && cs >= 17);
-        const rankRatio = clubRankRatio[p.clubId] !== undefined ? clubRankRatio[p.clubId] : 0.5;
-
-        if ((p.isRegen || p.isAcademy) && p.regenSeasonsLeft > 0) {
-          const needed = Math.ceil((p.regenTargetOvr - p.ovr) / p.regenSeasonsLeft), perfBonus = (strongPerf || apps >= 18) ? 1 : 0;
-          p.ovr = clamp(p.ovr + Math.max(1, needed + perfBonus), 45, Math.max(p.regenTargetOvr, p.ovr));
-          p.regenSeasonsLeft--; if (p.regenSeasonsLeft === 0 && p.ovr < p.regenTargetOvr) p.ovr = p.regenTargetOvr;
-        } else if (p.age <= 27) {
-          const potMax = Math.max(p.ovr, p.pot || p.peakOvr || p.ovr);
-          const room = potMax - p.ovr;
-          let delta = 0;
-          if (room > 0) {
-            delta = Math.random() < (p.age <= 23 ? 0.78 : 0.48) ? 1 : 0;
-            if (room >= 6 && (strongPerf || apps >= 20)) delta += 1;
-            if (rankRatio <= 0.3 && room >= 3 && Math.random() < 0.65) delta += 1;
-            if (elitePerf && room >= 4) delta += 1;
-            delta = Math.min(delta, room);
-          } else if (elitePerf && Math.random() < 0.35) {
-            delta = 1;
-          }
-          if (rankRatio >= 0.78 && apps < 6 && !strongPerf && Math.random() < 0.35) delta -= 1;
-          p.ovr = clamp(p.ovr + delta, 48, 95); if (p.ovr > (p.peakOvr || 0)) p.peakOvr = p.ovr;
-        } else if (p.age <= 31) {
-          if (elitePerf) p.ovr = clamp(p.ovr + 1, 48, 95);
-          else if (strongPerf && Math.random() < 0.45) p.ovr = clamp(p.ovr + 1, 48, 95);
-          else if (rankRatio >= 0.8 && apps < 8 && Math.random() < 0.35) p.ovr = clamp(p.ovr - 1, 48, 95);
-        } else {
-          const isGk = p.pos === 'KL';
-          let drop = 0;
-          if (isGk) {
-            drop = p.age >= 37 ? (2 + Math.floor(Math.random() * 2)) : (p.age >= 35 ? (1 + (Math.random() < 0.5 ? 1 : 0)) : (Math.random() < 0.45 ? 1 : 0));
-          } else {
-            drop = p.age >= 35 ? (2 + Math.floor(Math.random() * 2)) : (p.age >= 33 ? (1 + (Math.random() < 0.75 ? 1 : 0)) : (Math.random() < 0.80 ? 1 : 0));
-          }
-          if (rankRatio >= 0.75) drop += 1;
-          if ((strongPerf || apps >= 24) && drop >= 2) drop -= 1;
-          p.ovr = clamp(p.ovr - drop, 45, 95);
-        }
-
+        const startOvr = p.seasonStartOvr || oldOvr;
         if (p.clubId === s.userClubId) {
-          report.userProgressed.push({ name: p.name, pos: p.pos, oldOvr, newOvr: p.ovr, delta: p.ovr - oldOvr, age: p.age });
-          if (!p.loanFromClubId && !p.retiringEndOfSeason && !p.wantsTransfer && (p.ovr - oldOvr) >= 5) {
+          report.userProgressed.push({ name: p.name, pos: p.pos, oldOvr: startOvr, newOvr: p.ovr, delta: p.ovr - startOvr, age: p.age });
+          if (!p.loanFromClubId && !p.retiringEndOfSeason && !p.wantsTransfer && (p.ovr - startOvr) >= 4) {
             const expW = FGM.Rating.getExpectedWage(p);
             if (expW > (p.wage || 0.02) * 1.15) {
               p.wantsRaise = true; p.raiseWeeks = 0;
-              FGM.Transfer.addNews(s, 'INTEREST', FGM.L('newsDevRaise', { player: p.name, delta: p.ovr - oldOvr }), [p.id]);
+              FGM.Transfer.addNews(s, 'INTEREST', FGM.L('newsDevRaise', { player: p.name, delta: p.ovr - startOvr }), [p.id]);
             }
           }
         }
+        p._xpLastG = 0; p._xpLastA = 0; p._xpLastCs = 0;
+		
         if (p.retiringEndOfSeason && !s.clubs[p.clubId]?.isTempEuro) { retiredPool.push(p); return; }
 
         // AI kulüpler için alt lig parlayan yıldız satışı & süperstar (%96) sadakati
