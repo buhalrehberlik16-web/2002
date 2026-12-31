@@ -1001,7 +1001,11 @@
   euroChampName: 'Avrupa Şampiyonası',
   localRepCountry: '{country} Yerel İtb',
   mgrGlobalRepLbl: 'Global İtibar',
-
+ btnSubmitNatSquad: 'Kadroyu Bildir',
+   natDeadlineTitle: 'Milli Takım Kadro Bildirimi',
+  natDeadlineDesc: 'Yaklaşan milli maçlar öncesinde 23 kişilik aday kadronu belirleyip federasyona bildirmen gerekiyor.',
+  btnGoNatSquadSelect: 'Kadro Seçimine Git',
+  natDeadlineStopMsg: 'Milli takım kadro bildirim süresi geldiği için simülasyon durduruldu.',
 
   });
 })(window.FGM);

@@ -1003,6 +1003,11 @@
   euroChampName: 'Avrupa Şampiyonası',
   localRepCountry: '{country} Local Rep',
   mgrGlobalRepLbl: 'Global Rep',
+ btnSubmitNatSquad: 'Submit Squad',
+   natDeadlineTitle: 'National Squad Submission Deadline',
+  natDeadlineDesc: 'You must finalize and submit your 23-man national squad before the upcoming international fixtures.',
+  btnGoNatSquadSelect: 'Go to Squad Selection',
+  natDeadlineStopMsg: 'Simulation paused for the national team squad submission deadline.',
 
   });
 })(window.FGM);
