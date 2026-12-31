@@ -422,7 +422,7 @@ FGM.UI = FGM.UI || {};
       }
 	  
       let marketActionsHtml = '';
-      if (!isOwnPlayer && FGM.Transfer && FGM.UI.Transfer) {
+      if (!isOwnPlayer && userClub && !p.isNatOnly && FGM.Transfer && FGM.UI.Transfer) {
         const watched = FGM.Transfer.isWatched(p.id, s);
         const open = FGM.Transfer.isWindowOpen(s);
         const locked = FGM.Transfer.isNegotiationLocked(p, s);
@@ -456,7 +456,7 @@ FGM.UI = FGM.UI || {};
                 ${club && club.captainId === p.id ? `<span class="status-badge" style="background:rgba(245,197,24,0.25);color:var(--gold);">${FGM.L('pCardCaptainTag')}</span>` : ''}
               </h2>
               <div style="font-size:0.82rem;color:var(--silver);margin-top:3px;">
-                ${club && !club.isTempEuro ? `<span data-inspect-club="${club.id}" style="font-weight:700;">${club.name}</span>` : (club ? club.name : FGM.L('freeWord'))} • 🌍 <strong>${nationName}</strong> • ${p.age} ${FGM.L('ageWord')}
+                ${club && !club.isTempEuro ? `<span data-inspect-club="${club.id}" style="font-weight:700;">${club.name}</span>` : (club ? club.name : (p.isNatOnly ? FGM.L('natDomesticLeague') : FGM.L('freeWord')))} • 🌍 <strong>${nationName}</strong> • ${p.age} ${FGM.L('ageWord')}
               </div>
             </div>
           </div>

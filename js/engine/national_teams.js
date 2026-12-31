@@ -308,48 +308,189 @@ window.FGM = window.FGM || {};
         }
       });
     },
+	
+	 // Milli maçtan 1 hafta önce veya turnuva başlangıcında kadro bildirimi zorunlu mu kontrol eder
+ isSquadDeadlineDue(state) {
+   const userNatId = Number(state?.manager?.natTeamId) || 0;
+   if (!userNatId || !state?.national) return false;
+   const nt = state.national.teams?.[userNatId];
+   if (!nt) return false;
+   if (nt.squadLocked && (nt.squad || []).length >= 23) return false;
+
+   if (state.national.phase === 'FINALS') return true;
+   const curSlot = FGM.Career?.getCurrentCalendarSlot?.();
+   if (!curSlot || curSlot.type !== 'LEAGUE') return false;
+
+   const natBreakWIdxs = new Set([3, 7, 11, 24, 30]);
+   // Milli maç haftasından 1 hafta önce (wIdx + 1) veya maç haftasının kendisi
+   const isOneWeekBefore = natBreakWIdxs.has(curSlot.wIdx + 1) && !natBreakWIdxs.has(curSlot.wIdx);
+   const isMatchWeek = natBreakWIdxs.has(curSlot.wIdx);
+   return isOneWeekBefore || isMatchWeek;
+ },
+
+    buildNatPoolIndex(state) {
+      const idxMap = {};
+      Object.values(state.players || {}).forEach(p => {
+        if (!p || p.retiringEndOfSeason) return;
+        const nid = Number(p.nat) || 0;
+        if (!nid) return;
+        if (!idxMap[nid]) idxMap[nid] = [];
+        idxMap[nid].push(p);
+      });
+      this._poolIdx = idxMap;
+    },
 
     getEligiblePool(natId, state) {
       const meta = this.getNationMeta(natId);
       if (!meta || !state || !state.players) return [];
+      if (this._poolIdx) {
+        const res = [];
+        meta.ids.forEach(id => { if (this._poolIdx[id]) res.push(...this._poolIdx[id]); });
+        return res;
+      }
       const idSet = new Set(meta.ids);
       return Object.values(state.players).filter(p =>
         p && !p.retiringEndOfSeason && idSet.has(Number(p.nat))
       );
     },
 
-    // Eksik kadrolar için kayıt boyutunu şişirmeyen yerel milli havuz üretir/yeniler
-    ensureLocalPool(natId, state) {
+    ensureLocalPool(natId, state, fullPool = false) {
       const meta = this.getNationMeta(natId);
       if (!meta || !state || !state.players) return;
-      const existing = this.getEligiblePool(meta.id, state);
-      if (existing.length >= 25) return;
+      const nt = state.national?.teams?.[meta.id];
+      if (!fullPool && nt && nt._poolReady) return;
+      if (fullPool && nt && nt._fullPoolReady) return;
 
-      const need = 25 - existing.length;
-      const posOrder = ['KL', 'KL', 'DEF', 'DEF', 'DEF', 'DEF', 'DEF', 'DEF', 'OS', 'OS', 'OS', 'OS', 'OS', 'OS', 'FV', 'FV', 'FV', 'FV'];
-      let idx = 1;
-      for (let i = 0; i < need; i++) {
-        while (state.players[`nat_${meta.id}_loc_${idx}`]) idx++;
-        const pid = `nat_${meta.id}_loc_${idx++}`;
-        const pos = posOrder[i % posOrder.length];
-        const ovr = clamp(Math.round(meta.rep * 0.84 + (Math.random() * 10 - 5)), 40, 74);
-        const age = 19 + Math.floor(Math.random() * 12);
-        const name = (FGM.Career && FGM.Career.generateUniqueYouthName)
-          ? FGM.Career.generateUniqueYouthName(meta.iso, meta.id)
-          : `${meta.iso} #${idx}`;
-        state.players[pid] = {
-          id: pid, name, pos, age, ovr,
-          pot: clamp(ovr + (age <= 22 ? 4 : 0), 40, 78),
-          basePot: ovr, peakOvr: ovr, seasonStartOvr: ovr,
-          nat: meta.id, clubId: null, isNatOnly: true,
-          injuredWeeks: 0, fitness: 100, status: 3,
-          natCaps: 0, natGoals: 0, natAssists: 0,
-          seasonNatApps: 0, seasonNatGoals: 0, seasonNatAssists: 0
-        };
+      const existing = this.getEligiblePool(meta.id, state);
+      const minQuotas = fullPool
+        ? { KL: 10, DEF: 16, OS: 16, FV: 10 }
+        : { KL: 3, DEF: 8, OS: 8, FV: 4 };
+
+      const counts = { KL: 0, DEF: 0, OS: 0, FV: 0 };
+      existing.forEach(p => {
+        const pr = FGM.Rating.parsePosParts(p.pos).primary;
+        if (counts[pr] !== undefined) counts[pr]++;
+      });
+
+      const needsAny = ['KL', 'DEF', 'OS', 'FV'].some(pos => counts[pos] < minQuotas[pos]);
+      if (!needsAny) {
+        if (nt) { nt._poolReady = true; if (fullPool) nt._fullPoolReady = true; }
+        return;
       }
+
+      if (!this._usedNamesCache) {
+        this._usedNamesCache = new Set(Object.values(state.players || {}).map(p => String(p?.name || '').toLowerCase()));
+      }
+      const usedNames = this._usedNamesCache;
+
+      const realOvrs = existing.filter(p => !p.isNatOnly).map(p => p.ovr || 50).sort((a, b) => b - a);
+      const realTopAvg = realOvrs.length
+        ? Math.round(realOvrs.slice(0, 11).reduce((s, v) => s + v, 0) / Math.min(11, realOvrs.length))
+        : meta.rep;
+      const baseRefOvr = Math.max(meta.rep, realTopAvg);
+
+      const dualPosMap = {
+        DEF: ['DEF/OS'],
+        OS: ['OS/DEF', 'OS/FV'],
+        FV: ['FV/OS']
+      };
+      const namePool = (FGM.Career && FGM.Career.getDynamicNamePool)
+        ? FGM.Career.getDynamicNamePool(meta.iso, meta.id)
+        : { first: [meta.iso], last: ['Player'] };
+
+      let idx = 1;
+      let starBudget = existing.some(p => p.isNatOnly && (p.ovr || 50) > baseRefOvr + 1) ? 0 : 2;
+
+      ['KL', 'DEF', 'OS', 'FV'].forEach(pos => {
+        while (counts[pos] < minQuotas[pos]) {
+          while (state.players[`nat_${meta.id}_loc_${idx}`]) idx++;
+          const pid = `nat_${meta.id}_loc_${idx++}`;
+
+          let finalPos = pos;
+          if (pos !== 'KL' && Math.random() < 0.32 && dualPosMap[pos]) {
+            const opts = dualPosMap[pos];
+            finalPos = opts[Math.floor(Math.random() * opts.length)];
+          }
+
+          let ovr;
+          const roll = Math.random();
+          if (starBudget > 0 && roll < 0.12) {
+            ovr = clamp(Math.round(baseRefOvr + 2 + Math.random() * 4), 46, 82);
+            starBudget--;
+          } else if (roll < 0.34) {
+            ovr = clamp(Math.round(baseRefOvr * (0.81 + Math.random() * 0.07)), 41, 74);
+          } else {
+            ovr = clamp(Math.round(baseRefOvr * (0.86 + Math.random() * 0.13) + (Math.random() * 4 - 2)), 43, 79);
+          }
+
+          // O(1) Benzersiz İsim Üretimi (Hiçbir isim tekrar etmez)
+          let fullName = '';
+          for (let attempt = 0; attempt < 60; attempt++) {
+            const fn = namePool.first[Math.floor(Math.random() * namePool.first.length)];
+            const ln = namePool.last[Math.floor(Math.random() * namePool.last.length)];
+            const cand = attempt < 40 ? `${fn} ${ln}` : `${fn} ${ln} ${['Jr.', 'II', 'III'][attempt % 3]}`;
+            if (!usedNames.has(cand.toLowerCase())) {
+              fullName = cand;
+              break;
+            }
+          }
+          if (!fullName) fullName = `${namePool.first[0]} ${namePool.last[0]} #${idx}`;
+          usedNames.add(fullName.toLowerCase());
+
+          const age = 18 + Math.floor(Math.random() * 15);
+          const np = {
+            id: pid, name: fullName, pos: finalPos, age, ovr,
+            pot: clamp(ovr + (age <= 22 ? (2 + Math.floor(Math.random() * 5)) : 0), 42, 84),
+            basePot: ovr, peakOvr: ovr, seasonStartOvr: ovr,
+            nat: meta.id, clubId: null, isNatOnly: true,
+            injuredWeeks: 0, fitness: 100, status: 3,
+            natCaps: 0, natGoals: 0, natAssists: 0,
+            seasonNatApps: 0, seasonNatGoals: 0, seasonNatAssists: 0
+          };
+          state.players[pid] = np;
+          if (this._poolIdx) {
+            if (!this._poolIdx[meta.id]) this._poolIdx[meta.id] = [];
+            this._poolIdx[meta.id].push(np);
+          }
+          counts[pos]++;
+        }
+      });
+      if (nt) { nt._poolReady = true; if (fullPool) nt._fullPoolReady = true; }
+    },	
+    // Kullanıcının kadro seçim ekranı için mevki başına en iyi 10 KL, 16 DEF, 16 OS, 10 FV (max 52) havuzu
+    getSelectablePool(natId, state) {
+      const meta = this.getNationMeta(natId);
+      if (!meta) return [];
+      this.ensureLocalPool(meta.id, state);
+      const nt = state.national?.teams?.[meta.id];
+      const curSet = new Set(nt?.squad || []);
+
+      // Sıradaki milli maça kaç hafta kaldığını hesapla (maça kadar iyileşecek sakatlar havuzda görünür)
+      const natBreakWIdxs = [3, 7, 11, 24, 30];
+      const curSlot = FGM.Career?.getCurrentCalendarSlot?.();
+      let weeksToMatch = 0;
+      if (state.national?.phase !== 'FINALS' && curSlot) {
+        const nextWIdx = natBreakWIdxs.find(w => w >= curSlot.wIdx);
+        if (nextWIdx !== undefined) weeksToMatch = Math.max(0, nextWIdx - curSlot.wIdx);
+      }
+
+      const all = this.getEligiblePool(meta.id, state).filter(p =>
+        curSet.has(p.id) || (p.injuredWeeks || 0) <= weeksToMatch
+      );
+
+      const limits = { KL: 10, DEF: 16, OS: 16, FV: 10 };
+      const pickedIds = new Set(curSet);
+      ['KL', 'DEF', 'OS', 'FV'].forEach(pos => {
+        const cands = all
+          .filter(p => FGM.Rating.parsePosParts(p.pos).primary === pos)
+          .sort((a, b) => (b.ovr || 50) - (a.ovr || 50));
+        cands.slice(0, limits[pos]).forEach(p => pickedIds.add(p.id));
+      });
+
+      return all.filter(p => pickedIds.has(p.id));
     },
 
-    // AI Milli Takımı için sakat olmayan en uygun 23 oyuncuyu seçer
+    // 3 KL, 8 DEF, 8 OS, 4 FV (Toplam 23) kuralına göre otomatik milli kadro seçer
     autoSelectSquad(natId, state) {
       const meta = this.getNationMeta(natId);
       if (!meta) return [];
@@ -359,7 +500,7 @@ window.FGM = window.FGM || {};
         .sort((a, b) => (b.ovr || 50) - (a.ovr || 50));
 
       const picked = [];
-      const quotas = { KL: 3, DEF: 7, OS: 7, FV: 6 };
+      const quotas = { KL: 3, DEF: 8, OS: 8, FV: 4 };
       ['KL', 'DEF', 'OS', 'FV'].forEach(pos => {
         const cands = pool.filter(p => FGM.Rating.parsePosParts(p.pos).primary === pos);
         for (let i = 0; i < Math.min(quotas[pos], cands.length); i++) picked.push(cands[i].id);
@@ -369,9 +510,10 @@ window.FGM = window.FGM || {};
       });
       return picked.slice(0, this.MAX_SQUAD);
     },
-
+	
     // Yeni Turnuva Döngüsü Başlat (2002 WC -> EURO 2004 -> 2006 WC...)
     initCycle(state) {
+		this._usedNamesCache = null;
       const yr = 2000 + (state.season || 1);
       const isWc = (state.season === 1) || (state.season % 4 === 0) || (state.season % 4 === 1);
       const tourneyType = isWc ? 'WC' : 'EURO';
@@ -423,6 +565,11 @@ window.FGM = window.FGM || {};
         teams, qualifiers, finals: null,
         history: (state.national && state.national.history) || []
       };
+      const userNatId = Number(state.manager?.natTeamId) || 0;
+      if (userNatId) {
+        this.ensureLocalPool(userNatId, state, true);
+      }
+
       return state.national;
     },
 	    // Bir ülkenin milli takım OVR'sini hesaplar
@@ -518,6 +665,7 @@ window.FGM = window.FGM || {};
     simulateQualifierWindow(state, userMatchResult = null) {
       const nat = state.national;
       if (!nat || nat.phase !== 'QUALIFIERS') return;
+	  this.buildNatPoolIndex(state);
       const userNatId = state.manager?.natTeamId || 0;
 
       // Tüm AI milli takımların kadro & 11'lerini hazırla (oyuncular "Milli Takımda" görünsün)
@@ -568,6 +716,8 @@ window.FGM = window.FGM || {};
         const maxR = Math.max(...Object.values(q.fixtures).map(f => f.length), 0);
         if (q.round >= maxR) q.finished = true;
       });
+	  Object.values(nat.teams || {}).forEach(nt => { nt.squadLocked = false; });
+	  this._poolIdx = null;
     },
 
     // Yaz Turnuvası (Dünya Kupası Son 32 veya EURO Son 16) Kurasını Çeker

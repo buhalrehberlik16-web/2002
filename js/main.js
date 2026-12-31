@@ -70,8 +70,13 @@ async function renderMenu() {
     const contBtn = document.getElementById('menuCardContinue');
     contBtn.classList.toggle('hidden', !hasSave);
     if (hasSave && (await FGM.Career.loadAsync())) {
+      const st = FGM.Career.state;
       const c = FGM.Career.getUserClub();
-      document.getElementById('mtContinueBadge').textContent = c ? `${c.name} • ${FGM.Career.state.yearLabel}` : 'Saved Career';
+      const natId = Number(st?.manager?.natTeamId) || 0;
+      const label = c
+        ? c.name
+        : (natId ? FGM.Career.getNationName(natId) : (st?.manager?.name || 'Manager'));
+      document.getElementById('mtContinueBadge').textContent = `${label} • ${st.yearLabel}`;
     }
   }
 

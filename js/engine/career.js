@@ -2861,6 +2861,10 @@ startNewCareer(selectedId, managerDraft = null) {
           summary.stoppedReason = FGM.L('simDebtStopReason');
           break;
         }
+		        if (FGM.National && FGM.National.isSquadDeadlineDue(s)) {
+          summary.stoppedReason = FGM.L('natDeadlineStopMsg');
+          break;
+        }
         // Sadece Milli Takım modundaysa ve kendi eleme maçı haftasına gelindiyse simülasyonu durdur
         if (!s.userClubId && s.manager?.natTeamId && curSlot.type === 'LEAGUE' && natBreakWIdxs.has(curSlot.wIdx) && FGM.National?.getUserNextNationalMatch(s)) {
           summary.stoppedReason = FGM.L('natTabQual');

@@ -76,8 +76,8 @@ FGM.UI = FGM.UI || {};
       this.bindEvents(box, userNatId, natObj, s);
     },
 	
-	    renderLineupHtml(userNatId, natObj, natMeta, s) {
-      FGM.National.ensureLocalPool(userNatId, s);
+    renderLineupHtml(userNatId, natObj, natMeta, s) {
+      FGM.National.ensureLocalPool(userNatId, s, true);
       if (!natObj.squad || !natObj.squad.length) {
         natObj.squad = FGM.National.autoSelectSquad(userNatId, s);
       }
@@ -96,11 +96,16 @@ FGM.UI = FGM.UI || {};
         const slotPos = slots[idx], pid = xi[idx], p = s.players[pid];
         const eff = p ? FGM.Rating.getEffectiveOvr(p, slotPos) : 0;
         const posPen = p ? FGM.Rating.getPositionPenalty(p, slotPos) : 0;
+        const inj = p && (p.injuredWeeks || 0) > 0;
+        const fit = p ? Math.round(p.fitness !== undefined ? p.fitness : 100) : 100;
+        const fitCol = fit >= 75 ? '#22c55e' : (fit >= 55 ? '#eab308' : '#ef4444');
         const selCls = this.selectedSlotIdx === idx ? 'selected-slot' : '';
-        return `<div class="xi-slot ${posPen > 0 ? 'oop' : ''} ${selCls}" data-natslot="${idx}">
-          <div class="xi-pos">${slotPos} ${p && p.pos !== slotPos ? `(${p.pos})` : ''}</div>
+        const warnTag = inj ? ` <span style="color:#fca5a5;">🏥${p.injuredWeeks}${FGM.L('wkShort')}</span>` : '';
+        return `<div class="xi-slot ${posPen > 0 ? 'oop' : ''} ${inj ? 'invalid' : ''} ${selCls}" data-natslot="${idx}">
+          <div class="xi-pos">${slotPos} ${p && p.pos !== slotPos ? `(${p.pos})` : ''}${warnTag}</div>
           <div class="xi-name">${p ? p.name : '-'}</div>
           <div class="xi-ovr">${eff}${posPen > 0 ? ` <span class="pen">(-${posPen})</span>` : ''}</div>
+          ${p ? `<div class="xi-fit-bg"><div class="xi-fit-fill" style="width:${fit}%;background:${fitCol};"></div></div>` : ''}
         </div>`;
       }).join('')}</div>`).join('');
 
@@ -111,17 +116,23 @@ FGM.UI = FGM.UI || {};
         const inXI = xiSet.has(p.id);
         const slotIdx = xi.indexOf(p.id);
         const cl = p.clubId ? s.clubs[p.clubId] : null;
-        const swapBtn = (!inXI && this.selectedSlotIdx !== null)
-          ? `<button class="primary sm-btn" data-nat-putxi="${p.id}">⬆ XI</button>`
-          : (inXI ? `<strong style="color:#86efac;">XI (${slots[slotIdx]})</strong>` : `<span style="color:var(--muted);">${FGM.L('reserveTag')}</span>`);
-        return `<tr class="${inXI ? 'player-row' : ''}">
+        const inj = (p.injuredWeeks || 0) > 0;
+        const injName = p.injuryType ? FGM.L(p.injuryType) : FGM.L('injuredTag');
+        const injBadge = inj ? ` <span class="status-badge status-inj" title="${injName}">🏥 ${p.injuredWeeks}${FGM.L('wkShort')}</span>` : '';
+        const isRowSelected = this.selectedSlotIdx !== null && xi[this.selectedSlotIdx] === p.id;
+
+        const statusCell = inXI
+          ? `<strong style="color:#86efac;">XI (${slots[slotIdx]})</strong>${injBadge}`
+          : `${injBadge || `<span style="color:var(--muted);">${FGM.L('reserveTag')}</span>`}`;
+
+        return `<tr class="player-row-click ${inXI ? 'player-row' : ''}" data-nat-row="${p.id}" style="cursor:pointer;${isRowSelected ? 'outline:2px solid var(--gold);' : ''}">
           <td style="text-align:left;"><strong data-pcard="${p.id}">${p.name}</strong></td>
-          <td>${cl ? cl.short : FGM.L('natDomesticLeague')}</td>
+          <td style="white-space:nowrap;">${cl ? `<span style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;">${FGM.SVG.crest(cl, 'sm')} <span>${cl.short}</span></span>` : FGM.L('natDomesticLeague')}</td>
           <td>${p.pos}</td>
           <td>${p.age}</td>
           <td><strong style="color:var(--gold);">${p.ovr}</strong></td>
           <td>${p.natCaps || 0} / ${p.natGoals || 0}</td>
-          <td>${swapBtn}</td>
+          <td>${statusCell}</td>
         </tr>`;
       }).join('');
 
@@ -149,50 +160,28 @@ FGM.UI = FGM.UI || {};
           </div>
         </div>`;
     },
-
+	
     selectedSlotIdx: null,
 
     renderSquadSelectionHtml(userNatId, natObj, natMeta, s) {
-      FGM.National.ensureLocalPool(userNatId, s);
-      if (!natObj.squad || !natObj.squad.length) {
-        natObj.squad = FGM.National.autoSelectSquad(userNatId, s);
-      }
-      if (!natObj.lineup || natObj.lineup.length !== 11 || natObj.lineup.some(id => !natObj.squad.includes(id))) {
-        const fake = { roster: natObj.squad, lineup: natObj.lineup || [], captainId: natObj.captainId, reputation: natObj.rep };
-        FGM.Rating.autoPickXI(fake, s.players);
-        natObj.lineup = fake.lineup;
-        natObj.captainId = fake.captainId;
-      }
-
+	   FGM.National.ensureLocalPool(userNatId, s);
+	   if (!Array.isArray(natObj.squad)) {
+		 natObj.squad = [];
+	   }
       const selectedSet = new Set(natObj.squad);
-      const xiSet = new Set(natObj.lineup || []);
-
-      // Sıradaki milli maç kontrolü (Milli ara haftası veya Yaz Turnuvası)
-      const nextNatMatch = FGM.National.getUserNextNationalMatch(s);
       const natBreakWIdxs = new Set([3, 7, 11, 24, 30]);
       const curSlot = FGM.Career.getCurrentCalendarSlot();
-      const canPlayNow = nextNatMatch && (s.national?.phase === 'FINALS' || (curSlot && curSlot.type === 'LEAGUE' && natBreakWIdxs.has(curSlot.wIdx)));
-      const oppName = nextNatMatch ? FGM.Career.getNationName(nextNatMatch.oppNatId) : '';
-      const oppMeta = nextNatMatch ? FGM.National.getNationMeta(nextNatMatch.oppNatId) : null;
+      const isFinals = s.national?.phase === 'FINALS';
+      const isMatchWeek = isFinals || (curSlot && curSlot.type === 'LEAGUE' && natBreakWIdxs.has(curSlot.wIdx));
+      if (isMatchWeek && !natObj.squadLocked) natObj.squadLocked = true;
 
-      // 4-4-2 Milli İlk 11 Saha Görünümü
-      const slots = FGM.Rating.FORMATION_442;
-      const xi = natObj.lineup || [];
-      const rows442 = [{ indices: [9, 10] }, { indices: [5, 6, 7, 8] }, { indices: [1, 2, 3, 4] }, { indices: [0] }];
-      const pitchHtml = rows442.map(r => `<div class="form-row">${r.indices.map(idx => {
-        const slotPos = slots[idx], pid = xi[idx], p = s.players[pid];
-        const eff = p ? FGM.Rating.getEffectiveOvr(p, slotPos) : 0;
-        const posPen = p ? FGM.Rating.getPositionPenalty(p, slotPos) : 0;
-        const selCls = this.selectedSlotIdx === idx ? 'selected-slot' : '';
-        return `<div class="xi-slot ${posPen > 0 ? 'oop' : ''} ${selCls}" data-natslot="${idx}">
-          <div class="xi-pos">${slotPos} ${p && p.pos !== slotPos ? `(${p.pos})` : ''}</div>
-          <div class="xi-name">${p ? p.name : '-'}</div>
-          <div class="xi-ovr">${eff}${posPen > 0 ? ` <span class="pen">(-${posPen})</span>` : ''}</div>
-        </div>`;
-      }).join('')}</div>`).join('');
+      const injuredInSquad = (natObj.squad || []).filter(id => (s.players[id]?.injuredWeeks || 0) > 0);
+      const isLocked = !!natObj.squadLocked;
+      // Yaz turnuvasında sakatlık değişimi YOK; sadece eleme maçı öncesi sakatlık varsa değişime izin ver
+      const canQualInjurySwap = isLocked && !isFinals && (injuredInSquad.length > 0 || (natObj.squad || []).length < FGM.National.MAX_SQUAD);
 
-      // Geniş havuzu getir ve Transfer.sortRules ile sırala
-      let pool = FGM.National.getEligiblePool(userNatId, s).filter(p => {
+      // Mevki başına en iyi 10 KL, 16 DEF, 16 OS, 10 FV (max 52) havuzunu getir ve sortRules ile sırala
+      let pool = FGM.National.getSelectablePool(userNatId, s).filter(p => {
         if (this.posFilter !== 'ALL' && FGM.Rating.parsePosParts(p.pos).primary !== this.posFilter) return false;
         if (this.searchQ && !p.name.toLowerCase().includes(this.searchQ)) return false;
         const age = Number(p.age) || 0;
@@ -225,22 +214,35 @@ FGM.UI = FGM.UI || {};
 
       const rows = pool.map(p => {
         const isIn = selectedSet.has(p.id);
-        const inXI = xiSet.has(p.id);
         const cl = p.clubId ? s.clubs[p.clubId] : null;
         const inj = (p.injuredWeeks || 0) > 0;
         const val = FGM.Rating.calcMarketValue(p);
-        const xiSwapBtn = (isIn && !inXI && this.selectedSlotIdx !== null)
-          ? `<button class="primary sm-btn" data-nat-putxi="${p.id}">⬆ XI</button> `
-          : '';
-        const actBtn = inj
-          ? `<span class="status-badge status-inj">🏥 ${p.injuredWeeks}${FGM.L('wkShort')}</span>`
-          : (isIn
-            ? `${xiSwapBtn}<button class="danger sm-btn" data-nat-rem="${p.id}">${FGM.L('natRemoveBtn')}</button>`
-            : `<button class="success sm-btn" data-nat-add="${p.id}" ${natObj.squad.length >= FGM.National.MAX_SQUAD ? 'disabled' : ''}>${FGM.L('natCallBtn')}</button>`);
+
+        let actBtn = '';
+        if (isIn) {
+          if (inj && isFinals) {
+            actBtn = `<span class="status-badge status-inj">🏥 ${p.injuredWeeks}${FGM.L('wkShort')} 🔒</span>`;
+          } else if (inj && canQualInjurySwap) {
+            actBtn = `<button class="danger sm-btn" data-nat-rem="${p.id}">🏥 ${FGM.L('natRemoveBtn')}</button>`;
+          } else if (isLocked) {
+            actBtn = `<span class="status-badge tier-starter">🔒</span>`;
+          } else {
+            actBtn = `<button class="danger sm-btn" data-nat-rem="${p.id}">${FGM.L('natRemoveBtn')}</button>`;
+          }
+        } else {
+          if (inj) {
+            actBtn = `<span class="status-badge status-inj">🏥 ${p.injuredWeeks}${FGM.L('wkShort')}</span>`;
+          } else if (isLocked && !canQualInjurySwap) {
+            actBtn = `<span style="color:var(--muted);font-size:0.75rem;">🔒</span>`;
+          } else {
+            const canAdd = natObj.squad.length < FGM.National.MAX_SQUAD;
+            actBtn = `<button class="success sm-btn" data-nat-add="${p.id}" ${!canAdd ? 'disabled' : ''}>${FGM.L('natCallBtn')}</button>`;
+          }
+        }
 
         return `<tr class="${isIn ? 'player-row' : ''}">
-          <td style="text-align:left;"><strong data-pcard="${p.id}">${p.name}</strong>${inXI ? ' <span class="status-badge tier-star">XI</span>' : ''}</td>
-          <td>${cl ? `${FGM.SVG.crest(cl, 'sm')} ${cl.short}` : (p.isNatOnly ? FGM.L('natDomesticLeague') : FGM.L('freeWord'))}</td>
+          <td style="text-align:left;"><strong data-pcard="${p.id}">${p.name}</strong></td>
+          <td style="white-space:nowrap;">${cl ? `<span style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;">${FGM.SVG.crest(cl, 'sm')} <span>${cl.short}</span></span>` : (p.isNatOnly ? FGM.L('natDomesticLeague') : FGM.L('freeWord'))}</td>
           <td>${p.pos}</td>
           <td>${p.age}</td>
           <td><strong style="color:var(--gold);">${p.ovr}</strong></td>
@@ -250,85 +252,64 @@ FGM.UI = FGM.UI || {};
         </tr>`;
       }).join('');
 
-      const matchBannerHtml = canPlayNow ? `
-        <div class="neg-box" style="border-color:#22c55e;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-          <div style="display:flex;align-items:center;gap:8px;">
-            ${oppMeta ? FGM.SVG.flag(oppMeta.iso) : '⚽'}
-            <div>
-              <strong style="color:#86efac;">${nextNatMatch.isHome ? FGM.L('homeShort') : FGM.L('awayShort')} vs ${oppName}</strong>
-              <div style="font-size:0.76rem;color:var(--silver);">${nextNatMatch.stadium}</div>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button id="btnPlayNatMatch" class="success">⚽ ${FGM.L('playMatch')}</button>
-            <button id="btnSimNatMatch" class="primary">⏩ ${FGM.L('simMatch')}</button>
-          </div>
-        </div>` : '';
+   const lockStatusHtml = isLocked
+     ? `<span class="status-badge status-ban">🔒 ${isFinals ? FGM.L('natTabFinals') : FGM.L('natTabQual')}</span>`
+     : `<button id="btnNatLockSquad" class="success sm-btn" ${natObj.squad.length < 18 ? 'disabled' : ''}>📋 ${FGM.L('btnSubmitNatSquad')}</button>
+        <button id="btnNatAutoCall" class="primary sm-btn">⚡ ${FGM.L('natAutoCallBtn')}</button>`;
 
       return `
-        ${matchBannerHtml}
-        <div class="squad-layout">
-          <div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <h3 style="margin:0;border:none;padding:0;">${FGM.L('formationTitle')}</h3>
-              <button id="btnNatAutoXI" class="success sm-btn">${FGM.L('autoPickXI')}</button>
-            </div>
-            <div class="formation-pitch">${pitchHtml}</div>
-            <p class="hint-text">${FGM.L('lineupHint')}</p>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+         <div>
+           <strong>${FGM.L('natPoolTitle')}</strong> •
+           <span style="color:var(--gold);font-weight:900;">${natObj.squad.length} / ${FGM.National.MAX_SQUAD}</span>
+         </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            ${lockStatusHtml}
           </div>
-          <div>
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-              <div>
-                <strong>${FGM.L('natPoolTitle')}</strong> •
-                <span style="color:var(--gold);font-weight:900;">${natObj.squad.length} / ${FGM.National.MAX_SQUAD}</span>
-              </div>
-              <button id="btnNatAutoCall" class="primary sm-btn">⚡ ${FGM.L('natAutoCallBtn')}</button>
-            </div>
-            <div class="transfer-filters">
-              <select id="natPosSel">
-                <option value="ALL">${FGM.L('allPos')}</option>
-                <option value="KL" ${this.posFilter === 'KL' ? 'selected' : ''}>KL</option>
-                <option value="DEF" ${this.posFilter === 'DEF' ? 'selected' : ''}>DEF</option>
-                <option value="OS" ${this.posFilter === 'OS' ? 'selected' : ''}>OS</option>
-                <option value="FV" ${this.posFilter === 'FV' ? 'selected' : ''}>FV</option>
-              </select>
-              <select id="natAgeSel">
-                <option value="ALL">${FGM.L('trAgeAll')}</option>
-                <option value="U21" ${this.ageFilter === 'U21' ? 'selected' : ''}>U21</option>
-                <option value="21-25" ${this.ageFilter === '21-25' ? 'selected' : ''}>21-25</option>
-                <option value="26-30" ${this.ageFilter === '26-30' ? 'selected' : ''}>26-30</option>
-                <option value="31+" ${this.ageFilter === '31+' ? 'selected' : ''}>31+</option>
-              </select>
-              <select id="natOvrSel">
-                <option value="ALL">${FGM.L('trOvrAll')}</option>
-                <option value="80+" ${this.ovrFilter === '80+' ? 'selected' : ''}>80+</option>
-                <option value="70-79" ${this.ovrFilter === '70-79' ? 'selected' : ''}>70-79</option>
-                <option value="60-69" ${this.ovrFilter === '60-69' ? 'selected' : ''}>60-69</option>
-                <option value="U60" ${this.ovrFilter === 'U60' ? 'selected' : ''}>&lt;60</option>
-              </select>
-              <input type="text" id="natSearchInp" value="${this.searchQ}" placeholder="${FGM.L('searchPlaceholder')}" />
-            </div>
-            <div style="max-height:54vh;overflow-y:auto;">
-              <table>
-                <thead>
-                  <tr>
-                    <th style="text-align:left;">${FGM.L('tblPlayer')}</th>
-                    <th>${FGM.L('tblTeam')}</th>
-                    <th>${FGM.L('tblPos')}</th>
-                    ${thSort('age', FGM.L('tblAge'))}
-                    ${thSort('ovr', FGM.L('tblOvr'))}
-                    <th>${FGM.L('natCapsGoalsCol')}</th>
-                    ${thSort('value', FGM.L('tblVal'))}
-                    <th>${FGM.L('tblAction')}</th>
-                  </tr>
-                </thead>
-                <tbody>${rows}</tbody>
-              </table>
-            </div>
-          </div>
+        </div>
+        <div class="transfer-filters">
+          <select id="natPosSel">
+            <option value="ALL">${FGM.L('allPos')}</option>
+            <option value="KL" ${this.posFilter === 'KL' ? 'selected' : ''}>KL</option>
+            <option value="DEF" ${this.posFilter === 'DEF' ? 'selected' : ''}>DEF</option>
+            <option value="OS" ${this.posFilter === 'OS' ? 'selected' : ''}>OS</option>
+            <option value="FV" ${this.posFilter === 'FV' ? 'selected' : ''}>FV</option>
+          </select>
+          <select id="natAgeSel">
+            <option value="ALL">${FGM.L('trAgeAll')}</option>
+            <option value="U21" ${this.ageFilter === 'U21' ? 'selected' : ''}>U21</option>
+            <option value="21-25" ${this.ageFilter === '21-25' ? 'selected' : ''}>21-25</option>
+            <option value="26-30" ${this.ageFilter === '26-30' ? 'selected' : ''}>26-30</option>
+            <option value="31+" ${this.ageFilter === '31+' ? 'selected' : ''}>31+</option>
+          </select>
+          <select id="natOvrSel">
+            <option value="ALL">${FGM.L('trOvrAll')}</option>
+            <option value="80+" ${this.ovrFilter === '80+' ? 'selected' : ''}>80+</option>
+            <option value="70-79" ${this.ovrFilter === '70-79' ? 'selected' : ''}>70-79</option>
+            <option value="60-69" ${this.ovrFilter === '60-69' ? 'selected' : ''}>60-69</option>
+            <option value="U60" ${this.ovrFilter === 'U60' ? 'selected' : ''}>&lt;60</option>
+          </select>
+          <input type="text" id="natSearchInp" value="${this.searchQ}" placeholder="${FGM.L('searchPlaceholder')}" />
+        </div>
+        <div style="max-height:54vh;overflow-y:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align:left;">${FGM.L('tblPlayer')}</th>
+                <th>${FGM.L('tblTeam')}</th>
+                <th>${FGM.L('tblPos')}</th>
+                ${thSort('age', FGM.L('tblAge'))}
+                ${thSort('ovr', FGM.L('tblOvr'))}
+                <th>${FGM.L('natCapsGoalsCol')}</th>
+                ${thSort('value', FGM.L('tblVal'))}
+                <th>${FGM.L('tblAction')}</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
         </div>`;
     },
-
+	
     renderQualifiersHtml(s) {
       const qs = s.national?.qualifiers || {};
       const confs = Object.keys(qs);
@@ -418,6 +399,30 @@ FGM.UI = FGM.UI || {};
             FGM.Career.save();
           }
           this.render();
+        };
+      });
+	  
+	        // Sağdaki listeden bir oyuncuya tek tıklamayla ilk 11 değişimi
+      box.querySelectorAll('tr[data-nat-row]').forEach(tr => {
+        tr.onclick = () => {
+          if (!natObj) return;
+          const pid = tr.dataset.natRow;
+          const inSlotIdx = natObj.lineup.indexOf(pid);
+          if (this.selectedSlotIdx !== null) {
+            if (inSlotIdx !== -1) {
+              const tmp = natObj.lineup[this.selectedSlotIdx];
+              natObj.lineup[this.selectedSlotIdx] = pid;
+              natObj.lineup[inSlotIdx] = tmp;
+            } else {
+              natObj.lineup[this.selectedSlotIdx] = pid;
+            }
+            this.selectedSlotIdx = null;
+            FGM.Career.save();
+            this.render();
+          } else if (inSlotIdx !== -1) {
+            this.selectedSlotIdx = inSlotIdx;
+            this.render();
+          }
         };
       });
 
@@ -511,6 +516,14 @@ FGM.UI = FGM.UI || {};
           FGM.Career.save(); this.render();
         };
       }
+	  const lockBtn = document.getElementById('btnNatLockSquad');
+      if (lockBtn && natObj) {
+        lockBtn.onclick = () => {
+          natObj.squadLocked = true;
+          FGM.Career.save();
+          this.render();
+        };
+      }
       box.querySelectorAll('[data-pcard]').forEach(el => {
         el.onclick = e => {
           e.stopPropagation();
@@ -564,65 +577,160 @@ FGM.UI = FGM.UI || {};
         };
       });
     },
-	    openNationInspectModal(natId) {
+    openNationInspectModal(natId) {
       const s = FGM.Career.state;
       const meta = FGM.National?.getNationMeta(natId);
       const nt = s?.national?.teams?.[natId];
       if (!meta || !nt) return;
 
+      if (natId === Number(s.manager?.natTeamId)) {
+        FGM.UI.Hub?.switchTab?.('national');
+        this.subTab = 'LINEUP';
+        this.render();
+        return;
+      }
+
+      FGM.National.ensureLocalPool(natId, s, false);
       if (!nt.squad || nt.squad.length < 11) {
         nt.squad = FGM.National.autoSelectSquad(natId, s);
       }
-      const natOvr = FGM.National.calcNationalRating(natId, s);
-      const players = nt.squad.map(id => s.players[id]).filter(Boolean).sort((a, b) => (b.ovr || 50) - (a.ovr || 50));
+      if (!nt.lineup || nt.lineup.length !== 11) {
+        const fake = { roster: nt.squad, lineup: [], captainId: null, reputation: nt.rep };
+        FGM.Rating.autoPickXI(fake, s.players);
+        nt.lineup = fake.lineup;
+        nt.captainId = fake.captainId;
+      }
 
-      const modal = document.getElementById('transferModal');
-      const body = document.getElementById('transferModalBody');
-      body.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
-          <div style="display:flex;align-items:center;gap:10px;">
+      const allTabs = ['overview', 'squad', 'transfer', 'finances', 'leagues', 'cup', 'euro', 'coeff', 'board', 'museum', 'national', 'news'];
+      allTabs.forEach(t => {
+        const el = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+        if (el) el.classList.add('hidden');
+      });
+
+      let viewEl = document.getElementById('tabClubInspect');
+      if (!viewEl) {
+        viewEl = document.createElement('section');
+        viewEl.id = 'tabClubInspect';
+        viewEl.className = 'card';
+        const anchor = document.getElementById('tabOverview') || document.querySelector('#viewClub main') || document.getElementById('viewClub');
+        if (anchor && anchor.parentNode) anchor.parentNode.appendChild(viewEl);
+      }
+      viewEl.classList.remove('hidden');
+
+      const natOvr = FGM.National.calcNationalRating(natId, s);
+      const slots = FGM.Rating.FORMATION_442;
+      const xi = nt.lineup || [];
+      const xiSet = new Set(xi);
+
+      const rows442 = [{ indices: [9, 10] }, { indices: [5, 6, 7, 8] }, { indices: [1, 2, 3, 4] }, { indices: [0] }];
+      const pitchHtml = rows442.map(r => `<div class="form-row">${r.indices.map(idx => {
+        const slotPos = slots[idx], pid = xi[idx], p = s.players[pid];
+        const eff = p ? FGM.Rating.getEffectiveOvr(p, slotPos) : 0;
+        const posPen = p ? FGM.Rating.getPositionPenalty(p, slotPos) : 0;
+        const fit = p ? Math.round(p.fitness !== undefined ? p.fitness : 100) : 100;
+        const fitCol = fit >= 75 ? '#22c55e' : (fit >= 55 ? '#eab308' : '#ef4444');
+        const isCap = p && nt.captainId === p.id;
+        return `<div class="xi-slot ${posPen > 0 ? 'oop' : ''}" ${p ? `data-pcard="${p.id}"` : ''} style="cursor:${p ? 'pointer' : 'default'};">
+          <div class="xi-pos">${isCap ? '©️ ' : ''}${slotPos} ${p && p.pos !== slotPos ? `(${p.pos})` : ''}</div>
+          <div class="xi-name">${p ? p.name : '-'}</div>
+          <div class="xi-ovr">${eff}${posPen > 0 ? ` <span class="pen">(-${posPen})</span>` : ''}</div>
+          ${p ? `<div class="xi-fit-bg"><div class="xi-fit-fill" style="width:${fit}%;background:${fitCol};"></div></div>` : ''}
+        </div>`;
+      }).join('')}</div>`).join('');
+
+      // Eleme / Turnuva grubu puan özeti & maçları
+      let grpRow = { o: 0, g: 0, b: 0, m: 0, gf: 0, ga: 0, pts: 0 }, rankIdx = -1, grpName = meta.conf;
+      const playedList = [], upcomingList = [];
+      const q = s.national?.qualifiers?.[meta.conf];
+      if (q) {
+        for (const gk of Object.keys(q.groups || {})) {
+          const idx = q.groups[gk].findIndex(r => r.natId === natId);
+          if (idx !== -1) {
+            rankIdx = idx; grpRow = q.groups[gk][idx]; grpName = `${meta.conf} • ${FGM.L('groupWord')} ${gk}`;
+            (q.fixtures?.[gk] || []).forEach((rnd, rIdx) => {
+              const pair = rnd.find(m => m[0] === natId || m[1] === natId);
+              if (!pair) return;
+              const isH = pair[0] === natId, oppId = isH ? pair[1] : pair[0];
+              const om = FGM.National.getNationMeta(oppId);
+              if (pair[2] !== undefined) {
+                const gf = isH ? pair[2] : pair[3], ga = isH ? pair[3] : pair[2];
+                const col = gf > ga ? '#86efac' : (gf === ga ? '#fde047' : '#fca5a5');
+                playedList.push(`<div class="finance-log-row"><span data-inspect-nat="${oppId}" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">${rIdx + 1}. ${isH ? FGM.L('homeShort') : FGM.L('awayShort')} ${om ? FGM.SVG.flag(om.iso) : ''} <strong>${FGM.Career.getNationName(oppId)}</strong></span><strong style="color:${col};">${gf} - ${ga}</strong></div>`);
+              } else {
+                upcomingList.push(`<div class="finance-log-row"><span data-inspect-nat="${oppId}" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;">${rIdx + 1}. ${isH ? FGM.L('homeShort') : FGM.L('awayShort')} ${om ? FGM.SVG.flag(om.iso) : ''} <strong>${FGM.Career.getNationName(oppId)}</strong></span><span style="color:var(--muted);">OVR ${FGM.National.calcNationalRating(oppId, s)}</span></div>`);
+              }
+            });
+            break;
+          }
+        }
+      }
+
+      const squad = nt.squad.map(id => s.players[id]).filter(Boolean)
+        .sort((a, b) => ((xiSet.has(a.id) ? 0 : 1) - (xiSet.has(b.id) ? 0 : 1)) || (b.ovr || 50) - (a.ovr || 50));
+
+      const rowsHtml = squad.map(p => {
+        const inXI = xiSet.has(p.id), slotIdx = xi.indexOf(p.id), isCap = nt.captainId === p.id;
+        const cl = p.clubId ? s.clubs[p.clubId] : null;
+        const stHtml = inXI
+          ? `<strong style="color:#86efac;">XI (${slots[slotIdx]})</strong>${isCap ? ' <span class="status-badge" style="background:rgba(245,197,24,0.25);color:var(--gold);">©️</span>' : ''}`
+          : `<span style="color:var(--muted);">${FGM.L('reserveTag')}</span>`;
+        return `<tr>
+          <td style="text-align:left;"><strong data-pcard="${p.id}" style="cursor:pointer;">${p.name}</strong></td>
+          <td style="white-space:nowrap;">${cl ? `<span data-inspect-club="${cl.id}" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">${FGM.SVG.crest(cl, 'sm')} <span>${cl.short}</span></span>` : FGM.L('natDomesticLeague')}</td>
+          <td>${p.pos}</td>
+          <td>${p.age}</td>
+          <td><strong style="color:var(--gold);">${p.ovr}</strong></td>
+          <td>${stHtml}</td>
+          <td>${p.natCaps || 0} / ${p.natGoals || 0}</td>
+        </tr>`;
+      }).join('');
+
+      viewEl.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);">
+          <div style="display:flex;align-items:center;gap:12px;">
             ${FGM.SVG.flag(meta.iso)}
             <div>
-              <h2 style="margin:0;">${FGM.Career.getNationName(natId)}</h2>
-              <div style="font-size:0.8rem;color:var(--silver);">${meta.conf} • ${FGM.L('repLbl')}: <strong>${meta.rep}</strong></div>
+              <h2 style="margin:0;border:none;padding:0;font-size:1.2rem;">${FGM.Career.getNationName(natId)}</h2>
+              <div style="font-size:0.8rem;color:var(--silver);margin-top:3px;">${grpName}</div>
             </div>
           </div>
-          <span class="hdr-pill">OVR ${natOvr}</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <div class="ctb-pill"><span>${FGM.L('stRank')}</span><strong>${rankIdx >= 0 ? `#${rankIdx + 1} (${grpRow.pts} P)` : '-'}</strong></div>
+            <div class="ctb-pill"><span>OVR</span><strong>${natOvr}</strong></div>
+            <div class="ctb-pill"><span>${FGM.L('repLbl')}</span><strong>${meta.rep}</strong></div>
+            <button id="btnCloseNatPageInspect" class="primary" style="margin-left:6px;">← ${FGM.L('btnClose')}</button>
+          </div>
         </div>
-        <div style="max-height:52vh;overflow-y:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th style="text-align:left;">${FGM.L('tblPlayer')}</th>
-                <th>${FGM.L('tblTeam')}</th>
-                <th>${FGM.L('tblPos')}</th>
-                <th>${FGM.L('tblAge')}</th>
-                <th>${FGM.L('tblOvr')}</th>
-                <th>${FGM.L('natCapsGoalsCol')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${players.map(p => {
-                const cl = p.clubId ? s.clubs[p.clubId] : null;
-                return `<tr>
-                  <td style="text-align:left;"><strong data-pcard="${p.id}" style="cursor:pointer;">${p.name}</strong></td>
-                  <td>${cl ? cl.short : FGM.L('natDomesticLeague')}</td>
-                  <td>${p.pos}</td>
-                  <td>${p.age}</td>
-                  <td><strong style="color:var(--gold);">${p.ovr}</strong></td>
-                  <td>${p.natCaps || 0} / ${p.natGoals || 0}</td>
-                </tr>`;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
-        <div class="modal-actions"><button id="btnCloseNatInspect" class="primary">${FGM.L('btnClose')}</button></div>`;
+        <div class="squad-layout">
+          <div>
+            <h3 style="margin-top:0;">4-4-2</h3>
+            <div class="formation-pitch">${pitchHtml}</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+              <div class="neg-box" style="margin:0;"><strong style="color:#86efac;display:block;margin-bottom:6px;font-size:0.78rem;">${FGM.L('matchdayResults', { w: grpRow.o })}</strong><div class="finance-log" style="max-height:175px;">${playedList.slice(-5).reverse().join('') || '-'}</div></div>
+              <div class="neg-box" style="margin:0;"><strong style="color:#7dd3fc;display:block;margin-bottom:6px;font-size:0.78rem;">${FGM.L('matchWord')} (+)</strong><div class="finance-log" style="max-height:175px;">${upcomingList.slice(0, 5).join('') || '-'}</div></div>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <h3 style="margin-top:0;">${FGM.L('squadLbl')} (${squad.length})</h3>
+            <table>
+              <thead><tr><th style="text-align:left;">${FGM.L('tblPlayer')}</th><th>${FGM.L('tblTeam')}</th><th>${FGM.L('tblPos')}</th><th>${FGM.L('tblAge')}</th><th>${FGM.L('tblOvr')}</th><th>${FGM.L('colStatus')}</th><th>${FGM.L('natCapsGoalsCol')}</th></tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>`;
 
-      modal.classList.remove('hidden');
-      body.querySelectorAll('[data-pcard]').forEach(el => {
-        el.onclick = () => FGM.UI.Squad?.openPlayerCardModal?.(el.dataset.pcard);
+      viewEl.querySelectorAll('[data-pcard]').forEach(el => {
+        el.onclick = e => { e.stopPropagation(); FGM.UI.Squad?.openPlayerCardModal?.(el.dataset.pcard); };
       });
-      document.getElementById('btnCloseNatInspect').onclick = () => modal.classList.add('hidden');
+      viewEl.querySelectorAll('[data-inspect-nat]').forEach(el => {
+        el.onclick = e => { e.stopPropagation(); this.openNationInspectModal(Number(el.dataset.inspectNat)); };
+      });
+      FGM.UI.Hub?.bindClubInspectLinks?.(viewEl);
+      document.getElementById('btnCloseNatPageInspect').onclick = () => {
+        viewEl.classList.add('hidden');
+        FGM.UI.Hub?.switchTab?.(FGM.UI.Hub.activeTab || 'national');
+      };
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 })(window.FGM);

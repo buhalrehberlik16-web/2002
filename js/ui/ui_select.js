@@ -116,7 +116,7 @@ FGM.UI = FGM.UI || {};
               </div>
               <div class="club-pick-stats">
                 <div class="club-pick-stat"><span>${FGM.L('repLbl')}</span><strong>${n.rep}</strong></div>
-                <div class="club-pick-stat"><span>${FGM.L('squadLbl')}</span><strong>${Math.max(25, poolCount)}</strong></div>
+                <div class="club-pick-stat"><span>${FGM.L('squadLbl')}</span><strong>52</strong></div>
                 <div class="club-pick-stat"><span>${FGM.L('natTargetLbl')}</span><strong>${n.rep >= 85 ? FGM.L('sf') : (n.rep >= 75 ? FGM.L('natTargetQual') : FGM.L('natTargetCompete'))}</strong></div>
               </div>
             </button>

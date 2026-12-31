@@ -414,6 +414,10 @@ FGM.UI = FGM.UI || {};
 
     confirmBeforeAdvance(onProceed) {
       const s = FGM.Career.state;
+	  if (FGM.National && FGM.National.isSquadDeadlineDue(FGM.Career.state)) {
+        this.openNationalDeadlineModal();
+        return;
+      }
       const offCount = (s.incomingOffers || []).length;
       const acad = s.academyTrial, hasAcad = acad && acad.picksLeft > 0 && acad.candidates && acad.candidates.length > 0;
       if (offCount === 0 && !hasAcad) { onProceed(); return; }
@@ -492,6 +496,10 @@ FGM.UI = FGM.UI || {};
               <button id="btnNatOpenHub" class="primary">${FGM.L('tabNational')}</button>
             </div>`;
           document.getElementById('btnNatQuickWeek').onclick = () => {
+            if (FGM.National && FGM.National.isSquadDeadlineDue(s)) {
+              this.openNationalDeadlineModal();
+              return;
+            }
             FGM.Career.completeWeek(null, 0, 0, null, '');
             this.refreshHeaderAndTopBar(); this.renderOverview();
           };
@@ -550,7 +558,7 @@ FGM.UI = FGM.UI || {};
               ${grpRows.map((r, i) => {
                 const rm = FGM.National.getNationMeta(r.natId);
                 return `<tr class="${i === 0 ? 'zone-cl' : (i === 1 ? 'zone-uefa' : '')} ${r.natId === nid ? 'player-row' : ''}">
-                  <td style="text-align:left;white-space:nowrap;"><span style="display:inline-flex;align-items:center;gap:5px;">${i + 1}. ${rm ? FGM.SVG.flag(rm.iso) : ''} <strong>${FGM.Career.getNationName(r.natId)}</strong></span></td>
+                  <td style="text-align:left;white-space:nowrap;"><span data-inspect-nat="${r.natId}" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">${i + 1}. ${rm ? FGM.SVG.flag(rm.iso) : ''} <strong>${FGM.Career.getNationName(r.natId)}</strong></span></td>
                   <td>${r.o}</td><td>${r.g}</td><td>${r.b}</td><td>${r.m}</td><td>${r.gf - r.ga}</td><td><strong>${r.pts}</strong></td>
                 </tr>`;
               }).join('')}
@@ -569,12 +577,27 @@ FGM.UI = FGM.UI || {};
                 const om = FGM.National.getNationMeta(oppId);
                 const done = pair[2] !== undefined;
                 const sc = done ? `<strong>${isH ? pair[2] : pair[3]} - ${isH ? pair[3] : pair[2]}</strong>` : `OVR ${FGM.National.calcNationalRating(oppId, s)}`;
-                fixList.push(`<div class="finance-log-row"><span style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;">${rIdx + 1}. ${isH ? FGM.L('homeShort') : FGM.L('awayShort')} ${om ? FGM.SVG.flag(om.iso) : ''} <strong>${FGM.Career.getNationName(oppId)}</strong></span><span>${sc}</span></div>`);
+                fixList.push(`<div class="finance-log-row"><span data-inspect-nat="${oppId}" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;">${rIdx + 1}. ${isH ? FGM.L('homeShort') : FGM.L('awayShort')} ${om ? FGM.SVG.flag(om.iso) : ''} <strong>${FGM.Career.getNationName(oppId)}</strong></span><span>${sc}</span></div>`);
               }
             });
           });
         }
         document.getElementById('clubScheduleBox').innerHTML = `<div class="finance-log">${fixList.join('') || '-'}</div>`;
+
+        const bindNatLinks = root => {
+          if (!root) return;
+          root.querySelectorAll('[data-inspect-nat]').forEach(el => {
+            el.onclick = e => {
+              e.stopPropagation();
+              const targetNid = Number(el.dataset.inspectNat);
+              if (targetNid && FGM.UI.National?.openNationInspectModal) {
+                FGM.UI.National.openNationInspectModal(targetNid);
+              }
+            };
+          });
+        };
+        bindNatLinks(document.getElementById('miniStandingsBox'));
+        bindNatLinks(document.getElementById('clubScheduleBox'));
         return;
       }
 	  if (s.board && s.board.sacked) { this.openSackedModal(); return; }
@@ -1729,6 +1752,26 @@ FGM.UI = FGM.UI || {};
 
       modal.classList.remove('hidden');
       showPage1();
-    }
+    },
+	    openNationalDeadlineModal() {
+      const modal = document.getElementById('transferModal'), body = document.getElementById('transferModalBody');
+      body.innerHTML = `
+        <h2>📋 ${FGM.L('natDeadlineTitle')}</h2>
+        <div class="neg-box" style="border-color:var(--gold);">
+          ${FGM.L('natDeadlineDesc')}
+        </div>
+        <div class="modal-actions">
+          <button id="btnGoNatDeadline" class="success">📋 ${FGM.L('btnGoNatSquadSelect')}</button>
+        </div>`;
+      modal.classList.remove('hidden');
+      document.getElementById('btnGoNatDeadline').onclick = () => {
+        modal.classList.add('hidden');
+        this.switchTab('national');
+        if (FGM.UI.National) {
+          FGM.UI.National.subTab = 'SQUAD';
+          FGM.UI.National.render();
+        }
+      };
+    },
   };
 })(window.FGM);
