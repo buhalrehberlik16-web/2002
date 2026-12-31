@@ -341,7 +341,27 @@ FGM.UI = FGM.UI || {};
     renderFinalsHtml(s) {
       const f = s.national?.finals;
       if (!f) return '';
-      const userNatId = s.manager?.natTeamId || 0;
+      const userNatId = Number(s.manager?.natTeamId) || 0;
+      const tourneyTitle = `${s.national.tourneyType === 'EURO' ? FGM.L('euroChampName') : FGM.L('worldCupName')} ${s.national.tourneyYear}`;
+
+      const natLabel = id => {
+        if (!id) return '-';
+        const m = FGM.National.getNationMeta(id);
+        return `<span data-inspect-nat="${id}" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">${m ? FGM.SVG.flag(m.iso) : ''} <span>${FGM.Career.getNationName(id)}</span></span>`;
+      };
+
+      const renderKoStage = (title, arr) => {
+        if (!arr || !arr.length) return '';
+        return `<h4 style="color:var(--gold);margin:14px 0 6px 0;">${title}</h4>
+          <div class="ko-grid">${arr.map(m => `
+            <div class="ko-card ${(m.a === userNatId || m.b === userNatId) ? 'player-in' : ''}">
+              <div class="ko-line ${m.winner === m.a ? 'win' : ''}">${natLabel(m.a)}<strong>${m.sA ?? '-'}</strong></div>
+              <div class="ko-line ${m.winner === m.b ? 'win' : ''}">${natLabel(m.b)}<strong>${m.sB ?? '-'}</strong></div>
+              ${m.note ? `<div style="font-size:0.68rem;color:#7dd3fc;text-align:center;">${m.note}</div>` : ''}
+            </div>`).join('')}
+          </div>`;
+      };
+
       const grids = Object.keys(f.groups || {}).map(gk => {
         const rows = f.groups[gk].map((r, i) => {
           const meta = FGM.National.getNationMeta(r.natId);
@@ -355,12 +375,29 @@ FGM.UI = FGM.UI || {};
           <tbody>${rows}</tbody></table></div>`;
       }).join('');
 
+      const champBanner = f.championId
+        ? `<div class="neg-box" style="border-color:var(--gold);text-align:center;font-size:1rem;">🏆 <strong>${tourneyTitle} ${FGM.L('championWord')}:</strong> ${natLabel(f.championId)}</div>`
+        : '';
+
       return `
-        <div class="neg-box" style="display:flex;justify-content:space-between;align-items:center;border-color:var(--gold);">
-          <strong>🏆 ${s.national.tourneyType === 'EURO' ? FGM.L('euroChampName') : FGM.L('worldCupName')} ${s.national.tourneyYear} • ${FGM.L('stageWord')}: ${f.stage}</strong>
-          ${f.stage !== 'DONE' ? `<button id="btnAdvanceFinalsRound" class="success sm-btn">⏩ ${FGM.L('natAdvanceTourneyBtn')}</button>` : ''}
+        <div class="neg-box" style="display:flex;justify-content:space-between;align-items:center;border-color:var(--gold);flex-wrap:wrap;gap:8px;">
+          <strong>🏆 ${tourneyTitle} • ${FGM.L('stageWord')}: ${this.formatFinalsStage(f.stage)}</strong>
+          ${f.stage !== 'DONE'
+            ? `<button id="btnAdvanceFinalsRound" class="success sm-btn">⏩ ${FGM.L('natAdvanceTourneyBtn')}</button>`
+            : `<button id="btnFinishFinalsSeason" class="primary sm-btn">▶️ ${FGM.L('startNextSeason')}</button>`}
         </div>
+        ${champBanner}
+        ${renderKoStage(FGM.L('finalWord'), f.final ? [f.final] : [])}
+        ${renderKoStage(FGM.L('sf'), f.sf)}
+        ${renderKoStage(FGM.L('qf'), f.qf)}
+        ${renderKoStage(FGM.L('round16'), f.r16)}
+        <h4 style="color:var(--gold);margin:14px 0 6px 0;">${FGM.L('groupWord')}</h4>
         <div class="tables-grid">${grids}</div>`;
+    },
+
+    formatFinalsStage(st) {
+      const map = { GROUP: 'groupWord', R16: 'round16', QF: 'qf', SF: 'sf', FINAL: 'finalWord', DONE: 'championWord' };
+      return map[st] ? FGM.L(map[st]) : st;
     },
 
     renderOffersHtml(offers, s) {
@@ -481,6 +518,15 @@ FGM.UI = FGM.UI || {};
           FGM.Career.save();
           FGM.UI.Hub.refreshHeaderAndTopBar();
           this.render();
+        };
+      }
+	  
+      const finSeasonBtn = document.getElementById('btnFinishFinalsSeason');
+      if (finSeasonBtn) {
+        finSeasonBtn.onclick = () => {
+          FGM.Career.finishFinalsAndAdvanceSeason();
+          FGM.UI.Hub.refreshHeaderAndTopBar();
+          FGM.UI.Hub.switchTab('overview');
         };
       }
 

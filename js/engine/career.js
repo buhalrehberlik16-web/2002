@@ -486,8 +486,19 @@ function compactStateForSave(st) {
 
     getWeekDateObj(state = this.state) {
       if (!state) return null;
+      if (state.national && (state.national.phase === 'FINALS' || state.national.phase === 'DONE')) {
+        const yr = state.national.tourneyYear || (2000 + (state.season || 1) + 1);
+        const f = state.national.finals;
+        const stageDays = { GROUP: [0, 5, 10, 14], R16: [18], QF: [23], SF: [28], FINAL: [33], DONE: [33] };
+        const st = f?.stage || 'GROUP';
+        const rIdx = Math.min(3, Math.max(0, f?.round || 0));
+        const addDays = (stageDays[st] && stageDays[st][rIdx] !== undefined) ? stageDays[st][rIdx] : (stageDays[st]?.[0] || 0);
+        return new Date(yr, 5, 1 + addDays);
+      }
       if (state.seasonFinished || (state.calendar && state.week > state.calendar.length)) {
-        return new Date(2001 + state.season, 5, 30);
+        const nextStartYr = 2001 + state.season;
+        const isTourneyYr = state.national && state.national.tourneyYear === nextStartYr;
+        return new Date(nextStartYr, 4, isTourneyYr ? 31 : 30);
       }
       const slot = state.calendar && state.calendar[Math.max(0, state.week - 1)];
       const offset = slot && slot.dayOffset !== undefined ? slot.dayOffset : (Math.max(1, state.week) - 1) * 7;
@@ -1571,6 +1582,15 @@ startNewCareer(selectedId, managerDraft = null) {
 
       const uc = this.getUserClub();
       s.calendar = this.buildSeasonCalendar(s.leagueSchedules, uc?.leagueId, splitCandidates);
+	        if (s._postFinalsStartDayOffset && s.calendar && s.calendar.length) {
+        const shift = s._postFinalsStartDayOffset;
+        s.calendar.forEach(sl => {
+          if (sl.dayOffset !== undefined && sl.dayOffset < 20) {
+            sl.dayOffset = Math.max(sl.dayOffset, shift);
+          }
+        });
+        s._postFinalsStartDayOffset = 0;
+      }
       const janSlot = s.calendar.find(sl => new Date(2000 + s.season, 6, 1 + (sl.dayOffset || 0)).getMonth() === 0);
       s.winterWindowStart = janSlot ? janSlot.week : Math.max(10, Math.round(s.calendar.length * 0.52));
 
@@ -2143,7 +2163,7 @@ startNewCareer(selectedId, managerDraft = null) {
       if (slot.type === 'CUP' && userMatch) {
         const cup = s.domesticCups && s.domesticCups[userMatch.countryId];
         if (cup && cup.phase === slot.cupPhase) {
-          const arr = cup[cup.phase.toLowerCase()] || (cup.phase === 'FINAL' && cup.final ? [cup.final] : []);
+          const arr = cup.phase === 'FINAL' ? (cup.final ? [cup.final] : []) : (cup[cup.phase.toLowerCase()] || []);
           arr.forEach(m => {
             if (m.a === s.userClubId || m.b === s.userClubId) return;
             const res = this.simSingleMatch(m.a, m.b, true); preSimMap[`${m.a}_${m.b}`] = res;
@@ -3400,6 +3420,7 @@ startNewCareer(selectedId, managerDraft = null) {
           } else if (p.clubId !== s.userClubId) {
             const club = s.clubs[p.clubId], mustKeep = club && club.roster.length <= FGM.Transfer.MIN_SQUAD;
             const inXI = club && (club.lineup || []).includes(p.id), clubRep = club ? (club.reputation || 65) : 65;
+            const rankRatio = clubRankRatio[p.clubId] !== undefined ? clubRankRatio[p.clubId] : 0.5;
             const unhappyUnused = !inXI && apps < 6 && p.age >= 22;
             const unhappyUnderach = rankRatio >= 0.72 && p.ovr >= clubRep + 3;
             const clubDump = !inXI && ((club.budget < 0 && p.wage >= 0.12) || (p.ovr < clubRep - 12 && p.age >= 26));
@@ -3516,13 +3537,25 @@ startNewCareer(selectedId, managerDraft = null) {
       });
 
 
-      // 1. Menajer Yerel & Global Repütasyon Güncellemesi (Sezon Sonu Başarıları)
+      // 1. Menajer Yerel & Global Repütasyon Güncellemesi (Şampiyonluk, 2./3. Sıra, Hedef Başarısı & Kupalar)
       if (uc && s.manager) {
         const wasPromo = report.promotions.includes(uc.id);
         const wasRel = report.relegations.includes(uc.id);
-        if (report.userLeagueWinner === uc.id) this.awardManagerRep(4, 2, uc.countryId);
-        else if (wasPromo) this.awardManagerRep(2, 0, uc.countryId);
-        else if (wasRel || report.sacked) this.awardManagerRep(-4, -2, uc.countryId);
+        const metBoardTarget = !!(s.board && userFinalRank <= s.board.targetRank);
+
+        if (report.userLeagueWinner === uc.id) {
+          this.awardManagerRep(4, 2, uc.countryId);
+        } else if (wasPromo) {
+          this.awardManagerRep(3, 1, uc.countryId);
+        } else if (userFinalRank === 2) {
+          this.awardManagerRep(3, 1, uc.countryId);
+        } else if (userFinalRank === 3) {
+          this.awardManagerRep(2, 1, uc.countryId);
+        } else if (metBoardTarget) {
+          this.awardManagerRep(2, 0, uc.countryId);
+        } else if (wasRel || report.sacked) {
+          this.awardManagerRep(-4, -2, uc.countryId);
+        }
 
         if (report.userCupWinner === uc.id) this.awardManagerRep(3, 1, uc.countryId);
         if (report.clWinner === uc.id) this.awardManagerRep(5, 8, uc.countryId);
@@ -3556,6 +3589,20 @@ startNewCareer(selectedId, managerDraft = null) {
       FGM.EuroCups.rolloverUefaRanking(s);
       this.setupSeasonData(prevStandings, false, prevCupResults, prevChampions); this.save();
       return report;
-    }
+    },
+	
+	    finishFinalsAndAdvanceSeason() {
+      const s = this.state;
+      if (!s || !s.national || s.national.phase !== 'DONE') return;
+      s.season += 1;
+      const startYr = 2000 + s.season;
+      s.yearLabel = `${startYr}–${startYr + 1}`;
+      s.national.phase = 'IDLE';
+      s._postFinalsStartDayOffset = 4; // Turnuva 4 Temmuz'da biter -> yeni sezon 5 Temmuz'dan başlar (tarihte geri gitmez)
+      FGM.EuroCups.rolloverUefaRanking(s);
+      FGM.National.initCycle(s);
+      this.setupSeasonData(null, false, null, null);
+      this.save();
+    },
   };
 })(window.FGM);

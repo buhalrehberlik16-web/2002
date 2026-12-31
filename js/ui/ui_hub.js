@@ -300,8 +300,8 @@ FGM.UI = FGM.UI || {};
 	
     refreshHeaderAndTopBar() {
       const s = FGM.Career.state, club = FGM.Career.getUserClub();
-      const natBtn = document.getElementById('tabBtnNational');
-      if (natBtn) natBtn.classList.toggle('hidden', s?.manager?.mode === 'CLUB_ONLY');
+      //const natBtn = document.getElementById('tabBtnNational');
+      //if (natBtn) natBtn.classList.toggle('hidden', s?.manager?.mode === 'CLUB_ONLY');
      if (!club) {
        const nid = Number(s?.manager?.natTeamId) || 0;
        const meta = nid && FGM.National ? FGM.National.getNationMeta(nid) : null;
@@ -445,7 +445,144 @@ FGM.UI = FGM.UI || {};
 
         renderOverview() {
       const s = FGM.Career.state, club = FGM.Career.getUserClub(), box = document.getElementById('nextMatchContainer');
-      if (!club) {
+            // Yaz Turnuvası (Dünya Kupası / Avrupa Şampiyonası) Aktifse Genel Bakış Turnuva Merkezi Olur
+      if (s.national && (s.national.phase === 'FINALS' || s.national.phase === 'DONE') && s.manager?.mode !== 'CLUB_ONLY') {
+        const nid = Number(s.manager?.natTeamId) || 0;
+        const f = s.national.finals;
+        const tourneyTitle = `${s.national.tourneyType === 'EURO' ? FGM.L('euroChampName') : FGM.L('worldCupName')} ${s.national.tourneyYear}`;
+        const nextNat = nid && FGM.National ? FGM.National.getUserNextNationalMatch(s) : null;
+
+        if (s.national.phase === 'DONE' || f?.stage === 'DONE') {
+          const champId = f?.championId;
+          const cm = champId ? FGM.National.getNationMeta(champId) : null;
+          box.innerHTML = `
+            <div class="stage-label">🏆 ${tourneyTitle}</div>
+            <div class="neg-box" style="border-color:var(--gold);text-align:center;margin:10px 0;">
+              ${cm ? FGM.SVG.flag(cm.iso) : '🏆'} <strong>${FGM.L('championWord')}: ${champId ? FGM.Career.getNationName(champId) : '-'}</strong>
+            </div>
+            <button id="btnEndTourneyStartSeason" class="primary" style="width:100%;padding:12px;">▶️ ${FGM.L('startNextSeason')}</button>`;
+          document.getElementById('btnEndTourneyStartSeason').onclick = () => {
+            FGM.Career.finishFinalsAndAdvanceSeason();
+            this.refreshHeaderAndTopBar();
+            this.renderOverview();
+          };
+        } else if (nextNat) {
+          const hMeta = FGM.National.getNationMeta(nextNat.homeNatId), aMeta = FGM.National.getNationMeta(nextNat.awayNatId);
+          box.innerHTML = `
+            <div class="stage-label">🏆 ${tourneyTitle} • ${FGM.UI.National?.formatFinalsStage(f.stage) || f.stage}</div>
+            <div style="font-size:0.75rem;color:var(--silver);margin-bottom:8px;">${nextNat.stadium}</div>
+            <div class="versus-row">
+              <div class="team-chip">${hMeta ? FGM.SVG.flag(hMeta.iso) : ''}<div class="name">${FGM.Career.getNationName(nextNat.homeNatId)}</div><div class="ovr">OVR ${FGM.National.calcNationalRating(nextNat.homeNatId, s)}</div></div>
+              <div style="font-weight:900;color:var(--gold);font-size:1.15rem;">VS</div>
+              <div class="team-chip">${aMeta ? FGM.SVG.flag(aMeta.iso) : ''}<div class="name">${FGM.Career.getNationName(nextNat.awayNatId)}</div><div class="ovr">OVR ${FGM.National.calcNationalRating(nextNat.awayNatId, s)}</div></div>
+            </div>
+            <div class="match-btn-row">
+              <button id="btnPlayNextMatch" class="success">${FGM.L('playMatch')}</button>
+              <button id="btnSimNextMatch" class="primary">${FGM.L('simMatch')}</button>
+            </div>`;
+          document.getElementById('btnPlayNextMatch').onclick = () => {
+            FGM.Audio.init(); FGM.UI.showView('viewMatch'); FGM.MatchEngine.startMatch(nextNat);
+          };
+          document.getElementById('btnSimNextMatch').onclick = () => {
+            const res = FGM.National.simNationalMatch(nid, nextNat.oppNatId, nextNat.knockout, s);
+            FGM.National.advanceFinalsStep(s, { uG: res.sA, oG: res.sB, winnerNatId: res.winnerId, note: res.note });
+            FGM.Career.save();
+            this.refreshHeaderAndTopBar(); this.renderOverview();
+          };
+        } else {
+          box.innerHTML = `
+            <div class="stage-label">🏆 ${tourneyTitle} • ${FGM.UI.National?.formatFinalsStage(f.stage) || f.stage}</div>
+            <p style="color:var(--silver);font-size:0.85rem;">${FGM.L('noMatchThisWeek')}</p>
+            <div class="match-btn-row">
+              <button id="btnSimTourneyStep" class="success">⏩ ${FGM.L('natAdvanceTourneyBtn')}</button>
+              <button id="btnGoTourneyBracket" class="primary">🏆 ${FGM.L('natTabFinals')}</button>
+            </div>`;
+          document.getElementById('btnSimTourneyStep').onclick = () => {
+            FGM.National.advanceFinalsStep(s, null);
+            FGM.Career.save();
+            this.refreshHeaderAndTopBar(); this.renderOverview();
+          };
+          document.getElementById('btnGoTourneyBracket').onclick = () => {
+            if (FGM.UI.National) FGM.UI.National.subTab = 'FINALS';
+            this.switchTab('national');
+          };
+        }
+
+        // Sağ Üst: Turnuva Grubu Puan Durumu
+        let grpRows = [], grpTitle = tourneyTitle;
+        if (nid && f?.groups) {
+          for (const gk of Object.keys(f.groups)) {
+            if (f.groups[gk].some(r => r.natId === nid)) {
+              grpRows = f.groups[gk];
+              grpTitle = `${tourneyTitle} • ${FGM.L('groupWord')} ${gk}`;
+              break;
+            }
+          }
+        }
+        document.getElementById('lblMiniStandings').textContent = grpTitle;
+        document.getElementById('miniStandingsBox').innerHTML = grpRows.length
+          ? `<table><thead><tr><th>${FGM.L('tblTeam')}</th><th>${FGM.L('tblP')}</th><th>${FGM.L('tblW')}</th><th>${FGM.L('tblD')}</th><th>${FGM.L('tblL')}</th><th>${FGM.L('tblGD')}</th><th>${FGM.L('tblPts')}</th></tr></thead><tbody>
+              ${grpRows.map((r, i) => {
+                const rm = FGM.National.getNationMeta(r.natId);
+                return `<tr class="${i < 2 ? 'zone-cl' : ''} ${r.natId === nid ? 'player-row' : ''}">
+                  <td style="text-align:left;white-space:nowrap;"><span data-inspect-nat="${r.natId}" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">${i + 1}. ${rm ? FGM.SVG.flag(rm.iso) : ''} <strong>${FGM.Career.getNationName(r.natId)}</strong></span></td>
+                  <td>${r.o}</td><td>${r.g}</td><td>${r.b}</td><td>${r.m}</td><td>${r.gf - r.ga}</td><td><strong>${r.pts}</strong></td>
+                </tr>`;
+              }).join('')}
+            </tbody></table>`
+          : `<button class="primary" style="width:100%;" onclick="FGM.UI.National.subTab='FINALS';FGM.UI.Hub.switchTab('national');">🏆 ${FGM.L('natTabFinals')}</button>`;
+
+        // Sağ Alt: Turnuva Maçları & Sonuçlar
+        const tFix = [];
+        if (nid && f?.fixtures) {
+          Object.keys(f.fixtures).forEach(gk => {
+            (f.fixtures[gk] || []).forEach((rnd, rIdx) => {
+              const pair = rnd.find(m => m[0] === nid || m[1] === nid);
+              if (pair) {
+                const isH = pair[0] === nid, oppId = isH ? pair[1] : pair[0];
+                const om = FGM.National.getNationMeta(oppId);
+                const done = pair[2] !== undefined;
+                const sc = done ? `<strong>${isH ? pair[2] : pair[3]} - ${isH ? pair[3] : pair[2]}</strong>` : `OVR ${FGM.National.calcNationalRating(oppId, s)}`;
+                tFix.push(`<div class="finance-log-row"><span data-inspect-nat="${oppId}" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;">${rIdx + 1}. ${om ? FGM.SVG.flag(om.iso) : ''} <strong>${FGM.Career.getNationName(oppId)}</strong></span><span>${sc}</span></div>`);
+              }
+            });
+          });
+        }
+        ['r16', 'qf', 'sf'].forEach(stK => {
+          (f?.[stK] || []).forEach(m => {
+            if (m.a === nid || m.b === nid) {
+              const isH = m.a === nid, oppId = isH ? m.b : m.a;
+              const om = FGM.National.getNationMeta(oppId);
+              const sc = m.winner ? `<strong>${isH ? m.sA : m.sB} - ${isH ? m.sB : m.sA}</strong>` : stK.toUpperCase();
+              tFix.push(`<div class="finance-log-row"><span data-inspect-nat="${oppId}" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;">${stK.toUpperCase()}: ${om ? FGM.SVG.flag(om.iso) : ''} <strong>${FGM.Career.getNationName(oppId)}</strong></span><span>${sc}</span></div>`);
+            }
+          });
+        });
+        if (f?.final && (f.final.a === nid || f.final.b === nid)) {
+          const isH = f.final.a === nid, oppId = isH ? f.final.b : f.final.a;
+          const om = FGM.National.getNationMeta(oppId);
+          const sc = f.final.winner ? `<strong>${isH ? f.final.sA : f.final.sB} - ${isH ? f.final.sB : f.final.sA}</strong>` : 'FINAL';
+          tFix.push(`<div class="finance-log-row"><span data-inspect-nat="${oppId}" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;">FINAL: ${om ? FGM.SVG.flag(om.iso) : ''} <strong>${FGM.Career.getNationName(oppId)}</strong></span><span>${sc}</span></div>`);
+        }
+        document.getElementById('clubScheduleBox').innerHTML = `<div class="finance-log">${tFix.join('') || '-'}</div>`;
+
+        const bindNatLinks = root => {
+          if (!root) return;
+          root.querySelectorAll('[data-inspect-nat]').forEach(el => {
+            el.onclick = e => {
+              e.stopPropagation();
+              const targetNid = Number(el.dataset.inspectNat);
+              if (targetNid && FGM.UI.National?.openNationInspectModal) {
+                FGM.UI.National.openNationInspectModal(targetNid);
+              }
+            };
+          });
+        };
+        bindNatLinks(document.getElementById('miniStandingsBox'));
+        bindNatLinks(document.getElementById('clubScheduleBox'));
+        return;
+      }
+	  if (!club) {
         const nid = Number(s.manager?.natTeamId) || 0;
         const meta = nid && FGM.National ? FGM.National.getNationMeta(nid) : null;
         const dateStr = FGM.Career.getWeekDateLabel(s);
