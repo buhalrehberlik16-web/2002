@@ -965,18 +965,24 @@ window.FGM = window.FGM || {};
 
         f.round++;
         if (f.round >= 3) {
-          // Grup 1. ve 2.'lerini eleme turuna taşı
-          const adv = [];
-          Object.keys(f.groups).sort().forEach(gk => {
-            if (f.groups[gk][0]) adv.push(f.groups[gk][0].natId);
-            if (f.groups[gk][1]) adv.push(f.groups[gk][1].natId);
-          });
+          const gKeys = Object.keys(f.groups).sort();
+          const firsts = gKeys.map(gk => f.groups[gk][0]?.natId).filter(Boolean);
+          const seconds = gKeys.map(gk => f.groups[gk][1]?.natId).filter(Boolean);
+
+          // Çapraz eşleşme: A1 vs B2, C1 vs D2 ... ve B1 vs A2, D1 vs C2 ... (Aynı gruptan çıkanlar eşleşmez)
           const pairs = [];
-          for (let i = 0; i < adv.length; i += 2) {
-            if (adv[i + 1]) pairs.push({ a: adv[i], b: adv[i + 1] });
+          for (let i = 0; i < firsts.length; i += 2) {
+            if (firsts[i] && seconds[i + 1]) pairs.push({ a: firsts[i], b: seconds[i + 1] });
+            if (firsts[i + 1] && seconds[i]) pairs.push({ a: firsts[i + 1], b: seconds[i] });
           }
-          if (pairs.length === 16) { f.r16 = pairs; f.stage = 'R16'; }
-          else { f.qf = pairs; f.stage = 'QF'; }
+
+          if (pairs.length >= 8) {
+            f.r16 = pairs;
+            f.stage = 'R16';
+          } else {
+            f.qf = pairs;
+            f.stage = 'QF';
+          }
         }
         return;
       }
