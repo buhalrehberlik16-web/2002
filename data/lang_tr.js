@@ -1006,6 +1006,18 @@
   natDeadlineDesc: 'Yaklaşan milli maçlar öncesinde 23 kişilik aday kadronu belirleyip federasyona bildirmen gerekiyor.',
   btnGoNatSquadSelect: 'Kadro Seçimine Git',
   natDeadlineStopMsg: 'Milli takım kadro bildirim süresi geldiği için simülasyon durduruldu.',
-
+  tabManager: '👔 Menajer',
+  mgrProfileTitle: 'Teknik Direktör Profili & İtibar',
+  mgrJobOffersTitle: 'Gelen Kulüp & Milli Takım Teklifleri',
+  natNoJob: 'Milli Takım Görevi Yok',
+  modeUnemployed: '💼 İşsiz Başla',
+  unemployedDesc: 'Kulüpsüz ve milli takımsız başla; itibarına uygun gelen teklifleri değerlendirerek yüksel.',
+  unemployedStatusTitle: '💼 İşsiz Teknik Direktör',
+  unemployedStatusDesc: 'Şu anda aktif bir kulüp veya milli takım görevin yok. Haftayı ilerleterek gelen teklifleri inceleyebilirsin.',
+  btnGoManagerOffers: 'Gelen Teklifleri Gör',
+  simNewOfferStopReason: 'Yeni iş teklifi geldiği için simülasyon durduruldu.',
+  btnRejectOffer: 'Teklifi Reddet',
+  btnResignJob: 'Görevden İstifa Et',
+  resignConfirmMsg: 'Mevcut görevinden istifa etmek istediğine emin misin? (Yerel itibarında hafif düşüş olur ve işsiz kalırsın.)',
   });
 })(window.FGM);

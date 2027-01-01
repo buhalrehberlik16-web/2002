@@ -1008,6 +1008,18 @@
   natDeadlineDesc: 'You must finalize and submit your 23-man national squad before the upcoming international fixtures.',
   btnGoNatSquadSelect: 'Go to Squad Selection',
   natDeadlineStopMsg: 'Simulation paused for the national team squad submission deadline.',
-
+  tabManager: '👔 Manager',
+  mgrProfileTitle: 'Manager Profile & Reputation',
+  mgrJobOffersTitle: 'Incoming Club & National Team Offers',
+  natNoJob: 'No National Team Role',
+    modeUnemployed: '💼 Start Unemployed',
+  unemployedDesc: 'Start without a club or national team and build your career from incoming offers.',
+  unemployedStatusTitle: '💼 Unemployed Manager',
+  unemployedStatusDesc: 'You currently have no club or national team role. Advance weeks to receive job offers.',
+  btnGoManagerOffers: 'View Job Offers',
+  simNewOfferStopReason: 'Simulation paused due to a new job offer.',
+  btnRejectOffer: 'Reject Offer',
+  btnResignJob: 'Resign from Role',
+  resignConfirmMsg: 'Are you sure you want to resign from your current role? (Minor local reputation drop and you become unemployed.)',
   });
 })(window.FGM);
