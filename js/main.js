@@ -165,7 +165,9 @@ async function renderMenu() {
         clubOffWrap.classList.toggle('hidden', mgrDraft.mode !== 'NATIONAL_ONLY');
         const descKey = mgrDraft.mode === 'NATIONAL_ONLY'
           ? 'mgrModeNatDesc'
-          : (mgrDraft.mode === 'BOTH' ? 'mgrModeBothDesc' : 'mgrModeClubDesc');
+          : (mgrDraft.mode === 'BOTH'
+            ? 'mgrModeBothDesc'
+            : (mgrDraft.mode === 'UNEMPLOYED' ? 'unemployedDesc' : 'mgrModeClubDesc'));
         descBox.innerHTML = FGM.L(descKey);
       };
       syncMode();
@@ -185,6 +187,13 @@ async function renderMenu() {
         mgrDraft.nat2 = chk2.checked ? (Number(s2.value) || 0) : 0;
         if (mgrDraft.nat2 === mgrDraft.nat1) mgrDraft.nat2 = 0;
         mgrDraft.allowClubOffers = document.getElementById('chkAllowClubOffers').checked;
+
+        if (mgrDraft.mode === 'UNEMPLOYED') {
+          FGM.Audio.init();
+          FGM.Career.startNewCareer(null, Object.assign({}, mgrDraft));
+          FGM.UI.Hub.show();
+          return;
+        }
 
         const pickTarget = mgrDraft.mode === 'NATIONAL_ONLY' ? 'NATIONAL' : 'CLUB';
         FGM.UI.Select.show(pickTarget, Object.assign({}, mgrDraft));

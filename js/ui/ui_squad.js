@@ -99,10 +99,10 @@ FGM.UI = FGM.UI || {};
             ? ` <small style="color:var(--muted);">(${lgYel}/4)</small>` : '';
           const dStat = p.ovr - (p.seasonStartOvr || p.ovr);
           const dStatTag = dStat > 0
-            ? ` <span style="color:#4ade80;font-size:0.72rem;font-weight:900;">▲ ${dStat}</span>`
-            : (dStat < 0 ? ` <span style="color:#f87171;font-size:0.72rem;font-weight:900;">▼ ${Math.abs(dStat)}</span>` : '');
+            ? ` <span style="color:#4ade80;font-size:0.72rem;font-weight:900;white-space:nowrap;">▲${dStat}</span>`
+            : (dStat < 0 ? ` <span style="color:#f87171;font-size:0.72rem;font-weight:900;white-space:nowrap;">▼${Math.abs(dStat)}</span>` : '');
           return `<tr class="${this.selectedBenchPid === p.id ? 'selected-row' : ''}" data-pid="${p.id}" style="cursor:pointer;">
-            <td><strong>${p.name}</strong></td><td>${p.pos}</td><td>${p.age}</td><td><strong style="color:var(--gold);">${p.ovr}</strong>${dStatTag}</td>
+            <td><strong>${p.name}</strong></td><td>${p.pos}</td><td>${p.age}</td><td style="white-space:nowrap;"><strong style="color:var(--gold);">${p.ovr}</strong>${dStatTag}</td>
             <td>${st.apps}</td><td><strong>${st.g}</strong></td><td style="color:#7dd3fc;"><strong>${st.a}</strong></td>
             <td style="color:#86efac;"><strong>${csTxt}</strong></td>
             <td style="color:#fde047;"><strong>${st.yc || 0}</strong>${accBadge}</td>
@@ -161,10 +161,10 @@ FGM.UI = FGM.UI || {};
             : (p.retiringEndOfSeason ? FGM.L('retiringShort') : `${yrs}${FGM.L('yrShort')}`);
           const delta = p.ovr - (p.seasonStartOvr || p.ovr);
           const deltaTag = delta > 0
-            ? ` <span style="color:#4ade80;font-size:0.72rem;font-weight:900;">▲ ${delta}</span>`
-            : (delta < 0 ? ` <span style="color:#f87171;font-size:0.72rem;font-weight:900;">▼ ${Math.abs(delta)}</span>` : '');
+            ? ` <span style="color:#4ade80;font-size:0.72rem;font-weight:900;white-space:nowrap;">▲${delta}</span>`
+            : (delta < 0 ? ` <span style="color:#f87171;font-size:0.72rem;font-weight:900;white-space:nowrap;">▼${Math.abs(delta)}</span>` : '');
           return `<tr class="${this.selectedBenchPid === p.id ? 'selected-row' : ''}" data-pid="${p.id}" style="cursor:pointer;">
-            <td><strong>${p.name}</strong></td><td>${p.pos}</td><td>${p.age}</td><td><strong style="color:var(--gold);">${p.ovr}</strong>${deltaTag}</td>
+            <td><strong>${p.name}</strong></td><td>${p.pos}</td><td>${p.age}</td><td style="white-space:nowrap;"><strong style="color:var(--gold);">${p.ovr}</strong>${deltaTag}</td>
             <td><span class="tier-tag tier-${tier}">${tierLbl}</span></td><td>${stHtml}</td>
             <td style="color:${yrs <= 1 && !p.retiringEndOfSeason && !p.loanFromClubId ? '#fca5a5' : 'var(--silver)'};font-weight:800;">${contractBadge}</td>
             <td>${healthHtml}</td><td style="color:var(--gold);"><strong>${fmtMoney(val)}</strong></td><td>${fmtWage(p.wage)}</td></tr>`;
@@ -468,7 +468,7 @@ FGM.UI = FGM.UI || {};
               if (!d) return '';
               const col = d > 0 ? '#4ade80' : '#f87171';
               const arrow = d > 0 ? '▲' : '▼';
-              return `<div style="font-size:0.72rem;font-weight:900;color:${col};margin-top:2px;">${arrow} ${Math.abs(d)}</div>`;
+              return `<div style="font-size:0.72rem;font-weight:900;color:${col};margin-top:2px;white-space:nowrap;">${arrow} ${Math.abs(d)}</div>`;
             })()}
           </div>
         </div>

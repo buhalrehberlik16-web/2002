@@ -1403,10 +1403,11 @@ function compactStateForSave(st) {
 
 
 startNewCareer(selectedId, managerDraft = null) {
-      const mgr = managerDraft || { name: 'Manager', dob: '1968-06-15', nat1: 192, nat2: 0, mode: 'CLUB_ONLY', allowClubOffers: true };
-      const isNatOnlyStart = mgr.mode === 'NATIONAL_ONLY';
-      const userClubId = isNatOnlyStart ? null : selectedId;
-
+   const mgr = managerDraft || { name: 'Manager', dob: '1968-06-15', nat1: 192, nat2: 0, mode: 'CLUB_ONLY', allowClubOffers: true };
+   const isNatOnlyStart = mgr.mode === 'NATIONAL_ONLY';
+   const isUnemployedStart = mgr.mode === 'UNEMPLOYED';
+   const userClubId = (isNatOnlyStart || isUnemployedStart) ? null : selectedId;
+   
       const clubs = {}, players = {}, clubNames = new Set();
       FGM.Registry.getAllLeagues().forEach(league => {
         league.clubs.forEach(rawClub => {
@@ -1505,8 +1506,11 @@ startNewCareer(selectedId, managerDraft = null) {
       FGM.EuroCups.initUefaRanking(this.state);
       if (FGM.National) FGM.National.initCycle(this.state);
       this.setupSeasonData(null, true, null, null);
-      this.save();
-      return state;
+   if (this.tickManagerJobOffers) {
+     this.tickManagerJobOffers();
+   }
+   this.save();
+   return state;
     },
 
     assignSeasonTurfPatterns() {
@@ -2700,7 +2704,9 @@ startNewCareer(selectedId, managerDraft = null) {
           }
         }
       }
-
+      if (this.tickManagerJobOffers) {
+        this.tickManagerJobOffers();
+      }
       if (s.week > s.calendar.length) s.seasonFinished = true;
       else this.processWindowWagesIfNeeded();
       this.save();
@@ -2911,8 +2917,14 @@ startNewCareer(selectedId, managerDraft = null) {
         }
 
         const simWeekNum = s.week;
+        const prevJobCount = (s.manager?.jobOffers || []).length;
         const res = this.quickSimWeek();
         summary.weeksSimulated++;
+
+        if (!s.userClubId && !s.manager?.natTeamId && (s.manager?.jobOffers || []).length > prevJobCount) {
+          summary.stoppedReason = FGM.L('simNewOfferStopReason');
+          break;
+        }
 
         if (res && res.userMatch) {
           const opp = s.clubs[res.userMatch.oppId];
@@ -3300,21 +3312,6 @@ startNewCareer(selectedId, managerDraft = null) {
 
       const retiredPool = [];
       Object.values(s.players).forEach(p => {
-        if (p.clubId && !s.clubs[p.clubId]?.isTempEuro) {
-          const cObj = s.clubs[p.clubId];
-          this.logPlayerHistory(p, {
-            type: 'SEASON',
-            clubId: p.clubId,
-            clubName: cObj ? cObj.name : '-',
-            isLoan: !!p.loanFromClubId,
-            ovr: p.ovr,
-            apps: p.seasonApps || 0,
-            g: p.seasonGoals || 0,
-            a: p.seasonAssists || 0,
-            cs: p.seasonCleanSheets || 0
-          });
-        }
-
         p.age += 1; p.injuredWeeks = 0; p.injuryType = ''; p.injurySeverity = ''; p.banMatches = 0; p.bans = {}; p.yellowAccum = {};
         const oldOvr = p.ovr, g = p.seasonGoals || 0, a = p.seasonAssists || 0, cs = p.seasonCleanSheets || 0, apps = p.seasonApps || 0;
 
@@ -3603,6 +3600,155 @@ startNewCareer(selectedId, managerDraft = null) {
       FGM.National.initCycle(s);
       this.setupSeasonData(null, false, null, null);
       this.save();
+    },
+    tickManagerJobOffers() {
+      const s = this.state;
+      const mgr = s?.manager;
+      if (!mgr) return;
+      const prevIds = new Set((mgr.jobOffers || []).map(o => o.targetId));
+      mgr.jobOffers = (mgr.jobOffers || []).filter(o => (o.expiresWeek || 999) >= s.week);
+
+      // Her hafta otomatik 3 teklif basmak yerine gerçekçi sıklıkta (her 3-4 haftada bir) boşalan koltukları kontrol et
+      if (s.week > 1 && s.week % 3 !== 1) return;
+
+      const mode = mgr.mode || 'CLUB_AND_NATIONAL';
+      const globRep = mgr.globalRep ?? 10;
+      const r1 = mgr.localReps?.[mgr.nat1] ?? 30;
+      const r2 = mgr.nat2 ? (mgr.localReps?.[mgr.nat2] ?? 20) : 0;
+
+      const canClub = mode !== 'NATIONAL_ONLY';
+      const canNat = mode !== 'CLUB_ONLY';
+      const newlyAdded = [];
+
+      // 1. Gerçekçi Kulüp Teklifleri (Başarılı/üst sıradaki takımlar hoca kovmaz; sadece kötü giden veya sezon başı boşalan koltuklar)
+      if (canClub && mgr.jobOffers.filter(x => x.kind === 'CLUB').length < 2) {
+        const cands = Object.values(s.clubs || {}).filter(c => {
+          if (!c || c.isTempEuro || c.id === s.userClubId) return false;
+          if (mgr.jobOffers.some(o => o.targetId === c.id)) return false;
+
+          const cNats = this.getNationIdsByCountryCode(c.countryId);
+          const isNat1 = cNats.includes(Number(mgr.nat1));
+          const isNat2 = mgr.nat2 && cNats.includes(Number(mgr.nat2));
+          const effRep = isNat1 ? Math.max(r1, globRep) : (isNat2 ? Math.max(r2, globRep) : globRep);
+          if ((c.reputation || 60) > effRep + 18 || (c.reputation || 60) < Math.max(38, effRep - 20)) return false;
+
+          // Puan tablosu performans kontrolü: Lig başladıysa iyi giden takımlar teklif yapmaz!
+          const activeLid = this.getClubActiveLeagueId(c);
+          const tbl = s.leagueTables?.[activeLid] || [];
+          const rIdx = tbl.findIndex(r => r.clubId === c.id);
+          const played = rIdx >= 0 ? (tbl[rIdx].o || 0) : 0;
+
+          if (played >= 4 && tbl.length >= 6) {
+            const rank = rIdx + 1;
+            const total = tbl.length;
+            // İlk 3'teki hiçbir kulüp hocasını kovmaz
+            if (rank <= 3) return false;
+            // İtibara göre beklenen sıra hesabı: Beklenenden en az 4 sıra geride veya düşme hattında olmalı
+            const expectedRank = Math.max(1, Math.round(total * (1 - ((c.reputation || 60) - 42) / 56)));
+            const isUnderperforming = rank >= expectedRank + 4 || rank >= total - 3;
+            if (!isUnderperforming) return false;
+          }
+          return true;
+        });
+
+        for (let i = cands.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [cands[i], cands[j]] = [cands[j], cands[i]];
+        }
+
+        // Aynı anda en fazla 1-2 teklif gelsin
+        const maxTake = s.week === 1 ? 2 : 1;
+        cands.slice(0, maxTake).forEach(pick => {
+          const activeLid = this.getClubActiveLeagueId(pick);
+          const lg = this.getLeagueMeta(activeLid) || FGM.Registry.getLeague(pick.leagueId);
+          const tbl = s.leagueTables?.[activeLid] || [];
+          const total = tbl.length || 18;
+          const expRank = Math.max(1, Math.min(total - 2, Math.round(total * (1 - ((pick.reputation || 60) - 42) / 56))));
+          const expLabel = expRank === 1 ? FGM.L('championWord') : (expRank <= 4 ? `Top ${expRank}` : `#${expRank}+`);
+
+          const off = {
+            id: `job_cl_${pick.id}_${s.week}_${Math.floor(Math.random() * 999)}`,
+            kind: 'CLUB',
+            targetId: pick.id,
+            name: pick.name,
+            leagueName: lg ? FGM.T(lg.name) : pick.countryId,
+            rep: pick.reputation || 60,
+            targetDesc: expLabel,
+            expiresWeek: s.week + 4
+          };
+          mgr.jobOffers.push(off);
+          if (!prevIds.has(pick.id)) newlyAdded.push(off);
+        });
+      }
+
+      // 2. Milli Takım Teklifleri (Eleme grubunda geride kalan veya boşta olan ülkeler)
+      if (canNat && FGM.National && mgr.jobOffers.filter(x => x.kind === 'NATIONAL').length < 1) {
+        const natCands = Object.values(s.national?.teams || {}).filter(nt => {
+          if (!nt || nt.natId === Number(mgr.natTeamId)) return false;
+          if (mgr.jobOffers.some(o => o.targetId === nt.natId)) return false;
+          const isOwn = nt.natId === Number(mgr.nat1) || nt.natId === Number(mgr.nat2);
+          const effRep = isOwn ? Math.max(r1, r2, globRep) : globRep;
+          return (nt.rep || 60) <= effRep + 20 && (nt.rep || 60) >= Math.max(35, effRep - 20);
+        });
+        for (let i = natCands.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [natCands[i], natCands[j]] = [natCands[j], natCands[i]];
+        }
+        const tMap = { SF: FGM.L('sf'), QUALIFY: FGM.L('natTabQual'), COMPETE: FGM.L('groupWord') };
+        natCands.slice(0, 1).forEach(pick => {
+          const off = {
+            id: `job_nat_${pick.natId}_${s.week}_${Math.floor(Math.random() * 999)}`,
+            kind: 'NATIONAL',
+            targetId: pick.natId,
+            name: this.getNationName(pick.natId),
+            rep: pick.rep || 60,
+            targetDesc: tMap[pick.boardTarget] || FGM.L('natTabQual'),
+            expiresWeek: s.week + 4
+          };
+          mgr.jobOffers.push(off);
+          if (!prevIds.has(pick.natId)) newlyAdded.push(off);
+        });
+      }
+
+      if (newlyAdded.length && FGM.Utils?.showToast) {
+        FGM.Utils.showToast(FGM.L('mgrJobOffersTitle'), newlyAdded.map(x => x.name).join(' • '));
+      }
+    },
+
+    // Teklifi reddetme
+    rejectManagerJobOffer(offerId) {
+      const s = this.state;
+      if (!s?.manager?.jobOffers) return;
+      s.manager.jobOffers = s.manager.jobOffers.filter(o => o.id !== offerId);
+      this.save();
+    },
+
+    // Mevcut kulüp veya milli takım görevinden istifa etme
+    resignFromJob(kind) {
+      const s = this.state;
+      const mgr = s?.manager;
+      if (!mgr) return false;
+      if (kind === 'CLUB' && s.userClubId) {
+        const oldClub = s.clubs[s.userClubId];
+        if (oldClub) {
+          FGM.Transfer?.addNews?.(s, 'TRANSFER', `👔 ${mgr.name} — ${oldClub.name} (${FGM.L('btnResignJob')})`);
+        }
+        s.userClubId = null;
+        s.board = null;
+        s.incomingOffers = [];
+        // Kulüpten ayrılınca hafif yerel itibar kaybı (-2)
+        if (oldClub) this.awardManagerRep(-2, 0, oldClub.countryId);
+        this.save();
+        return true;
+      }
+      if (kind === 'NATIONAL' && mgr.natTeamId) {
+        const oldNat = this.getNationName(mgr.natTeamId);
+        FGM.Transfer?.addNews?.(s, 'TRANSFER', `🌍 ${mgr.name} — ${oldNat} (${FGM.L('btnResignJob')})`);
+        mgr.natTeamId = 0;
+        this.save();
+        return true;
+      }
+      return false;
     },
   };
 })(window.FGM);

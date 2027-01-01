@@ -107,10 +107,11 @@
         </div>
 
         <div class="filter-label" data-i18n="mgrModeTitle">Kariyer Modu Seçimi</div>
-        <div class="pill-tabs" id="mgrModeTabs" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
+        <div class="pill-tabs" id="mgrModeTabs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px;margin-bottom:12px;">
           <button type="button" class="tab-btn active" data-mgrmode="CLUB_ONLY" style="justify-content:center;padding:12px;" data-i18n="mgrModeClub">🏟️ Sadece Kulüp</button>
           <button type="button" class="tab-btn" data-mgrmode="NATIONAL_ONLY" style="justify-content:center;padding:12px;" data-i18n="mgrModeNat">🌍 Sadece Milli Takım</button>
           <button type="button" class="tab-btn" data-mgrmode="BOTH" style="justify-content:center;padding:12px;" data-i18n="mgrModeBoth">🏆 Kulüp + Milli Takım</button>
+          <button type="button" class="tab-btn" data-mgrmode="UNEMPLOYED" style="justify-content:center;padding:12px;" data-i18n="modeUnemployed">💼 İşsiz Başla</button>
         </div>
 
         <div id="mgrModeDescBox" class="neg-box" style="border-color:var(--gold);"></div>
@@ -169,7 +170,8 @@
         <button class="tab-btn" data-tab="board" id="tabBtnBoard" data-i18n="tabBoard">🏛️ Yönetim</button>
         <button class="tab-btn" data-tab="museum" id="tabBtnMuseum" data-i18n="tabMuseum">🏆 Müze &amp; Arşiv</button>
 		<button class="tab-btn" data-tab="national" id="tabBtnNational" data-i18n="tabNational">🌍 Milli Takımlar</button>
-        <button class="tab-btn" data-tab="news" id="tabBtnNews" data-i18n="tabNews">📰 Haberler</button>
+        <button class="tab-btn" id="tabBtnManager" data-tab="manager" data-i18n="tabManager">👔 Menajer</button>
+		<button class="tab-btn" data-tab="news" id="tabBtnNews" data-i18n="tabNews">📰 Haberler</button>
       </div>
 
       <!-- TAB: GENEL BAKIŞ -->
@@ -380,10 +382,16 @@
       <div id="tabMuseum" class="hub-panel hidden">
         <div class="card" id="museumContentBox"></div>
       </div>
-	  <!-- TAB: MİLLİ TAKIMLAR & ULUSLARARASI TURNUVALAR -->
-      <div id="tabNational" class="hub-panel hidden"></div>
-    </section>
-    </section>
+      <!-- TAB: MİLLİ TAKIMLAR & ULUSLARARASI TURNUVALAR -->
+      <div id="tabNational" class="hub-panel hidden">
+        <div class="card" id="nationalContentBox"></div>
+      </div>
+      <!-- TAB: MENAJER -->
+      <div id="tabManager" class="hub-panel hidden">
+        <div class="card" id="managerContentBox"></div>
+      </div>
+      </section>
+
 
     <!-- 3. MAÇ EKRANI (AIR HOCKEY) -->
     <section id="viewMatch" class="hidden">

@@ -39,6 +39,31 @@ window.FGM = window.FGM || {};
             </div>`
         },
         {
+          id: 'national',
+          label: '🌍 Milli Takımlar & Menajer Kariyeri',
+          html: `
+            <div class="neg-box">
+              <strong style="color:var(--gold);display:block;margin-bottom:6px;">👔 4 Kariyer Modu, Çift Uyruk & İtibar Sistemi</strong>
+              • <strong>Kariyer Modları:</strong> Oyuna <strong>Sadece Kulüp</strong>, <strong>Sadece Milli Takım</strong>, <strong>Kulüp + Milli Takım</strong> veya <strong>💼 İşsiz Başla</strong> seçenekleriyle başlayabilirsin.<br>
+              • <strong>Yerel & Global İtibar:</strong> Seçtiğin <strong>1. Uyruk (30 Yerel İtibar)</strong> ve varsa <strong>2. Uyruk (20 Yerel İtibar)</strong> kendi ülkelerindeki kulüplerden teklif alma şansını artırır; <strong>Global İtibar (10)</strong> ise dünya genelindeki kulüp ve milli takımların kapısını açar.
+            </div>
+            <div class="neg-box" style="border-color:#38bdf8;">
+              <strong style="color:#7dd3fc;display:block;margin-bottom:6px;">📋 52 Kişilik Geniş Havuz, 23 Kişilik Kadro & Bildirim Kilidi</strong>
+              • <strong>Aday Havuzu:</strong> Her ülke için mevkisine göre en iyi <strong>10 KL, 16 DEF, 16 OS ve 10 FV (52 oyuncu)</strong> listelenir; içinden <strong>23 kişilik</strong> resmi kadronu belirlersin.<br>
+              • <strong>Zorunlu Kadro Bildirimi (Deadline):</strong> Milli maç haftalarından <strong>1 hafta önce</strong> kadro bildirim uyarısı çıkar (takvimli simülasyon da bu tarihte otomatik durur). Kadronu bildirdikten sonra maç haftasında kilitlenir; eleme maçı öncesi sakatlık olursa değişiklik yapılabilir ancak <strong>Yaz Turnuvası başladıktan sonra sakatlık değişimi yapılmaz</strong>.
+            </div>
+            <div class="neg-box" style="border-color:#22c55e;">
+              <strong style="color:#86efac;display:block;margin-bottom:6px;">🏆 Kıta Elemeleri & Yaz Turnuvaları (31 Mayıs – 4 Temmuz)</strong>
+              • <strong>Turnuva Takvimi:</strong> Dünya Kupası (2002, 2006...) ve Avrupa Şampiyonası (2004, 2008...) yıllarında kulüp sezonu <strong>31 Mayıs</strong> tarihinde kapanır. <strong>1 Haziran – 4 Temmuz</strong> arasında yaz turnuvası oynanır ve yeni kulüp sezonu <strong>5 Temmuz</strong>'da başlar.<br>
+              • <strong>Çapraz Eleme Eşleşmeleri:</strong> Gruplarda ilk 2 sırayı alan ülkeler çapraz eşleşmeyle (A1 vs B2, B1 vs A2...) eleme turlarına yükselir; tüm milli maçlar doğrudan Air Hockey sahasında oynanabilir veya simüle edilebilir.
+            </div>
+            <div class="neg-box" style="border-color:#facc15;">
+              <strong style="color:var(--gold);display:block;margin-bottom:6px;">📩 Gerçekçi İş Teklifleri & İstifa Sistemi</strong>
+              • <strong>Performans Bazlı Teklifler:</strong> Liginde ilk 3'te giden veya hedefine ulaşan başarılı AI kulüpleri hoca aramaz; yalnızca <strong>beklentilerin altında kalan / kötü gidişat yaşayan</strong> kulüplerden ve boşalan milli takımlardan teklif gelir.<br>
+              • <strong>Önizleme & İstifa:</strong> Teklifi kabul etmeden önce kulübün bütçesini, maaş yükünü, yönetim beklentisini ve kadrosunu inceleyebilir; <strong>👔 Menajer</strong> sekmesinden dilediğin zaman mevcut görevinden istifa edebilirsin.
+            </div>`
+        },
+        {
           id: 'weather',
           label: '🌦️ Mevsimler & Hava Durumu',
           html: `
@@ -137,6 +162,31 @@ window.FGM = window.FGM || {};
               <strong style="color:#fca5a5;display:block;margin-bottom:6px;">🟨🟥 Own-Half Holding Rule (Referee)</strong>
               • Keeping the ball in your own half fills the <strong>Referee Holding Meter</strong>. When full, a random outfield player receives a <strong>Yellow Card</strong> (or <strong>Red Card</strong> on a second offense) for time-wasting.<br>
               • <strong>Tier Tolerance:</strong> Tier 1 base limit is <strong>2.20s</strong>; lower tiers grant <strong>+0.15s</strong> per tier.
+            </div>`
+        },
+        {
+          id: 'national',
+          label: '🌍 National Teams & Manager Career',
+          html: `
+            <div class="neg-box">
+              <strong style="color:var(--gold);display:block;margin-bottom:6px;">👔 4 Career Modes, Dual Nationality & Reputation</strong>
+              • <strong>Career Modes:</strong> Start your career in <strong>Club Only</strong>, <strong>National Team Only</strong>, <strong>Club + National Team</strong>, or <strong>💼 Start Unemployed</strong> mode.<br>
+              • <strong>Local & Global Reputation:</strong> Your <strong>Primary Nationality (30 Local Rep)</strong> and optional <strong>Secondary Nationality (20 Local Rep)</strong> boost job interest from domestic clubs, while <strong>Global Rep (10)</strong> unlocks international clubs and national teams.
+            </div>
+            <div class="neg-box" style="border-color:#38bdf8;">
+              <strong style="color:#7dd3fc;display:block;margin-bottom:6px;">📋 52-Man Selection Pool, 23-Man Squad & Submission Deadline</strong>
+              • <strong>Selection Pool:</strong> Each nation's pool features its top <strong>10 GK, 16 DEF, 16 MID, and 10 FWD (52 players)</strong>, from which you select your official <strong>23-man</strong> squad.<br>
+              • <strong>Mandatory Squad Submission:</strong> <strong>1 week before</strong> international fixtures, a mandatory squad submission notice appears (calendar simulation also pauses automatically). Once submitted, the squad locks for the match week; pre-match injury swaps are allowed during qualifiers, while <strong>no injury replacements are permitted once summer tournament finals begin</strong>.
+            </div>
+            <div class="neg-box" style="border-color:#22c55e;">
+              <strong style="color:#86efac;display:block;margin-bottom:6px;">🏆 Continental Qualifiers & Summer Tournaments (May 31 – July 4)</strong>
+              • <strong>Tournament Schedule:</strong> In World Cup (2002, 2006...) and European Championship (2004, 2008...) years, the club season concludes on <strong>May 31</strong>. Summer finals run from <strong>June 1 to July 4</strong>, and the new club season begins on <strong>July 5</strong>.<br>
+              • <strong>Cross-Group Knockouts:</strong> Top 2 teams from each group advance into cross-group knockout ties (A1 vs B2, B1 vs A2...); every international match can be played live on the Air Hockey pitch or simulated.
+            </div>
+            <div class="neg-box" style="border-color:#facc15;">
+              <strong style="color:var(--gold);display:block;margin-bottom:6px;">📩 Performance-Based Job Offers & Resignation</strong>
+              • <strong>Realistic Club Offers:</strong> AI clubs sitting in the top 3 or meeting expectations never sack their manager; offers arrive only from <strong>underperforming clubs</strong> or vacant national teams matching your reputation.<br>
+              • <strong>Preview & Resign:</strong> Inspect a club's budget, wage bill, board expectations, and squad before signing, or resign from your current role anytime in the <strong>👔 Manager</strong> tab.
             </div>`
         },
         {
@@ -311,13 +361,17 @@ window.FGM = window.FGM || {};
       const t = this.getTexts();
       try {
         const parsed = JSON.parse(text);
-        if (!parsed || !parsed.clubs || !parsed.players || !parsed.userClubId) {
+        if (!parsed || !parsed.clubs || !parsed.players || (!parsed.userClubId && !parsed.manager && !parsed.national)) {
           throw new Error('Invalid structure');
         }
         if (FGM.Career && FGM.Career.importSaveFromJson) {
           FGM.Career.importSaveFromJson(text);
           FGM.Career._saveFileHandle = fileHandle;
-          FGM.Utils.showToast(t.toastImportOk, `${FGM.Career.getUserClub()?.name || ''} • ${FGM.Career.state.yearLabel}`);
+          const st = FGM.Career.state;
+          const uCl = FGM.Career.getUserClub();
+          const nid = Number(st?.manager?.natTeamId) || 0;
+          const label = uCl ? uCl.name : (nid ? FGM.Career.getNationName(nid) : (st?.manager?.name || 'Manager'));
+          FGM.Utils.showToast(t.toastImportOk, `${label} • ${st.yearLabel}`);
           if (FGM.UI && FGM.UI.Hub) FGM.UI.Hub.show();
           return true;
         }

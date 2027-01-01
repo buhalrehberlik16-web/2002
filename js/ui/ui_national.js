@@ -13,50 +13,28 @@ FGM.UI = FGM.UI || {};
     searchQ: '',
 
     render() {
-      const box = document.getElementById('tabNational');
       const s = FGM.Career.state;
-      if (!box || !s) return;
-      if (!s.national && FGM.National) FGM.National.initCycle(s);
+      const box = document.getElementById('nationalContentBox');
+      if (!box || !s || !s.national) return;
 
-      const m = s.manager || {};
-      const userNatId = Number(m.natTeamId) || 0;
-      const natObj = userNatId ? s.national?.teams?.[userNatId] : null;
-      const natMeta = userNatId && FGM.National ? FGM.National.getNationMeta(userNatId) : null;
-      const offers = m.jobOffers || [];
+      const userNatId = Number(s.manager?.natTeamId) || 0;
+      const natObj = userNatId ? s.national.teams?.[userNatId] : null;
+      const natMeta = userNatId ? FGM.National.getNationMeta(userNatId) : null;
+      const hasFinals = !!s.national?.finals && (s.national.phase === 'FINALS' || s.national.phase === 'DONE');
 
       if (!userNatId && (this.subTab === 'LINEUP' || this.subTab === 'SQUAD')) {
-        this.subTab = s.national?.phase === 'FINALS' ? 'FINALS' : 'QUALIFIERS';
+        this.subTab = hasFinals ? 'FINALS' : 'QUALIFIERS';
       }
-
-      // Menajer Repütasyon Özet Şeridi
-      const n1Name = FGM.Career.getNationName(m.nat1);
-      const n2Name = m.nat2 ? FGM.Career.getNationName(m.nat2) : '';
-      const r1 = m.localReps?.[m.nat1] ?? 30;
-      const r2 = m.nat2 ? (m.localReps?.[m.nat2] ?? 20) : 0;
-
-      const mgrHeaderHtml = `
-        <div class="neg-box" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-color:var(--gold);margin-bottom:12px;">
-          <div>
-            <strong style="color:var(--gold);font-size:0.95rem;">👔 ${m.name || 'Manager'}</strong>
-            <div style="font-size:0.78rem;color:var(--silver);margin-top:2px;">
-              ${FGM.L('localRepCountry', { country: n1Name })}: <strong style="color:#86efac;">${r1}</strong>
-              ${n2Name ? ` • ${FGM.L('localRepCountry', { country: n2Name })}: <strong style="color:#7dd3fc;">${r2}</strong>` : ''}
-              • ${FGM.L('mgrGlobalRepLbl')}: <strong style="color:var(--gold);">${m.globalRep ?? 10}</strong>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            ${natMeta ? `<span class="hdr-pill" style="background:rgba(34,197,94,0.2);color:#86efac;">${FGM.SVG.flag(natMeta.iso)} ${FGM.Career.getNationName(userNatId)} (OVR ${FGM.National.calcNationalRating(userNatId, s)})</span>` : `<span class="hdr-pill">${FGM.L('natNoJobTag')}</span>`}
-           <span class="hdr-pill">${s.national?.tourneyType === 'EURO' ? FGM.L('euroChampName') : FGM.L('worldCupName')} ${s.national?.tourneyYear || 2002}</span>
-          </div>
-        </div>`;
+      if (this.subTab === 'FINALS' && !hasFinals) {
+        this.subTab = 'QUALIFIERS';
+      }
 
       const navHtml = `
         <div class="pill-tabs" style="margin-bottom:12px;">
           ${userNatId ? `<button class="tab-btn ${this.subTab === 'LINEUP' ? 'active' : ''}" data-nsub="LINEUP">⚽ ${FGM.L('tabSquad')}</button>` : ''}
           ${userNatId ? `<button class="tab-btn ${this.subTab === 'SQUAD' ? 'active' : ''}" data-nsub="SQUAD">${FGM.L('natTabSquad')}</button>` : ''}
           <button class="tab-btn ${this.subTab === 'QUALIFIERS' ? 'active' : ''}" data-nsub="QUALIFIERS">${FGM.L('natTabQual')}</button>
-          ${s.national?.phase === 'FINALS' ? `<button class="tab-btn ${this.subTab === 'FINALS' ? 'active' : ''}" data-nsub="FINALS">🏆 ${FGM.L('natTabFinals')}</button>` : ''}
-          <button class="tab-btn ${this.subTab === 'OFFERS' ? 'active' : ''}" data-nsub="OFFERS">${FGM.L('natTabOffers')}${offers.length ? ` (${offers.length})` : ''}</button>
+          ${hasFinals ? `<button class="tab-btn ${this.subTab === 'FINALS' ? 'active' : ''}" data-nsub="FINALS">🏆 ${FGM.L('natTabFinals')}</button>` : ''}
         </div>`;
 
       let contentHtml = '';
@@ -64,15 +42,13 @@ FGM.UI = FGM.UI || {};
         contentHtml = this.renderLineupHtml(userNatId, natObj, natMeta, s);
       } else if (this.subTab === 'SQUAD' && userNatId && natObj) {
         contentHtml = this.renderSquadSelectionHtml(userNatId, natObj, natMeta, s);
-      } else if (this.subTab === 'FINALS' && s.national?.finals) {
+      } else if (this.subTab === 'FINALS' && hasFinals) {
         contentHtml = this.renderFinalsHtml(s);
-      } else if (this.subTab === 'OFFERS') {
-        contentHtml = this.renderOffersHtml(offers, s);
       } else {
         contentHtml = this.renderQualifiersHtml(s);
       }
 
-      box.innerHTML = `<div class="card">${mgrHeaderHtml}${navHtml}${contentHtml}</div>`;
+      box.innerHTML = navHtml + contentHtml;
       this.bindEvents(box, userNatId, natObj, s);
     },
 	
