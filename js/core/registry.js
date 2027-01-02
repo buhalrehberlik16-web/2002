@@ -5,6 +5,7 @@ window.FGM = window.FGM || {};
   const leagues = {};
   const clubsRaw = {};
   let euroTempPool = [];
+  let managersPool = [];
 
   FGM.Registry = {
     countries,
@@ -27,6 +28,14 @@ window.FGM = window.FGM || {};
 
     registerEuroPool(list) {
       euroTempPool = list.map(c => Object.assign({ isTempEuro: true }, c));
+    },
+
+    registerManagers(list) {
+      managersPool = Array.isArray(list) ? list.slice() : [];
+    },
+
+    getManagers() {
+      return managersPool;
     },
 
     getCountries() { return Object.values(countries).sort((a, b) => a.uefaRank - b.uefaRank); },

@@ -623,7 +623,7 @@ FGM.UI = FGM.UI || {};
         nt.captainId = fake.captainId;
       }
 
-      const allTabs = ['overview', 'squad', 'transfer', 'finances', 'leagues', 'cup', 'euro', 'coeff', 'board', 'museum', 'national', 'news'];
+      const allTabs = ['overview', 'squad', 'transfer', 'finances', 'leagues', 'cup', 'euro', 'coeff', 'board', 'museum', 'national', 'manager', 'news'];
       allTabs.forEach(t => {
         const el = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
         if (el) el.classList.add('hidden');
@@ -640,6 +640,11 @@ FGM.UI = FGM.UI || {};
       viewEl.classList.remove('hidden');
 
       const natOvr = FGM.National.calcNationalRating(natId, s);
+      const natMgr = FGM.ManagerAI?.getNationalManager?.(natId, s);
+      const natMgrHtml = natMgr
+        ? ` • 👔 <span data-inspect-mgr="${natMgr.id}" style="cursor:pointer;color:var(--gold);font-weight:800;text-decoration:underline dotted;">${natMgr.name}</span>${natMgr.retiringEndOfSeason ? ` <span class="status-badge status-inj">${FGM.L('retiringBadge')}</span>` : ''}`
+        : ` • 👔 <span style="color:var(--muted);">${FGM.L('mgrCaretakerLbl')}</span>`;
+
       const slots = FGM.Rating.FORMATION_442;
       const xi = nt.lineup || [];
       const xiSet = new Set(xi);
@@ -660,7 +665,6 @@ FGM.UI = FGM.UI || {};
         </div>`;
       }).join('')}</div>`).join('');
 
-      // Eleme / Turnuva grubu puan özeti & maçları
       let grpRow = { o: 0, g: 0, b: 0, m: 0, gf: 0, ga: 0, pts: 0 }, rankIdx = -1, grpName = meta.conf;
       const playedList = [], upcomingList = [];
       const q = s.national?.qualifiers?.[meta.conf];
@@ -713,7 +717,7 @@ FGM.UI = FGM.UI || {};
             ${FGM.SVG.flag(meta.iso)}
             <div>
               <h2 style="margin:0;border:none;padding:0;font-size:1.2rem;">${FGM.Career.getNationName(natId)}</h2>
-              <div style="font-size:0.8rem;color:var(--silver);margin-top:3px;">${grpName}</div>
+              <div style="font-size:0.8rem;color:var(--silver);margin-top:3px;">${grpName}${natMgrHtml}</div>
             </div>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">

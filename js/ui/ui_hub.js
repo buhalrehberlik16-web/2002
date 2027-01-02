@@ -460,75 +460,20 @@ FGM.UI = FGM.UI || {};
       document.getElementById('btnWarnProceed').onclick = () => { modal.classList.add('hidden'); onProceed(); };
     },
 
-        renderOverview() {
+    renderOverview() {
+	  const schedCard = document.getElementById('clubScheduleBox')?.closest('.card');
+      if (schedCard) schedCard.classList.remove('hidden');
       const s = FGM.Career.state, club = FGM.Career.getUserClub(), box = document.getElementById('nextMatchContainer');
-      // Yaz Turnuvası (Dünya Kupası / Avrupa Şampiyonası) Aktifse Genel Bakış Ekranı
+
+      // 1. YAZ TURNUVASI (DÜNYA KUPASI / AVRUPA ŞAMPİYONASI) AKTİFSE
       if (s.national && (s.national.phase === 'FINALS' || s.national.phase === 'DONE') && s.manager?.mode !== 'CLUB_ONLY') {
         const nid = Number(s.manager?.natTeamId) || 0;
-		        if (!nid) {
-          const dateStr = FGM.Career.getWeekDateLabel(s);
-          const offersCount = (s.manager?.jobOffers || []).length;
-          const n1Name = FGM.Career.getNationName(s.manager?.nat1);
-          const n2Id = Number(s.manager?.nat2) || 0;
-          const n2Name = n2Id ? FGM.Career.getNationName(n2Id) : '';
-
-          if (s.seasonFinished) {
-            box.innerHTML = `<div class="stage-label">${s.yearLabel} • ${dateStr}</div><p style="color:var(--silver);font-size:0.9rem;">${FGM.L('noMatchLeft')}</p><button id="btnFinishSeason" class="primary" style="width:100%;padding:12px;">${FGM.L('finishSeasonBtn')}</button>`;
-            document.getElementById('btnFinishSeason').onclick = () => this.triggerSeasonEnd();
-          } else {
-            box.innerHTML = `
-              <div class="stage-label">${FGM.L('unemployedStatusTitle')} • ${dateStr} (${FGM.L('weekWord')} ${s.week}/${s.calendar.length})</div>
-              <p style="color:var(--silver);font-size:0.85rem;margin:8px 0 12px 0;">${FGM.L('unemployedStatusDesc')}</p>
-              <div class="match-btn-row">
-                <button id="btnUnempNextWeek" class="success">⏩ ${FGM.L('btnAdvanceWeek')}</button>
-                <button id="btnUnempOffers" class="primary">👔 ${FGM.L('btnGoManagerOffers')}${offersCount ? ` (${offersCount})` : ''}</button>
-              </div>
-              <div style="margin-top:8px;">
-                <button id="btnOpenCalSim" class="primary" style="width:100%;background:linear-gradient(180deg,#1e293b,#0f172a);border-color:var(--gold);color:var(--gold);">${FGM.L('btnOpenCalSim')}</button>
-              </div>`;
-            document.getElementById('btnUnempNextWeek').onclick = () => {
-              FGM.Career.completeWeek(null, 0, 0, null, '');
-              this.refreshHeaderAndTopBar();
-              this.renderOverview();
-            };
-            document.getElementById('btnUnempOffers').onclick = () => this.switchTab('manager');
-            document.getElementById('btnOpenCalSim').onclick = () => this.openCalendarSimModal();
-          }
-
-          document.getElementById('clubStatsSummary').innerHTML = `
-            <div class="stat-box"><div class="val" style="color:#86efac;">${s.manager?.localReps?.[s.manager?.nat1] ?? 30}</div><div class="lbl">${FGM.L('localRepCountry', { country: n1Name })}</div></div>
-            ${n2Id ? `<div class="stat-box"><div class="val" style="color:#7dd3fc;">${s.manager?.localReps?.[n2Id] ?? 20}</div><div class="lbl">${FGM.L('localRepCountry', { country: n2Name })}</div></div>` : ''}
-            <div class="stat-box"><div class="val" style="color:var(--gold);">${s.manager?.globalRep ?? 10}</div><div class="lbl">${FGM.L('mgrGlobalRepLbl')}</div></div>
-            <div class="stat-box"><div class="val">${offersCount}</div><div class="lbl">${FGM.L('mgrJobOffersTitle')}</div></div>`;
-
-          // Sağ Üst: 1. Uyruğunun ülkesindeki en üst ligin canlı puan durumu
-          const homeMeta = FGM.National ? FGM.National.getNationMeta(s.manager?.nat1) : null;
-          const homeLeagues = homeMeta ? FGM.Registry.getLeaguesByCountry(homeMeta.iso) : [];
-          const showLid = homeLeagues[0]?.id || FGM.Registry.getAllLeagues()[0]?.id;
-          const showLg = showLid ? FGM.Career.getLeagueMeta(showLid) : null;
-          document.getElementById('lblMiniStandings').textContent = showLg ? FGM.T(showLg.name) : FGM.L('miniStandings');
-          document.getElementById('miniStandingsBox').innerHTML = showLid ? this.buildStandingsTableHtml(showLid, true) : '-';
-          this.bindClubInspectLinks(document.getElementById('miniStandingsBox'));
-
-          // Sağ Alt: Gelen İş Teklifleri Özeti
-          const mOffers = s.manager?.jobOffers || [];
-          document.getElementById('clubScheduleBox').innerHTML = mOffers.length
-            ? `<div class="finance-log">${mOffers.map(o => `<div class="finance-log-row"><span>${o.kind === 'NATIONAL' ? '🌍' : '🏟️'} <strong>${o.name}</strong></span><button class="success sm-btn" data-quick-acc="${o.id}">${FGM.L('btnAcceptJob')}</button></div>`).join('')}</div>`
-            : `<p style="color:var(--muted);font-size:0.82rem;">${FGM.L('natNoOffersMsg')}</p>`;
-          document.querySelectorAll('#clubScheduleBox [data-quick-acc]').forEach(b => {
-            b.onclick = () => {
-              const offer = (s.manager?.jobOffers || []).find(x => x.id === b.dataset.quickAcc);
-              if (offer) this.openJobOfferPreviewModal(offer);
-            };
-          });
-          return;
-        }
         const f = s.national.finals;
         const dateStr = FGM.Career.getWeekDateLabel(s);
         const tourneyTitle = `${s.national.tourneyType === 'EURO' ? FGM.L('euroChampName') : FGM.L('worldCupName')} ${s.national.tourneyYear}`;
         const nextNat = nid && FGM.National ? FGM.National.getUserNextNationalMatch(s) : null;
 
-        // Odak ülke sıralaması: 1) Yönetilen milli takım -> 2) 1. Uyruk -> 3) 2. Uyruk -> 4) Kulüp ülkesi/ligi -> 5) Grup A 1. takımı
+        // Odak ülke sıralaması: 1) Yönetilen milli takım -> 2) 1. Uyruk -> 3) 2. Uyruk -> 4) Kulüp ülkesi -> 5) Grup A 1. takımı
         const allTourneyNats = new Set();
         Object.values(f?.groups || {}).forEach(arr => arr.forEach(r => allTourneyNats.add(r.natId)));
         let focusNid = allTourneyNats.has(nid) ? nid : 0;
@@ -598,7 +543,6 @@ FGM.UI = FGM.UI || {};
             this.refreshHeaderAndTopBar(); this.renderOverview();
           };
           document.getElementById('btnSimTourneyAll').onclick = () => {
-            // Kullanıcının maçı gelene kadar veya turnuva bitene kadar ilerlet
             let guard = 0;
             while (s.national.phase === 'FINALS' && f.stage !== 'DONE' && guard++ < 12) {
               if (nid && FGM.National.getUserNextNationalMatch(s)) break;
@@ -609,7 +553,6 @@ FGM.UI = FGM.UI || {};
           };
         }
 
-        // Üst İstatistik Kartları (Odak ülke üzerinden)
         let grpRows = [], grpTitle = tourneyTitle;
         if (focusNid && f?.groups) {
           for (const gk of Object.keys(f.groups)) {
@@ -635,7 +578,6 @@ FGM.UI = FGM.UI || {};
           ${n2Id ? `<div class="stat-box"><div class="val" style="color:#7dd3fc;">${s.manager?.localReps?.[n2Id] ?? 20}</div><div class="lbl">${FGM.L('localRepCountry', { country: n2Name })}</div></div>` : ''}
           <div class="stat-box"><div class="val" style="color:var(--gold);">${s.manager?.globalRep ?? 10}</div><div class="lbl">${FGM.L('mgrGlobalRepLbl')}</div></div>`;
 
-        // Sağ Üst: Grup Aşamasındaysa Odak Ülkenin Grup Puan Tablosu; Eleme Turundaysa Eşleşmeler
         document.getElementById('lblMiniStandings').textContent = f.stage === 'GROUP' ? grpTitle : `${tourneyTitle} • ${FGM.UI.National?.formatFinalsStage(f.stage) || f.stage}`;
         if (f.stage === 'GROUP' && grpRows.length) {
           document.getElementById('miniStandingsBox').innerHTML = `
@@ -659,7 +601,6 @@ FGM.UI = FGM.UI || {};
           }).join('')}</div>`;
         }
 
-        // Sağ Alt: Odak Ülkenin Turnuva Maçları & Sonuçlar
         const tFix = [];
         if (focusNid && f?.fixtures) {
           Object.keys(f.fixtures).forEach(gk => {
@@ -709,11 +650,62 @@ FGM.UI = FGM.UI || {};
         bindNatLinks(document.getElementById('clubScheduleBox'));
         return;
       }
-	  if (!club) {
+
+      // 2. NORMAL SEZONDA KULÜBÜ YOKSA (SADECE MİLLİ TAKIM VEYA TAMAMEN İŞSİZ)
+      if (!club) {
         const nid = Number(s.manager?.natTeamId) || 0;
-        const meta = nid && FGM.National ? FGM.National.getNationMeta(nid) : null;
         const dateStr = FGM.Career.getWeekDateLabel(s);
-        const nextNat = nid && FGM.National ? FGM.National.getUserNextNationalMatch(s) : null;
+        const offersCount = (s.manager?.jobOffers || []).length;
+        const n1Name = FGM.Career.getNationName(s.manager?.nat1);
+        const n2Id = Number(s.manager?.nat2) || 0;
+        const n2Name = n2Id ? FGM.Career.getNationName(n2Id) : '';
+
+        // Tamamen işsiz (ne kulüp ne milli takım var)
+        if (!nid) {
+          if (s.seasonFinished) {
+            box.innerHTML = `<div class="stage-label">${s.yearLabel} • ${dateStr}</div><p style="color:var(--silver);font-size:0.9rem;">${FGM.L('noMatchLeft')}</p><button id="btnFinishSeason" class="primary" style="width:100%;padding:12px;">${FGM.L('finishSeasonBtn')}</button>`;
+            document.getElementById('btnFinishSeason').onclick = () => this.triggerSeasonEnd();
+          } else {
+            box.innerHTML = `
+              <div class="stage-label">${FGM.L('unemployedStatusTitle')} • ${dateStr} (${FGM.L('weekWord')} ${s.week}/${s.calendar.length})</div>
+              <p style="color:var(--silver);font-size:0.85rem;margin:8px 0 12px 0;">${FGM.L('unemployedStatusDesc')}</p>
+              <div class="match-btn-row">
+                <button id="btnUnempNextWeek" class="success">⏩ ${FGM.L('btnAdvanceWeek')}</button>
+                <button id="btnUnempOffers" class="primary">👔 ${FGM.L('btnGoManagerOffers')}${offersCount ? ` (${offersCount})` : ''}</button>
+              </div>
+              <div style="margin-top:8px;">
+                <button id="btnOpenCalSim" class="primary" style="width:100%;background:linear-gradient(180deg,#1e293b,#0f172a);border-color:var(--gold);color:var(--gold);">${FGM.L('btnOpenCalSim')}</button>
+              </div>`;
+            document.getElementById('btnUnempNextWeek').onclick = () => {
+              FGM.Career.completeWeek(null, 0, 0, null, '');
+              this.refreshHeaderAndTopBar();
+              this.renderOverview();
+            };
+            document.getElementById('btnUnempOffers').onclick = () => this.switchTab('manager');
+            document.getElementById('btnOpenCalSim').onclick = () => this.openCalendarSimModal();
+          }
+
+          document.getElementById('clubStatsSummary').innerHTML = `
+            <div class="stat-box"><div class="val" style="color:#86efac;">${s.manager?.localReps?.[s.manager?.nat1] ?? 30}</div><div class="lbl">${FGM.L('localRepCountry', { country: n1Name })}</div></div>
+            ${n2Id ? `<div class="stat-box"><div class="val" style="color:#7dd3fc;">${s.manager?.localReps?.[n2Id] ?? 20}</div><div class="lbl">${FGM.L('localRepCountry', { country: n2Name })}</div></div>` : ''}
+            <div class="stat-box"><div class="val" style="color:var(--gold);">${s.manager?.globalRep ?? 10}</div><div class="lbl">${FGM.L('mgrGlobalRepLbl')}</div></div>
+            <div class="stat-box"><div class="val">${offersCount}</div><div class="lbl">${FGM.L('mgrJobOffersTitle')}</div></div>`;
+
+          const homeMeta = FGM.National ? FGM.National.getNationMeta(s.manager?.nat1) : null;
+          const homeLeagues = homeMeta ? FGM.Registry.getLeaguesByCountry(homeMeta.iso) : [];
+          const showLid = homeLeagues[0]?.id || FGM.Registry.getAllLeagues()[0]?.id;
+          const showLg = showLid ? FGM.Career.getLeagueMeta(showLid) : null;
+          document.getElementById('lblMiniStandings').textContent = showLg ? FGM.T(showLg.name) : FGM.L('miniStandings');
+          document.getElementById('miniStandingsBox').innerHTML = showLid ? this.buildStandingsTableHtml(showLid, true) : '-';
+          this.bindClubInspectLinks(document.getElementById('miniStandingsBox'));
+
+          if (schedCard) schedCard.classList.add('hidden');
+          return;
+        }
+
+        // Sadece Milli Takım yönetiyorsa (kulüpsüz + milli takım)
+        const meta = FGM.National ? FGM.National.getNationMeta(nid) : null;
+        const nextNat = FGM.National ? FGM.National.getUserNextNationalMatch(s) : null;
         const natBreakWIdxs = new Set([3, 7, 11, 24, 30]);
         const slot = FGM.Career.getCurrentCalendarSlot();
         const isNatMatchWeek = nextNat && (s.national?.phase === 'FINALS' || (slot && slot.type === 'LEAGUE' && natBreakWIdxs.has(slot.wIdx)));
@@ -724,9 +716,7 @@ FGM.UI = FGM.UI || {};
         } else if (isNatMatchWeek) {
           const homeId = nextNat.homeNatId, awayId = nextNat.awayNatId;
           const hMeta = FGM.National.getNationMeta(homeId), aMeta = FGM.National.getNationMeta(awayId);
-          const compTitle = s.national?.phase === 'FINALS'
-            ? `${s.national.tourneyType === 'EURO' ? FGM.L('euroChampName') : FGM.L('worldCupName')} ${s.national.tourneyYear}`
-            : `${meta?.conf || ''} ${FGM.L('natTabQual')}`;
+          const compTitle = `${meta?.conf || ''} ${FGM.L('natTabQual')}`;
           box.innerHTML = `
             <div class="stage-label">${compTitle} • ${dateStr} (${FGM.L('weekWord')} ${s.week})</div>
             <div style="font-size:0.75rem;color:var(--silver);margin-bottom:8px;">${nextNat.stadium}</div>
@@ -744,11 +734,7 @@ FGM.UI = FGM.UI || {};
           };
           document.getElementById('btnSimNextMatch').onclick = () => {
             const res = FGM.National.simNationalMatch(nid, nextNat.oppNatId, nextNat.knockout, s);
-            if (nextNat.phase === 'FINALS') {
-              FGM.National.advanceFinalsStep(s, { uG: res.sA, oG: res.sB, winnerNatId: res.winnerId, note: res.note });
-            } else {
-              FGM.Career.completeWeek(nextNat, res.sA, res.sB, null, res.note);
-            }
+            FGM.Career.completeWeek(nextNat, res.sA, res.sB, null, res.note);
             this.refreshHeaderAndTopBar(); this.renderOverview();
           };
         } else {
@@ -778,34 +764,19 @@ FGM.UI = FGM.UI || {};
           document.getElementById('btnOpenCalSim').onclick = () => this.openCalendarSimModal();
         }
 
-        // Sağ Üst: Kendi Eleme / Turnuva Grubu Puan Durumu
         let grpRows = [], grpTitle = FGM.L('miniStandings');
-        if (nid && meta && s.national) {
-          if (s.national.phase === 'FINALS' && s.national.finals?.groups) {
-            for (const gk of Object.keys(s.national.finals.groups)) {
-              if (s.national.finals.groups[gk].some(r => r.natId === nid)) {
-                grpRows = s.national.finals.groups[gk];
-                grpTitle = `${s.national.tourneyType === 'EURO' ? FGM.L('euroChampName') : FGM.L('worldCupName')} • ${FGM.L('groupWord')} ${gk}`;
-                break;
-              }
-            }
-          } else if (s.national.qualifiers?.[meta.conf]?.groups) {
-            const qg = s.national.qualifiers[meta.conf].groups;
-            for (const gk of Object.keys(qg)) {
-              if (qg[gk].some(r => r.natId === nid)) {
-                grpRows = qg[gk];
-                grpTitle = `${meta.conf} • ${FGM.L('groupWord')} ${gk}`;
-                break;
-              }
+        if (nid && meta && s.national?.qualifiers?.[meta.conf]?.groups) {
+          const qg = s.national.qualifiers[meta.conf].groups;
+          for (const gk of Object.keys(qg)) {
+            if (qg[gk].some(r => r.natId === nid)) {
+              grpRows = qg[gk];
+              grpTitle = `${meta.conf} • ${FGM.L('groupWord')} ${gk}`;
+              break;
             }
           }
         }
         const rankIdx = grpRows.findIndex(r => r.natId === nid);
         const myRow = rankIdx >= 0 ? grpRows[rankIdx] : { o: 0, g: 0, b: 0, m: 0, gf: 0, ga: 0, pts: 0 };
-
-        const n1Name = FGM.Career.getNationName(s.manager?.nat1);
-        const n2Id = Number(s.manager?.nat2) || 0;
-        const n2Name = n2Id ? FGM.Career.getNationName(n2Id) : '';
 
         document.getElementById('clubStatsSummary').innerHTML = `
           <div class="stat-box"><div class="val">${rankIdx >= 0 ? '#' + (rankIdx + 1) : '-'}</div><div class="lbl">${FGM.L('stRank')}</div></div>
@@ -829,7 +800,6 @@ FGM.UI = FGM.UI || {};
             </tbody></table>`
           : `<p style="color:var(--muted);font-size:0.82rem;">-</p>`;
 
-        // Sağ Alt: Yaklaşan Milli Maç Fikstürü
         const fixList = [];
         if (nid && meta && s.national?.qualifiers?.[meta.conf]) {
           const q = s.national.qualifiers[meta.conf];
@@ -997,7 +967,9 @@ FGM.UI = FGM.UI || {};
         <div class="stat-box"><div class="val">${club.reputation}</div><div class="lbl">${FGM.L('stRep')}</div></div>
         <div class="stat-box"><div class="val">${fmtMoney(wageBill)}</div><div class="lbl">${FGM.L('stWageBill')}</div></div>`;
 
-      document.getElementById('miniStandingsBox').innerHTML = this.buildStandingsTableHtml(activeLid, true);
+      const activeLgMeta = FGM.Career.getLeagueMeta(activeLid) || FGM.Registry.getLeague(club.leagueId);
+      document.getElementById('lblMiniStandings').textContent = activeLgMeta ? FGM.T(activeLgMeta.name) : FGM.L('miniStandings');
+	  document.getElementById('miniStandingsBox').innerHTML = this.buildStandingsTableHtml(activeLid, true);
 	  this.bindClubInspectLinks(document.getElementById('miniStandingsBox'));
       const sched = s.leagueSchedules[activeLid] || [];
       let playedInSched = 0;
@@ -1225,6 +1197,137 @@ FGM.UI = FGM.UI || {};
           }
         };
       });
+      rootEl.querySelectorAll('[data-inspect-mgr]').forEach(el => {
+        el.onclick = e => {
+          e.stopPropagation();
+          const rawId = el.dataset.inspectMgr;
+          if (!rawId) return;
+          const mgrId = rawId === 'USER' ? 'USER' : Number(rawId);
+          this.openManagerCardModal(mgrId);
+        };
+      });
+    },
+
+    openManagerCardModal(mgrId, activeCardTab = 'OVERVIEW') {
+      const s = FGM.Career.state;
+      const mgr = FGM.ManagerAI?.getManagerById?.(mgrId, s);
+      if (!mgr) return;
+
+      const modal = document.getElementById('transferModal');
+      const body = document.getElementById('transferModalBody');
+      if (!modal || !body) return;
+
+      const natName = FGM.Career.getNationName(mgr.nat) || mgr.iso || '-';
+      const curClub = mgr.clubId ? s.clubs[mgr.clubId] : null;
+      const curNatName = mgr.natTeamId ? FGM.Career.getNationName(mgr.natTeamId) : '';
+      const jobLabel = curClub
+        ? `<span data-inspect-club="${curClub.id}" style="cursor:pointer;color:#7dd3fc;font-weight:800;">${curClub.name}</span>`
+        : (curNatName ? `🌍 <strong>${curNatName}</strong>` : `<span style="color:#fbbf24;">${FGM.L('mgrFreeAgentLbl')}</span>`);
+
+      const st = mgr.stats || { matches: 0, w: 0, d: 0, l: 0, trophies: 0 };
+      const winRate = st.matches > 0 ? Math.round((st.w / st.matches) * 100) : 0;
+
+      const attrs = [
+        { lbl: FGM.L('attrManMgt'), val: mgr.manMgt ?? 10 },
+        { lbl: FGM.L('attrTacKnow'), val: mgr.tacKnow ?? 10 },
+        { lbl: FGM.L('attrMotivating'), val: mgr.motivating ?? 10 },
+        { lbl: FGM.L('attrDiscipline'), val: mgr.discipline ?? 10 },
+        { lbl: FGM.L('attrYoungsters'), val: mgr.youngsters ?? 10 },
+        { lbl: FGM.L('attrBusiness'), val: mgr.business ?? 10 }
+      ];
+
+      const attrColor = v => v >= 17 ? '#4ade80' : (v >= 13 ? '#facc15' : (v >= 9 ? '#7dd3fc' : '#fca5a5'));
+
+      const hist = Array.isArray(mgr.history) ? mgr.history.slice().reverse() : [];
+      const reasonMap = {
+        SEASON: FGM.L('mgrHistSeason'),
+        SACKED: FGM.L('mgrHistSacked'),
+        RESIGNED: FGM.L('mgrHistResigned'),
+        RETIRED: FGM.L('mgrHistRetired'),
+        UNEMPLOYED: FGM.L('mgrHistUnemployed')
+      };
+
+      const overviewHtml = `
+        <div class="stats-grid" style="grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px;">
+          <div class="stat-box" style="padding:7px;"><div class="val" style="font-size:1rem;">${st.matches}</div><div class="lbl">${FGM.L('colApps')}</div></div>
+          <div class="stat-box" style="padding:7px;"><div class="val" style="font-size:1rem;color:#86efac;">${st.w}</div><div class="lbl">${FGM.L('tblW')}</div></div>
+          <div class="stat-box" style="padding:7px;"><div class="val" style="font-size:1rem;color:#fde047;">${st.d}</div><div class="lbl">${FGM.L('tblD')}</div></div>
+          <div class="stat-box" style="padding:7px;"><div class="val" style="font-size:1rem;color:#fca5a5;">${st.l}</div><div class="lbl">${FGM.L('tblL')}</div></div>
+          <div class="stat-box" style="padding:7px;"><div class="val" style="font-size:1rem;color:var(--gold);">🏆 ${st.trophies}</div><div class="lbl">%${winRate}</div></div>
+        </div>
+        <h4 style="color:var(--gold);margin:0 0 8px 0;">${FGM.L('mgrAttrsTitle')}</h4>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:7px;">
+          ${attrs.map(a => `
+            <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(4,11,18,0.68);border:1px solid var(--border);padding:6px 10px;border-radius:6px;font-size:0.81rem;">
+              <span>${a.lbl}</span>
+              <strong style="color:${attrColor(a.val)};font-size:0.95rem;">${a.val} / 20</strong>
+            </div>`).join('')}
+        </div>`;
+
+      const historyHtml = hist.length
+        ? `<div style="max-height:44vh;overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>${FGM.L('seasonWord')}</th>
+                  <th style="text-align:left;">${FGM.L('tblTeam')}</th>
+                  <th>${FGM.L('colRank')}</th>
+                  <th>${FGM.L('colStatus')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${hist.map(h => {
+                  const isUnemp = h.reason === 'UNEMPLOYED' || !h.clubName;
+                  const teamCell = isUnemp
+                    ? `<span style="color:var(--muted);font-style:italic;">${FGM.L('mgrHistUnemployed')}</span>`
+                    : (h.clubId && s.clubs[h.clubId] ? `<span data-inspect-club="${h.clubId}" style="cursor:pointer;">${h.clubName}</span>` : h.clubName);
+                  return `<tr>
+                    <td><strong>${h.yearLabel || ('S' + h.season)}</strong></td>
+                    <td style="text-align:left;">${teamCell}</td>
+                    <td>${h.rank ? `#${h.rank}` : '-'}</td>
+                    <td>${reasonMap[h.reason] || h.reason || '-'}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`
+        : `<p style="color:var(--muted);font-size:0.82rem;margin:6px 0;">${FGM.L('mgrNoHistoryMsg')}</p>`;
+
+      body.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <h2 style="margin:0;border:none;padding:0;display:flex;align-items:center;gap:8px;">
+              <span>👔 ${mgr.name}</span>
+              ${mgr.retiringEndOfSeason ? `<span class="status-badge status-inj">${FGM.L('retiringBadge')}</span>` : ''}
+            </h2>
+            <div style="font-size:0.82rem;color:var(--silver);margin-top:4px;">
+              ${mgr.iso ? FGM.SVG.flag(mgr.iso) : ''} <strong>${natName}</strong> • ${mgr.age} ${FGM.L('ageWord')} • ${jobLabel}
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <div class="ctb-pill"><span>${FGM.L('mgrHomeRepLbl')}</span><strong style="color:#86efac;">${mgr.homeRep ?? 30}</strong></div>
+            <div class="ctb-pill"><span>${FGM.L('mgrGlobalRepLbl')}</span><strong style="color:var(--gold);">${mgr.globalRep ?? 10}</strong></div>
+          </div>
+        </div>
+
+        <div class="pill-tabs" style="margin-bottom:12px;">
+          <button type="button" class="tab-btn ${activeCardTab === 'OVERVIEW' ? 'active' : ''}" data-mgrctab="OVERVIEW">${FGM.L('pCardTabOverview')}</button>
+          <button type="button" class="tab-btn ${activeCardTab === 'HISTORY' ? 'active' : ''}" data-mgrctab="HISTORY">${FGM.L('mgrHistoryTitle')} (${hist.length})</button>
+        </div>
+
+        ${activeCardTab === 'HISTORY' ? historyHtml : overviewHtml}
+
+        <div class="modal-actions">
+          <button id="btnCloseMgrCard" class="primary">${FGM.L('btnClose')}</button>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      body.querySelectorAll('[data-mgrctab]').forEach(btn => {
+        btn.onclick = () => this.openManagerCardModal(mgrId, btn.dataset.mgrctab);
+      });
+      this.bindClubInspectLinks(body);
+      document.getElementById('btnCloseMgrCard').onclick = () => modal.classList.add('hidden');
     },
 
     openClubSquadModal(clubId) {
@@ -1374,6 +1477,11 @@ FGM.UI = FGM.UI || {};
         </tr>`;
       }).join('');
 
+      const clubMgr = FGM.ManagerAI?.getClubManager?.(club, s);
+      const mgrBadgeHtml = clubMgr
+        ? ` • 👔 <span data-inspect-mgr="${clubMgr.id}" style="cursor:pointer;color:var(--gold);font-weight:800;text-decoration:underline dotted;">${clubMgr.name}</span>${clubMgr.retiringEndOfSeason ? ` <span class="status-badge status-inj">${FGM.L('retiringBadge')}</span>` : ''}`
+        : ` • 👔 <span style="color:var(--muted);">${FGM.L('mgrCaretakerLbl')}</span>`;
+
       viewEl.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);">
           <div style="display:flex;align-items:center;gap:12px;">
@@ -1381,7 +1489,7 @@ FGM.UI = FGM.UI || {};
             <div>
               <h2 style="margin:0;border:none;padding:0;font-size:1.2rem;">${club.name}</h2>
               <div style="font-size:0.8rem;color:var(--silver);margin-top:3px;">
-                ${FGM.SVG.flag(club.countryId)} ${league ? `<span data-inspect-league="${activeLid}" style="cursor:pointer;font-weight:700;">${FGM.T(league.name)}</span>` : ''} • ${FGM.L('clubInspectStadium')}: <strong>${club.stadium || '-'}</strong>
+                ${FGM.SVG.flag(club.countryId)} ${league ? `<span data-inspect-league="${activeLid}" style="cursor:pointer;font-weight:700;">${FGM.T(league.name)}</span>` : ''} • ${FGM.L('clubInspectStadium')}: <strong>${club.stadium || '-'}</strong>${mgrBadgeHtml}
               </div>
             </div>
           </div>
@@ -2045,6 +2153,73 @@ FGM.UI = FGM.UI || {};
       const n2Id = Number(mgr.nat2) || 0;
       const n2Name = n2Id ? FGM.Career.getNationName(n2Id) : '';
       const offers = mgr.jobOffers || [];
+      const subTab = this.managerSubTab || 'OVERVIEW';
+
+      const st = mgr.stats || { matches: 0, w: 0, d: 0, l: 0, trophies: 0 };
+      const winRate = st.matches > 0 ? Math.round((st.w / st.matches) * 100) : 0;
+
+      const attrDefs = [
+        { key: 'manMgt', lbl: FGM.L('attrManMgt') },
+        { key: 'tacKnow', lbl: FGM.L('attrTacKnow') },
+        { key: 'motivating', lbl: FGM.L('attrMotivating') },
+        { key: 'discipline', lbl: FGM.L('attrDiscipline') },
+        { key: 'youngsters', lbl: FGM.L('attrYoungsters') },
+        { key: 'business', lbl: FGM.L('attrBusiness') }
+      ];
+
+      const attrsHtml = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;margin-bottom:16px;">
+          ${attrDefs.map(a => {
+            const val = mgr[a.key] ?? 10;
+            const xp = Math.min(99, Math.round(mgr.attrXp?.[a.key] || 0));
+            const col = val >= 17 ? '#4ade80' : (val >= 13 ? '#facc15' : '#7dd3fc');
+            return `<div class="neg-box" style="margin:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+                <strong style="font-size:0.83rem;">${a.lbl}</strong>
+                <strong style="color:${col};font-size:1rem;">${val} / 20</strong>
+              </div>
+              <div class="hold-bar-bg" title="XP: %${xp}"><div style="width:${xp}%;height:100%;background:${col};"></div></div>
+            </div>`;
+          }).join('')}
+        </div>`;
+
+      const hist = Array.isArray(mgr.history) ? mgr.history.slice().reverse() : [];
+      const reasonMap = {
+        SEASON: FGM.L('mgrHistSeason'),
+        SACKED: FGM.L('mgrHistSacked'),
+        RESIGNED: FGM.L('mgrHistResigned'),
+        RETIRED: FGM.L('mgrHistRetired'),
+        UNEMPLOYED: FGM.L('mgrHistUnemployed')
+      };
+
+      const histHtml = hist.length
+        ? `<div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>${FGM.L('seasonWord')}</th>
+                  <th style="text-align:left;">${FGM.L('tblTeam')}</th>
+                  <th>${FGM.L('colRank')}</th>
+                  <th>${FGM.L('colStatus')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${hist.map(h => {
+                  const isUnemp = h.reason === 'UNEMPLOYED' || !h.clubName;
+                  const teamCell = isUnemp
+                    ? `<span style="color:var(--muted);font-style:italic;">${FGM.L('mgrHistUnemployed')}</span>`
+                    : (h.clubId && s.clubs[h.clubId] ? `<span data-inspect-club="${h.clubId}" style="cursor:pointer;">${h.clubName}</span>` : h.clubName);
+                  return `<tr>
+                    <td><strong>${h.yearLabel || ('S' + h.season)}</strong></td>
+                    <td style="text-align:left;">${teamCell}</td>
+                    <td>${h.rank ? `#${h.rank}` : '-'}</td>
+                    <td>${reasonMap[h.reason] || h.reason || '-'}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`
+        : `<p style="color:var(--muted);font-size:0.82rem;">${FGM.L('mgrNoHistoryMsg')}</p>`;
 
       const offersHtml = offers.length
         ? offers.map(o => {
@@ -2091,9 +2266,14 @@ FGM.UI = FGM.UI || {};
           }).join('')
         : `<p style="color:var(--muted);">${FGM.L('natNoOffersMsg')}</p>`;
 
-      document.getElementById('managerContentBox').innerHTML = `
-        <h2>${FGM.L('mgrProfileTitle')}</h2>
-        <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(175px,1fr));margin-bottom:14px;">
+      const subNavHtml = `
+        <div class="pill-tabs" style="margin-bottom:14px;">
+          <button type="button" class="tab-btn ${subTab === 'OVERVIEW' ? 'active' : ''}" data-mgrsub="OVERVIEW">${FGM.L('pCardTabOverview')}</button>
+          <button type="button" class="tab-btn ${subTab === 'HISTORY' ? 'active' : ''}" data-mgrsub="HISTORY">${FGM.L('mgrHistoryTitle')} (${hist.length})</button>
+        </div>`;
+
+      const overviewBodyHtml = `
+        <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(165px,1fr));margin-bottom:14px;">
           <div class="stat-box"><div class="val" style="font-size:1rem;">👔 ${mgr.name || 'Manager'}</div><div class="lbl">${mgr.dob || '-'}</div></div>
           <div class="stat-box"><div class="val" style="color:#86efac;">${mgr.localReps?.[mgr.nat1] ?? 30}</div><div class="lbl">${FGM.L('localRepCountry', { country: n1Name })}</div></div>
           ${n2Id ? `<div class="stat-box"><div class="val" style="color:#7dd3fc;">${mgr.localReps?.[n2Id] ?? 20}</div><div class="lbl">${FGM.L('localRepCountry', { country: n2Name })}</div></div>` : ''}
@@ -2109,8 +2289,32 @@ FGM.UI = FGM.UI || {};
             ${nid ? `<button id="btnResignNat" class="danger sm-btn" style="margin-top:6px;">${FGM.L('btnResignJob')}</button>` : ''}
           </div>
         </div>
+
+        <div class="stats-grid" style="grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px;">
+          <div class="stat-box"><div class="val">${st.matches}</div><div class="lbl">${FGM.L('colApps')}</div></div>
+          <div class="stat-box"><div class="val" style="color:#86efac;">${st.w}</div><div class="lbl">${FGM.L('tblW')}</div></div>
+          <div class="stat-box"><div class="val" style="color:#fde047;">${st.d}</div><div class="lbl">${FGM.L('tblD')}</div></div>
+          <div class="stat-box"><div class="val" style="color:#fca5a5;">${st.l}</div><div class="lbl">${FGM.L('tblL')}</div></div>
+          <div class="stat-box"><div class="val" style="color:var(--gold);">🏆 ${st.trophies}</div><div class="lbl">${FGM.L('mgrWinRateLbl')}: %${winRate}</div></div>
+        </div>
+
+        <h3>${FGM.L('mgrAttrsTitle')}</h3>
+        ${attrsHtml}
+
         <h3>${FGM.L('mgrJobOffersTitle')} (${offers.length})</h3>
         ${offersHtml}`;
+
+      document.getElementById('managerContentBox').innerHTML = `
+        <h2>${FGM.L('mgrProfileTitle')}</h2>
+        ${subNavHtml}
+        ${subTab === 'HISTORY' ? histHtml : overviewBodyHtml}`;
+
+      document.querySelectorAll('#managerContentBox [data-mgrsub]').forEach(btn => {
+        btn.onclick = () => {
+          this.managerSubTab = btn.dataset.mgrsub;
+          this.renderManagerTab();
+        };
+      });
 
       this.bindClubInspectLinks(document.getElementById('managerContentBox'));
       document.querySelectorAll('#managerContentBox [data-inspect-nat]').forEach(el => {

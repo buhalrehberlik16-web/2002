@@ -123,8 +123,14 @@ async function renderMenu() {
       nat1: 192,
       hasNat2: false,
       nat2: 73,
-      mode: 'CLUB_ONLY', // CLUB_ONLY | NATIONAL_ONLY | BOTH
-      allowClubOffers: true
+      mode: 'CLUB_ONLY',
+      allowClubOffers: true,
+      manMgt: 10,
+      tacKnow: 10,
+      motivating: 10,
+      discipline: 10,
+      youngsters: 10,
+      business: 10
     };
 
     const openManagerCreate = () => {
@@ -157,6 +163,79 @@ async function renderMenu() {
       chk2.checked = mgrDraft.hasNat2;
       syncNat2();
       chk2.onchange = syncNat2;
+
+      // Başlangıç: 6 özellik otomatik 10'ar puan dağıtılmış (Toplam 60, Taban 6, Maks 14)
+      const attrDefs = [
+        { key: 'manMgt', lblKey: 'attrManMgt', infoKey: 'attrInfoManMgt' },
+        { key: 'tacKnow', lblKey: 'attrTacKnow', infoKey: 'attrInfoTacKnow' },
+        { key: 'motivating', lblKey: 'attrMotivating', infoKey: 'attrInfoMotivating' },
+        { key: 'discipline', lblKey: 'attrDiscipline', infoKey: 'attrInfoDiscipline' },
+        { key: 'youngsters', lblKey: 'attrYoungsters', infoKey: 'attrInfoYoungsters' },
+        { key: 'business', lblKey: 'attrBusiness', infoKey: 'attrInfoBusiness' }
+      ];
+      attrDefs.forEach(a => {
+        if (mgrDraft[a.key] === undefined) mgrDraft[a.key] = 10;
+      });
+      const TOTAL_CAP = 60;
+      let activeInfoKey = null;
+
+      const renderAttrAllocator = () => {
+        const usedTotal = attrDefs.reduce((sum, a) => sum + (mgrDraft[a.key] ?? 10), 0);
+        const pointsLeft = TOTAL_CAP - usedTotal;
+        const pill = document.getElementById('mgrPointsLeftPill');
+        if (pill) {
+          pill.textContent = `${FGM.L('mgrPointsLeftLbl')}: ${pointsLeft}`;
+          pill.style.background = pointsLeft === 0 ? 'rgba(34,197,94,0.25)' : 'rgba(245,197,24,0.22)';
+          pill.style.color = pointsLeft === 0 ? '#86efac' : 'var(--gold)';
+        }
+        const grid = document.getElementById('mgrAttrAllocGrid');
+        if (!grid) return;
+        grid.style.gridTemplateColumns = 'repeat(auto-fit, minmax(280px, 1fr))';
+
+        const infoHtml = activeInfoKey
+          ? `<div style="grid-column:1 / -1;background:rgba(14,116,144,0.22);border:1px solid var(--sky);border-radius:6px;padding:8px 11px;font-size:0.8rem;color:#bae6fd;line-height:1.4;">
+              ℹ️ ${FGM.L(activeInfoKey)}
+            </div>`
+          : '';
+
+        grid.innerHTML = attrDefs.map(a => {
+          const val = mgrDraft[a.key] ?? 10;
+          const isOpen = activeInfoKey === a.infoKey;
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:rgba(4,11,18,0.7);border:1px solid ${isOpen ? 'var(--sky)' : 'var(--border)'};padding:7px 10px;border-radius:6px;">
+            <span style="font-size:0.8rem;font-weight:800;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;">
+              <span>${FGM.L(a.lblKey)}</span>
+              <button type="button" data-attr-info="${a.infoKey}" title="Bilgi" style="flex-shrink:0;width:18px;height:18px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:0.7rem;border-radius:50%;background:${isOpen ? 'var(--sky)' : 'rgba(56,189,248,0.18)'};color:${isOpen ? '#04111d' : '#7dd3fc'};border:1px solid var(--sky);">i</button>
+            </span>
+            <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+              <button type="button" class="sm-btn" data-attr-dec="${a.key}" ${val <= 6 ? 'disabled' : ''}>−</button>
+              <strong style="min-width:22px;text-align:center;color:var(--gold);font-size:0.95rem;">${val}</strong>
+              <button type="button" class="sm-btn" data-attr-inc="${a.key}" ${(val >= 14 || pointsLeft <= 0) ? 'disabled' : ''}>+</button>
+            </div>
+          </div>`;
+        }).join('') + infoHtml;
+
+        grid.querySelectorAll('[data-attr-info]').forEach(btn => {
+          btn.onclick = () => {
+            const ik = btn.dataset.attrInfo;
+            activeInfoKey = (activeInfoKey === ik) ? null : ik;
+            renderAttrAllocator();
+          };
+        });
+        grid.querySelectorAll('[data-attr-dec]').forEach(btn => {
+          btn.onclick = () => {
+            const k = btn.dataset.attrDec;
+            if ((mgrDraft[k] ?? 10) > 6) { mgrDraft[k]--; renderAttrAllocator(); }
+          };
+        });
+        grid.querySelectorAll('[data-attr-inc]').forEach(btn => {
+          btn.onclick = () => {
+            const k = btn.dataset.attrInc;
+            const curSum = attrDefs.reduce((s, x) => s + (mgrDraft[x.key] ?? 10), 0);
+            if ((mgrDraft[k] ?? 10) < 14 && curSum < TOTAL_CAP) { mgrDraft[k]++; renderAttrAllocator(); }
+          };
+        });
+      };
+      renderAttrAllocator();
 
       const syncMode = () => {
         document.querySelectorAll('#mgrModeTabs .tab-btn').forEach(b => {

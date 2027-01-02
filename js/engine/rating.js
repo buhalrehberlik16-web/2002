@@ -355,17 +355,26 @@ window.FGM = window.FGM || {};
     getEffectiveClubRep(club, state = null) {
       const st = state || (FGM.Career && FGM.Career.state) || null;
       const league = FGM.Registry.getLeague(club.leagueId);
-      if (league && league.tier > 1) return (club.reputation || 65) - (league.tier - 1) * 7 - 2;
-      let rank = 10;
-      if (st && FGM.EuroCups && FGM.EuroCups.getCountryRank && club.countryId) {
-        rank = FGM.EuroCups.getCountryRank(club.countryId, st);
+      let baseRep = club.reputation || 65;
+      if (league && league.tier > 1) {
+        baseRep = baseRep - (league.tier - 1) * 7 - 2;
       } else {
-        const c = FGM.Registry.countries[club.countryId];
-        if (c && c.uefaRank) rank = c.uefaRank;
+        let rank = 10;
+        if (st && FGM.EuroCups && FGM.EuroCups.getCountryRank && club.countryId) {
+          rank = FGM.EuroCups.getCountryRank(club.countryId, st);
+        } else {
+          const c = FGM.Registry.countries[club.countryId];
+          if (c && c.uefaRank) rank = c.uefaRank;
+        }
+        const bonus = rank <= 5 ? 3 : (rank <= 10 ? -3 : -5);
+        baseRep += bonus;
       }
-      const bonus = rank <= 5 ? 3 : (rank <= 10 ? -3 : -5);
-      return (club.reputation || 65) + bonus;
+      const mgr = FGM.ManagerAI?.getClubManager?.(club, st);
+      if (!mgr) return baseRep;
+      const mgrRep = Math.max(mgr.homeRep || 30, mgr.globalRep || 10);
+      return Math.round(baseRep * 0.85 + mgrRep * 0.15);
     },
+
 
         calcContractAcceptanceChance(club, player, targetTotalYears, offeredWage, mode = 'RENEW', offeredBonus = null, offeredStatus = null) {
       const reasons = [];

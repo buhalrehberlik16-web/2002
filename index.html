@@ -105,6 +105,13 @@
           <div id="mgrNat2RepBox" class="hidden"><small style="color:var(--muted);" data-i18n="mgrLocalRep2Lbl">2. Ülke Yerel Rep</small><div style="font-size:1.15rem;font-weight:900;color:#7dd3fc;">20</div></div>
           <div><small style="color:var(--muted);" data-i18n="mgrGlobalRepLbl">Global Rep</small><div style="font-size:1.15rem;font-weight:900;color:var(--gold);">10</div></div>
         </div>
+        <div class="neg-box" style="margin-bottom:16px;border-color:var(--sky);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <strong style="color:var(--gold);" data-i18n="mgrAttrPoolTitle">🎯 Teknik Direktör Özellikleri (Taban: 6 • Maks: 14)</strong>
+            <span class="hdr-pill" id="mgrPointsLeftPill">Kalan Puan: 24</span>
+          </div>
+          <div id="mgrAttrAllocGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;"></div>
+        </div>
 
         <div class="filter-label" data-i18n="mgrModeTitle">Kariyer Modu Seçimi</div>
         <div class="pill-tabs" id="mgrModeTabs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px;margin-bottom:12px;">
@@ -532,12 +539,14 @@
   <script defer src="data/league_esp_4.js"></script>
   <script defer src="data/euro_pool_temp.js"></script>
   <script defer src="data/free_agents.js"></script>
+  <script defer src="data/team_managers.js"></script>
 
   <!-- ENGINES -->
   <script defer src="js/engine/rating.js"></script>
   <script defer src="js/engine/transfer.js"></script>
   <script defer src="js/engine/euro_cups.js"></script>
   <script defer src="js/engine/national_teams.js"></script>
+  <script defer src="js/engine/manager_ai.js"></script>
   <script defer src="js/engine/career.js"></script>
   <script defer src="js/engine/match_engine.js"></script>
 
